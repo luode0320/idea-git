@@ -98,7 +98,7 @@ pub async fn doc_save(host: &Host, window: &str, doc: DocId) -> IdeResult<()> {
         Ok(())
     })
     .await?;
-    host.debugger.refresh_source_mirrors(host.owner_window(window)).await
+    Ok(())
 }
 
 /// Load Changes from Disk: discards the buffer's unsaved changes and reads its file again.
@@ -120,9 +120,6 @@ pub async fn doc_autosave(host: &Host, window: &str, doc: DocId) -> IdeResult<bo
             Ok(saved)
         })
         .await?;
-    if saved {
-        host.debugger.refresh_source_mirrors(host.owner_window(window)).await?;
-    }
     Ok(saved)
 }
 

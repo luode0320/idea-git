@@ -6,20 +6,13 @@ pub mod agent;
 pub mod assembly;
 pub mod bdd;
 pub mod bytes;
-pub(crate) mod container_target;
-pub mod coverage;
-pub mod db;
 pub mod dependencies;
 pub mod deploy;
-pub mod devcontainer;
 pub mod doc;
-pub mod docker;
 pub mod env;
 pub(crate) mod file_mask;
-pub mod flutter;
 pub mod fs;
 pub mod github;
-pub mod heap;
 pub mod history;
 pub mod host_metrics;
 pub mod http;
@@ -41,7 +34,6 @@ pub mod ssh;
 pub mod svn;
 pub mod syntax;
 pub mod term;
-pub mod thread_dump;
 pub mod unity;
 pub mod vcs;
 pub mod web;
@@ -84,18 +76,13 @@ ide_command::domains!(
     agent: crate::ops::agent,
     assembly: crate::ops::assembly,
     bytes: crate::ops::bytes,
-    coverage: crate::ops::coverage,
-    db: crate::ops::db,
     dependencies: crate::ops::dependencies,
     deploy: crate::ops::deploy,
     doc: crate::ops::doc,
     doc_commands: crate::ops::doc::commands,
-    docker: crate::ops::docker,
     env: crate::ops::env,
-    flutter: crate::ops::flutter,
     fs: crate::ops::fs,
     github: crate::ops::github,
-    heap: crate::ops::heap,
     history: crate::ops::history,
     host_metrics: crate::ops::host_metrics,
     http: crate::ops::http,
@@ -113,13 +100,11 @@ ide_command::domains!(
     rst: crate::ops::rst,
     scaffold: crate::ops::scaffold,
     sdk: crate::ops::sdk,
-    sdk_container_php: crate::ops::sdk::container_php,
     sdk_container_python: crate::ops::sdk::container_python,
     ssh: crate::ops::ssh,
     svn: crate::ops::svn,
     syntax: crate::ops::syntax,
     term: crate::ops::term,
-    thread_dump: crate::ops::thread_dump,
     unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,

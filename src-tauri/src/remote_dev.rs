@@ -945,7 +945,7 @@ pub async fn remote_connect(
     window: Window,
     state: State<'_, AppState>,
     target: RemoteTarget,
-    mut path: String,
+    path: String,
     replace: bool,
     on_progress: Channel<RemoteProgress>,
 ) -> IdeResult<RemoteProject> {
@@ -968,8 +968,6 @@ pub async fn remote_connect(
         taken_over: taken_over.clone(),
     });
     let tail = crate::remote_wsl::Tail::default();
-    let mut exec = None;
-    let mut attached = None;
     let (peer, session, host, title_tag) = match &target {
         RemoteTarget::Ssh { config: id } => {
             let config = state.ssh.config(id)?;
@@ -986,17 +984,8 @@ pub async fn remote_connect(
             let peer = crate::remote_wsl::spawn(distro, &bin, attach_arg, replace, handler, &tail)?;
             (peer, None, distro.clone(), format!("WSL: {distro}"))
         }
-        RemoteTarget::DevContainer { folder, config } => {
-            let (peer, root, run) =
-                crate::remote_container::connect(&state, folder, config, replace, handler, &tail, &progress).await?;
-            path = root;
-            // The MCP tools leave this container alone while a window is open in it.
-            attached = Some(state.host.dev_containers_attached.hold(run.container()));
-            exec = Some(Arc::new(run));
-            let name = std::path::Path::new(folder)
-                .file_name()
-                .map_or_else(|| folder.clone(), |n| n.to_string_lossy().into_owned());
-            (peer, None, name.clone(), format!("Dev Container: {name}"))
+        RemoteTarget::DevContainer { .. } => {
+            return Err(IdeError::unavailable("Dev containers are not available in this build"));
         }
     };
     let client = format!("{}.{label}", desktop_id(&state));
@@ -1037,8 +1026,8 @@ pub async fn remote_connect(
         session,
         forwards: Mutex::new(Vec::new()),
         web_forwards: Mutex::new(Vec::new()),
-        exec,
-        _attached: attached,
+        exec: None,
+        _attached: None,
     });
     let _ = connection_slot.set(Arc::downgrade(&connection));
     if let RemoteTarget::DevContainer { folder, config } = &target {
@@ -1080,8 +1069,6 @@ pub async fn remote_connect(
             auth_plugins.forget_remote_loopbacks(&auth_window);
             if !connection.stopping.load(Ordering::Acquire) || taken_over.load(Ordering::Acquire) {
                 let taken_over = taken_over.load(Ordering::Acquire);
-                let local_data_dir = app.state::<AppState>().host.local_data_dir.clone();
-                let oom = if !taken_over { inspect_devcontainer_oom(&connection, &local_data_dir).await } else { None };
                 let current = app.state::<AppState>().remote_dev.get(&auth_window);
                 if !current.is_some_and(|c| Arc::ptr_eq(&c, &connection)) {
                     return;
@@ -1089,14 +1076,13 @@ pub async fn remote_connect(
                 tracing::info!(
                     host = connection.host,
                     taken_over,
-                    oom_killed = oom.is_some(),
                     "remote backend disconnected"
                 );
                 TauriSink { app, window: Some(auth_window) }.emit(ide_core::IdeEvent::RemoteConnectionLost {
                     host: connection.host.clone(),
                     taken_over,
-                    oom_message: oom.as_ref().map(|o| o.message.clone()),
-                    oom_config_path: oom.and_then(|o| o.config_path),
+                    oom_message: None,
+                    oom_config_path: None,
                 });
             }
         }
@@ -1213,61 +1199,28 @@ pub fn remote_current(window: Window, state: State<'_, AppState>) -> Option<Remo
     Some(c.snapshot())
 }
 
-/// Compares `hostRequirements` (`cpus`, `memory`, `storage`) in a local folder's `devcontainer.json`
-/// with this machine and the local Docker VM before building or starting the container.
+/// Compares `hostRequirements` in a local folder's `devcontainer.json` with this machine.
+/// Dev containers are not part of this build.
 #[desktop_command(trust = always)]
 #[tauri::command]
 #[specta::specta]
-pub async fn remote_devcontainer_check_requirements(
-    folder: String,
-    config: String,
-) -> IdeResult<ide_host::ops::devcontainer::HostRequirementsCheck> {
-    tokio::task::spawn_blocking(move || {
-        ide_host::ops::devcontainer::check_requirements(
-            std::path::Path::new(&folder),
-            &config,
-            &ide_docker::DockerEndpoint::Default,
-        )
-    })
-    .await
-    .map_err(|e| IdeError::internal(e.to_string()))?
+pub async fn remote_devcontainer_check_requirements(folder: String, config: String) -> IdeResult<()> {
+    let _ = (folder, config);
+    Err(IdeError::unavailable("Dev containers are not available in this build"))
 }
 
 /// Live limits, `docker stats` usage, configured limits, local override, pending limit removals,
-/// and OOM state for a dev container window. Runs on the desktop where the local Docker daemon
-/// lives; returns `None` for SSH / WSL windows.
+/// and OOM state for a dev container window. Dev containers are not part of this build.
 #[desktop_command(trust = always)]
 #[tauri::command]
 #[specta::specta]
-pub async fn remote_devcontainer_resources(
-    window: Window,
-    state: State<'_, AppState>,
-) -> IdeResult<Option<ide_host::ops::devcontainer::DevContainerResourceStatus>> {
-    let Some(c) = state.remote_dev.get(AppState::owner_window(window.label())) else {
-        return Ok(None);
-    };
-    let RemoteTarget::DevContainer { folder, config } = c.target.clone() else {
-        return Ok(None);
-    };
-    let container_id = c.exec.as_ref().map(|e| e.container().to_owned());
-    let local_data_dir = state.host.local_data_dir.clone();
-    let status = tokio::task::spawn_blocking(move || {
-        ide_host::ops::devcontainer::inspect_status(
-            &local_data_dir,
-            &ide_docker::DockerEndpoint::Default,
-            std::path::Path::new(&folder),
-            &config,
-            container_id.as_deref(),
-        )
-    })
-    .await
-    .map_err(|e| IdeError::internal(e.to_string()))??;
-    Ok(Some(status))
+pub async fn remote_devcontainer_resources(window: Window, state: State<'_, AppState>) -> IdeResult<()> {
+    let _ = (window, state);
+    Err(IdeError::unavailable("Dev containers are not available in this build"))
 }
 
 /// Saves (or clears, when both are `None`) the per-project, per-machine local resource limit
-/// override and applies any positive limit changes live via `docker update` without touching
-/// `devcontainer.json` or Docker Compose files.
+/// override for a dev container window. Dev containers are not part of this build.
 #[desktop_command(trust = trusted)]
 #[tauri::command]
 #[specta::specta]
@@ -1276,69 +1229,9 @@ pub async fn remote_devcontainer_set_limits(
     state: State<'_, AppState>,
     cpus: Option<f64>,
     memory_bytes: Option<u64>,
-) -> IdeResult<ide_host::ops::devcontainer::DevContainerResourceStatus> {
-    let label = AppState::owner_window(window.label());
-    let c = state.remote_dev.get(label).ok_or_else(|| IdeError::unavailable("Remote project is disconnected"))?;
-    let RemoteTarget::DevContainer { folder, config } = c.target.clone() else {
-        return Err(IdeError::invalid("Resource limits can only be changed for a dev container window."));
-    };
-    let container_id = c.exec.as_ref().map(|e| e.container().to_owned());
-    let local_data_dir = state.host.local_data_dir.clone();
-    tokio::task::spawn_blocking(move || {
-        ide_host::ops::devcontainer::set_limits(
-            &local_data_dir,
-            &ide_docker::DockerEndpoint::Default,
-            std::path::Path::new(&folder),
-            &config,
-            container_id.as_deref(),
-            cpus,
-            memory_bytes,
-        )
-    })
-    .await
-    .map_err(|e| IdeError::internal(e.to_string()))?
-}
-
-/// Checks Docker's OOM flag after a disconnect, retrying once if the container is still running.
-async fn inspect_devcontainer_oom(
-    c: &Connection,
-    local_data_dir: &std::path::Path,
-) -> Option<ide_host::ops::devcontainer::DevContainerOomReport> {
-    let RemoteTarget::DevContainer { folder, config } = &c.target else { return None };
-    let container_id = c.exec.as_ref()?.container().to_owned();
-    let folder = std::path::PathBuf::from(folder);
-    let config = config.clone();
-    let local_data = local_data_dir.to_path_buf();
-    for attempt in 0..2 {
-        if attempt == 1 {
-            tokio::time::sleep(Duration::from_millis(150)).await;
-        }
-        let f = folder.clone();
-        let cfg = config.clone();
-        let cid = container_id.clone();
-        let ld = local_data.clone();
-        let outcome = tokio::task::spawn_blocking(move || {
-            let inspected = ide_docker::container_resource_inspect(&ide_docker::DockerEndpoint::Default, &cid).ok();
-            let running = inspected.as_ref().is_some_and(|i| i.oom.running);
-            let report = ide_host::ops::devcontainer::inspect_container_oom(
-                &ld,
-                &ide_docker::DockerEndpoint::Default,
-                &f,
-                &cfg,
-                &cid,
-            );
-            (running, report)
-        })
-        .await
-        .ok()?;
-        if let Some(report) = outcome.1 {
-            return Some(report);
-        }
-        if !outcome.0 {
-            return None;
-        }
-    }
-    None
+) -> IdeResult<()> {
+    let _ = (window, state, cpus, memory_bytes);
+    Err(IdeError::unavailable("Dev containers are not available in this build"))
 }
 
 /// This machine's trust decision for the window's remote project (see [`Connection::authorize`]).

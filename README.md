@@ -104,3 +104,5 @@ The plugin API is still a preview.
 2026-12-15 02:56:41 chore: [建立裁剪门禁与基线] 新增 check:trim 残留门禁与 Git 运行态验证清单
 
 2026-12-15 16:10:21 chore: [CYCLE-2 裁剪批次一] 删除五个被裁 crate 并收敛宿主命令域
+
+2026-12-15 17:12:33 chore: [CYCLE-2 裁剪批次二] 删除七个被裁 crate 与对应宿主域

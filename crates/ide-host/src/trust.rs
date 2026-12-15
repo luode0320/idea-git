@@ -426,9 +426,6 @@ impl crate::Host {
                 self.environment.direnv_closed(&project.root);
                 crate::github_auth::clear_project_env(&project);
                 project.agents.shutdown();
-                project.flutter.stop();
-                project.devtools.stop();
-                project.widget_preview.stop();
                 self.processes.kill_project(&project.root);
                 let windows: Vec<_> = self
                     .projects
@@ -443,10 +440,8 @@ impl crate::Host {
                     for request in requests {
                         self.cancel_request(request);
                     }
-                    self.debugger.stop_key(&window).await;
                 }
             }
-            crate::ops::sdk::container_python::ensure(self, &project);
             project.sink.emit(ide_core::IdeEvent::ProjectTrustChanged { root: project.root.clone().into(), trusted });
         }
         // Trust decides which projects are served without a window. The step waits for a

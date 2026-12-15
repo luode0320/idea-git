@@ -22,7 +22,6 @@ mod build_graph;
 pub mod commands;
 pub mod commit;
 mod console_rules;
-mod database;
 mod dependencies;
 pub mod devices;
 pub(crate) mod diagnostics;
@@ -1543,7 +1542,6 @@ impl PluginHost {
         }
         self.stop(&plugin);
         let cleanup = || -> std::io::Result<()> {
-            self.remove_database_sources(id).map_err(|e| std::io::Error::other(e.message))?;
             install::check_cleanup_parent(&self.plugins_dir, &self.shared.data_dir.join(id))?;
             install::check_cleanup_parent(&self.plugins_dir, plugin.dir())?;
             install::check_not_symlink(&self.shared.data_dir.join(id))?;
@@ -3633,7 +3631,7 @@ impl PluginHost {
         let skills = self.skills.revision();
         if self.announced_skills.swap(skills, Ordering::AcqRel) != skills
             && let Some(workspace) = self.shared.workspace.read().clone()
-            && let Some(host) = workspace.database_host()
+            && let Some(host) = workspace.host()
         {
             for p in host.projects() {
                 p.agents.notify_mcp_servers_changed();

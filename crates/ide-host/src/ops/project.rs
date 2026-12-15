@@ -573,13 +573,6 @@ pub fn set_settings(
             });
         }
     }
-    // `flutter daemon` and DevTools run on the Flutter SDK; the next request starts DevTools again.
-    if ["languages", "languages.flutter", "languages.flutter.sdk"].contains(&key) {
-        for project in affected() {
-            project.flutter.sdk_changed();
-            project.devtools.stop();
-        }
-    }
     if is_proxy {
         host.apply_proxy();
     }
@@ -624,12 +617,6 @@ pub fn set_settings(
         .any(|k| key == *k || key.starts_with(&format!("{k}.")));
     // Changing the UI language restarts running language servers so they re-initialize with the new locale.
     let appearance_locale = key == "appearance" || key == "appearance.locale";
-    // A run target chosen as the Python interpreter (or changed) needs a snapshot of its libraries.
-    if ["languages", "languages.python", "languages.python.interpreter", "runTargets"].contains(&key) {
-        for project in affected() {
-            crate::ops::sdk::container_python::ensure(host, &project);
-        }
-    }
     // Code style only reaches language servers as settings; builds don't depend on it.
     let _ = (code_style, toolchain, appearance_locale);
     let roots_changed = key == "projectStructure"

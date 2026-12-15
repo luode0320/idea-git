@@ -102,7 +102,6 @@ impl HostConfig {
 
 pub struct Host {
     pub(crate) local_desktop: bool,
-    local_database_tunnels: bool,
     /// Finders of non-Git working copies ([`Host::with_vcs_provider`]); Git is built in.
     pub(crate) vcs_providers: Vec<Arc<dyn ide_vcs::BackendProvider>>,
     /// Subversion is on ([`Host::with_subversion`]); `Some(true)` shows svn's prompts in dialogs.
@@ -138,13 +137,6 @@ pub struct Host {
     pub pypi_names: Arc<ide_workspace::dependencies::pypi::NameCache>,
     pub terminals: TerminalManager,
     pub processes: ProcessManager,
-    /// Debug sessions (adapters run on this machine, next to the project).
-    pub debugger: Arc<ide_dap::DebugManager>,
-    /// Heap snapshots open in any window, captured from a debug session or opened from a file.
-    pub heap: Arc<ide_heap::HeapRegistry>,
-    /// The window that owns each open heap snapshot; its project's close closes them.
-    pub(crate) heap_windows: Mutex<HashMap<ide_heap::HeapSnapshotId, String>>,
-    pub(crate) heap_requests: ops::heap::HeapRequests,
     pub(crate) rebase_editors: Arc<ops::vcs::RebaseEditors>,
     /// The IDE's Java build: resident javac processes shared by every window's launches.
     pub(crate) java_build: Arc<ide_build::jbuild::JavaBuildService>,
@@ -153,8 +145,6 @@ pub struct Host {
     pub ssh: Arc<ide_ssh::SshManager>,
     /// SFTP deployment, remote file editing and runs on run targets.
     pub remote: Arc<ide_remote::RemoteService>,
-    /// Tunnels of Docker connections made through an SSH configuration.
-    pub docker_tunnels: ops::docker::DockerTunnels,
     /// What child processes get beyond this process's environment (Reload Environment, `remoteEnv`).
     pub environment: environment::Environment,
     /// The built-in web server (Open In › Browser, the editor's browser bar). On a remote host the
@@ -199,7 +189,6 @@ struct DetachedClose {
 }
 
 struct ShutdownWork {
-    debug: Option<(Arc<ide_dap::DebugManager>, String, Option<std::path::PathBuf>)>,
     agents: Vec<Arc<ide_agent::AgentManager>>,
     agent_reason: ide_agent::AgentShutdownReason,
     terminals: Option<ide_terminal::DetachedTerminals>,
@@ -253,12 +242,6 @@ impl Host {
     /// Enables tools that control services on the local desktop.
     pub fn with_local_desktop(mut self) -> Self {
         self.local_desktop = true;
-        self
-    }
-
-    /// Enables user-approved database helper processes on the local desktop.
-    pub fn with_local_database_tunnels(mut self) -> Self {
-        self.local_database_tunnels = true;
         self
     }
 
@@ -323,7 +306,6 @@ impl Host {
         let host = Self {
             plugin_host: Arc::default(),
             local_desktop: false,
-            local_database_tunnels: false,
             vcs_providers: Vec::new(),
             subversion: None,
             mcp_executable: Arc::default(),
@@ -346,7 +328,6 @@ impl Host {
             agent_secrets: Arc::new(agent_secrets::AgentSecrets::new(&data_dir)),
             remote: Arc::new(ide_remote::RemoteService::new(ssh.clone(), data_dir.join("remote"))),
             ssh,
-            docker_tunnels: Default::default(),
             environment: environment::Environment::new(project_environment, local_data_dir.clone()),
             web: ide_web::WebServer::new(),
             global_settings,
@@ -357,16 +338,6 @@ impl Host {
             // Sessions, runs and terminals report to the window that started them (`window_sink`).
             terminals: TerminalManager::new(),
             processes: ProcessManager::new(),
-            debugger: {
-                // Downloaded .NET symbols and Source Link files; ILSpy for assemblies without.
-                ide_dap::set_cache_root(local_data_dir.join("cache"));
-                let data = local_data_dir.clone();
-                ide_dap::set_decompiler(Box::new(move || ops::assembly::find_ilspycmd(&data)));
-                ide_dap::DebugManager::new(languages.clone())
-            },
-            heap: Arc::new(ide_heap::HeapRegistry::new(ide_heap::snapshots_root(&local_data_dir))),
-            heap_windows: Mutex::default(),
-            heap_requests: Default::default(),
             rebase_editors: Default::default(),
             java_build: Default::default(),
             metrics_sampler: Default::default(),
@@ -578,7 +549,6 @@ impl Host {
     ) -> Option<DetachedClose> {
         self.mcp_reports.forget_window(window);
         self.mcp_requests.forget_window(window);
-        self.debugger.forget_breakpoints(self.owner_window(window));
         self.external_logs.write().remove(self.owner_window(window));
         let owner = self.owner_window(window);
         let (project, requests) = {
@@ -590,8 +560,6 @@ impl Host {
         for request in requests {
             self.cancel_request(request);
         }
-        // After the cancels: a capture or open still running then discards what it registers.
-        ops::heap::close_window_snapshots(self, window);
         let project = project?;
         if project.views.detach(window) {
             self.leave_project(window, &project);
@@ -645,9 +613,6 @@ impl Host {
             watch.stop();
         }
         project.documents.clear_workspace_edit_history();
-        project.flutter.stop();
-        project.devtools.stop();
-        project.widget_preview.stop();
         // Detach runs and terminals synchronously so a new project opened in the same window
         // never collides with them, then terminate them and shut down agents on the background thread.
         let processes = self.processes.detach_project_kills(&project.root);
@@ -665,8 +630,6 @@ impl Host {
             vec![project.agents.clone()]
         };
         let handle = self.spawn_project_shutdown(ShutdownWork {
-            // Debug sessions under the root belong to windows: a project served without one starts none.
-            debug: Some((self.debugger.clone(), window.to_owned(), (!background).then(|| project.root.clone()))),
             agents: shutdown_agents,
             agent_reason,
             terminals: Some(terminals),
@@ -705,7 +668,6 @@ impl Host {
     /// work which can be lost as the desktop runtime exits: the returned thread is
     /// joined by the closer or, for a detached close, before exit.
     fn spawn_project_shutdown(&self, work: ShutdownWork) -> std::thread::JoinHandle<()> {
-        let runtime = self.runtime.clone();
         std::thread::spawn(move || {
             if let Some(processes) = work.processes {
                 processes.kill();
@@ -729,14 +691,6 @@ impl Host {
                 std::thread::spawn(move || {
                     drop(project);
                 })
-            });
-            runtime.block_on(async move {
-                if let Some((debug, key, root)) = work.debug {
-                    debug.stop_key(&key).await;
-                    if let Some(root) = root {
-                        debug.stop_under(&root).await;
-                    }
-                }
             });
             if let Some(agents) = agents {
                 let _ = agents.join();
@@ -815,7 +769,6 @@ impl Host {
         let mut pending: Vec<_> = self.closing.lock().drain(..).map(|entry| entry.handle).collect();
         if !projects.is_empty() {
             pending.push(self.spawn_project_shutdown(ShutdownWork {
-                debug: None,
                 agents: projects.iter().map(|project| project.agents.clone()).collect(),
                 agent_reason,
                 terminals: None,
@@ -845,11 +798,6 @@ impl Host {
         self.processes.kill_all();
         self.terminals.kill_all();
         self.java_build.servers.shutdown();
-        for project in self.projects() {
-            project.flutter.kill();
-            project.devtools.kill();
-            project.widget_preview.kill();
-        }
     }
 
     /// Called before desktop exit, which may bypass document destructors.
@@ -884,12 +832,10 @@ impl Host {
         }
     }
 
-    /// Stops what this host started: heap snapshots, notebook kernels, language servers, agents,
+    /// Stops what this host started: notebook kernels, language servers, agents,
     /// runs and terminals.
     /// For a process that exits without dropping the host (the remote server).
     pub async fn shutdown(&self) {
-        // A capture's dump may hold secrets from the debuggee's memory: delete it before exiting.
-        ops::heap::shutdown(self).await;
         self.environment.shutdown();
         self.terminals.kill_all();
         self.java_build.servers.shutdown();
@@ -897,9 +843,6 @@ impl Host {
         for project in &projects {
             project.closed.cancel();
             project.files_events_active.store(false, std::sync::atomic::Ordering::Release);
-            project.flutter.kill();
-            project.devtools.kill();
-            project.widget_preview.kill();
         }
         for project in &projects {
             project.plugin_diagnostics.close();
@@ -916,13 +859,7 @@ impl Host {
                 let reason = *self.agent_shutdown_reason.lock();
             project.agents.shutdown_with(reason);
         }
-        let stop_processes = async {
-            for project in &projects {
-                self.debugger.stop_under(&project.root).await;
-            }
-            self.processes.shutdown().await;
-        };
-        stop_processes.await;
+        self.processes.shutdown().await;
     }
 
     // ---- cancellable requests: the UI allocates ids, `cancel_request` cancels ----

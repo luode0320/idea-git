@@ -1147,23 +1147,6 @@ impl PluginHost {
     }
 }
 
-impl PluginHost {
-    /// The process an `attach-child` configuration's debugger attaches to: the first Attach to
-    /// Process candidate of its kind that `run` (a run of this configuration) started, waited
-    /// for while the run lasts, up to a minute. Only the run's own descendants are candidates.
-    pub fn debug_attach_target(
-        &self,
-        host: &crate::Host,
-        client: &str,
-        config: &str,
-        run: ide_core::RunId,
-    ) -> IdeResult<ide_dap::attach::AttachableProcess> {
-        // Run configurations are not part of this build, so there is no process to attach to.
-        let _ = (host, client, config, run);
-        Err(IdeError::unavailable("run configurations are not available in this build"))
-    }
-}
-
 /// Internal launch metadata; it is ignored after the original operation finishes.
 pub(super) const RUN_OPERATION: &str = "plugin.operation";
 impl PluginHost {

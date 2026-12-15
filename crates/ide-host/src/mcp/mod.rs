@@ -1,7 +1,6 @@
 //! Built-in IDE tools. Transport and discovery live in `ide-mcp`.
 mod automations;
 mod background;
-mod database;
 mod edit;
 mod editors;
 mod requests;
@@ -46,7 +45,6 @@ fn tool_groups() -> Vec<(&'static str, Vec<tool::Tool>)> {
         ("Code Editing", edit::tools()),
         ("Version Control", vcs::tools()),
         ("HTTP Client", http::tools()),
-        ("Database", database::tools()),
     ];
     groups.push(("Automations", automations::tools()));
     groups.push(("Plugins", plugins::tools()));

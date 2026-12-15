@@ -16,7 +16,6 @@ mod open_project;
 mod properties;
 mod rpc;
 mod settings_sync;
-mod ssh_terminal;
 mod svn;
 // Runs the machine's commands with `sh`.
 #[cfg(unix)]

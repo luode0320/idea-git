@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 type RunConfigsFlight = crate::singleflight::Singleflight<u64, IdeResult<Vec<ide_run::RunConfig>>>;
 type VcsStatusFlight = crate::singleflight::Singleflight<crate::ops::vcs::VcsStatusKey, IdeResult<Vec<FileStatus>>>;
@@ -115,8 +115,6 @@ pub struct Project {
     pub(crate) kotlin_debug_notices: Mutex<HashSet<&'static str>>,
     /// What the last builds reported, for the next ones to replace.
     pub(crate) build_problems: Arc<crate::build_problems::BuildProblems>,
-    /// Database tool window: data sources and their connections.
-    pub db: Arc<ide_db::DbManager>,
     /// HTTP Client responses (IDEA's `.idea/httpRequests`), in the app data dir.
     pub http_history: Arc<ide_http::History>,
     /// Session variables from `client.global.set` in `.http` response handlers.
@@ -125,12 +123,6 @@ pub struct Project {
     pub agents: Arc<ide_agent::AgentManager>,
     /// The connection to the Unity Editor; polled once the UI first asks for its state.
     pub(crate) unity_editor: Arc<UnityEditor>,
-    /// Flutter's devices; its daemon starts when the UI first asks for them.
-    pub(crate) flutter: ide_flutter::FlutterDaemon,
-    /// Flutter DevTools; its server starts when the UI first asks for it.
-    pub(crate) devtools: ide_flutter::ToolServer,
-    /// Flutter Widget Preview; its server starts when its tool window first opens.
-    pub(crate) widget_preview: ide_flutter::ToolServer,
     pub(crate) phpstan: Option<Arc<crate::phpstan::Phpstan>>,
     pub(crate) swiftlint: Option<Arc<crate::swiftlint::SwiftLint>>,
     pub(crate) tsc_watch: Option<Arc<crate::tsc_watch::TscWatch>>,
@@ -140,8 +132,6 @@ pub struct Project {
     pub(crate) _scratch_watcher: Option<Watcher>,
     /// Git metadata of repositories whose git directory lies outside the project folder.
     pub(crate) git_metadata: Option<Arc<ide_vcs::MetadataWatch>>,
-    /// Picks up data sources edited on disk outside the Database tool window.
-    _db_sources_watch: Option<ide_db::SourcesWatch>,
     /// The Plots tool window's folder watch, started by the first Python run ([`crate::ops::plots`]).
     pub(crate) plots_watch: Mutex<Option<notify::RecommendedWatcher>>,
     /// Coalesces overlapping `run_configs` detections for this project.
@@ -728,8 +718,7 @@ impl Host {
         mark("git");
         tracing::info!("opened {} in window {window} in {} ms {laps:?}", root.display(), started.elapsed().as_millis());
 
-        let (db, http_history, agents) = self.project_services(&root, &project_key, &settings, &sink);
-        let db_sources_watch = db_sources_watch(&db, &sink, &self.runtime);
+        let (http_history, agents) = self.project_services(&root, &project_key, &settings, &sink);
         ide_agent::registry::maintain(crate::ops::agent::registry_paths(self));
         let plugin_diagnostics =
             crate::plugins::diagnostics::Diagnostics::new(sink.clone(), self.runtime.clone(), &documents, &root);
@@ -740,16 +729,6 @@ impl Host {
             trusted,
             unwatched_sync: closed.child_token(),
             closed,
-            flutter: ide_flutter::FlutterDaemon::new(
-                root.clone(),
-                sink.clone(),
-                flutter_tool(&root, &settings, "flutter"),
-            ),
-            devtools: ide_flutter::ToolServer::devtools(root.clone(), flutter_tool(&root, &settings, "dart")),
-            widget_preview: ide_flutter::ToolServer::widget_preview(
-                root.clone(),
-                flutter_tool(&root, &settings, "flutter"),
-            ),
             root,
             sink,
             views,
@@ -775,7 +754,6 @@ impl Host {
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
             kotlin_debug_notices: Mutex::default(),
             build_problems: Arc::default(),
-            db,
             http_history,
             http_globals: Arc::default(),
             agents,
@@ -786,7 +764,6 @@ impl Host {
             content_watchers: Mutex::new(content_watchers),
             _scratch_watcher: scratch_watcher,
             git_metadata,
-            _db_sources_watch: db_sources_watch,
             plots_watch: Mutex::default(),
             run_configs_flight,
             vcs_status_flight,
@@ -849,31 +826,20 @@ impl Host {
                 crate::github_auth::apply_to_project(&p);
             });
         }
-        crate::ops::sdk::container_python::ensure(self, &project);
         Ok(OpenedProject { project, carried_untitled })
     }
 
-    /// Database connections, HTTP Client history and coding agents of the project at `root`.
+    /// HTTP Client history and coding agents of the project at `root`.
     pub(crate) fn project_services(
         &self,
         root: &Path,
         project_key: &str,
         settings: &Arc<SettingsStore>,
         sink: &SharedSink,
-    ) -> (Arc<ide_db::DbManager>, Arc<ide_http::History>, Arc<ide_agent::AgentManager>) {
-        let db = Arc::new(
-            ide_db::DbManager::new(
-                root.to_path_buf(),
-                self.data_dir.join("db-passwords.json"),
-                self.data_dir.join("db-history.json"),
-                self.ssh.clone(),
-            )
-            .with_global_sources(self.data_dir.clone())
-            .with_local_external_tunnels(self.local_database_tunnels),
-        );
+    ) -> (Arc<ide_http::History>, Arc<ide_agent::AgentManager>) {
         let http_history = Arc::new(ide_http::History::new(self.data_dir.join("http-history").join(project_key)));
         let agents = self.automations.take_or_build_project_agents(self, root, project_key, settings, sink);
-        (db, http_history, agents)
+        (http_history, agents)
     }
 
     pub(crate) fn create_agent_manager(
@@ -1173,7 +1139,7 @@ impl Host {
             }
         };
         let project_key = project_key(&dir);
-        let (db, http_history, agents) = self.project_services(&dir, &project_key, &settings, &sink);
+        let (http_history, agents) = self.project_services(&dir, &project_key, &settings, &sink);
         let plugin_diagnostics =
             crate::plugins::diagnostics::Diagnostics::new(sink.clone(), self.runtime.clone(), &documents, &dir);
         documents.add_observer(plugin_diagnostics.clone());
@@ -1185,16 +1151,6 @@ impl Host {
             trusted,
             unwatched_sync: closed.child_token(),
             closed,
-            flutter: ide_flutter::FlutterDaemon::new(
-                dir.clone(),
-                sink.clone(),
-                flutter_tool(&dir, &settings, "flutter"),
-            ),
-            devtools: ide_flutter::ToolServer::devtools(dir.clone(), flutter_tool(&dir, &settings, "dart")),
-            widget_preview: ide_flutter::ToolServer::widget_preview(
-                dir.clone(),
-                flutter_tool(&dir, &settings, "flutter"),
-            ),
             sink,
             views,
             languages,
@@ -1219,7 +1175,6 @@ impl Host {
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
             kotlin_debug_notices: Mutex::default(),
             build_problems: Arc::default(),
-            db,
             http_history,
             http_globals: Arc::default(),
             agents,
@@ -1230,7 +1185,6 @@ impl Host {
             content_watchers: Mutex::new(Vec::new()),
             _scratch_watcher: None,
             git_metadata: None,
-            _db_sources_watch: None,
             plots_watch: Mutex::default(),
             run_configs_flight: Arc::default(),
             vcs_status_flight: Arc::default(),
@@ -1364,27 +1318,6 @@ fn documents(sink: &SharedSink, languages: &Arc<LanguageRegistry>, root: Option<
     )
 }
 
-/// Data sources edited on disk outside the Database tool window (by hand, by a coding
-/// agent): connections made with the old settings close and the tree re-reads them,
-/// without reopening the project.
-fn db_sources_watch(
-    db: &Arc<ide_db::DbManager>,
-    sink: &SharedSink,
-    runtime: &tokio::runtime::Handle,
-) -> Option<ide_db::SourcesWatch> {
-    let (weak, sink, runtime) = (Arc::downgrade(db), sink.clone(), runtime.clone());
-    db.watch_sources(Box::new(move || {
-        let Some(db) = weak.upgrade() else { return };
-        let sink = sink.clone();
-        runtime.spawn(async move {
-            db.reconcile_sources().await;
-            sink.emit(IdeEvent::DbSourcesChanged);
-        });
-    }))
-    .inspect_err(|e| tracing::warn!("{}", e.message))
-    .ok()
-}
-
 fn light_watcher(
     dir: &Path,
     sink: &SharedSink,
@@ -1406,12 +1339,6 @@ fn light_watcher(
         }),
         ide_vfs::WatchMode::Flat,
     )
-}
-
-/// `flutter` / `dart` as Settings › Flutter chooses them, read each time the daemon or DevTools starts.
-fn flutter_tool(root: &Path, settings: &Arc<SettingsStore>, command: &'static str) -> ide_flutter::Configured {
-    let (root, settings) = (root.to_path_buf(), settings.clone());
-    Box::new(move || ide_sdk::apply::tool_command(&root, &settings.effective(), command))
 }
 
 /// Looks for repositories nested below the project (and the one containing it);

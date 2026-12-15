@@ -49,8 +49,8 @@ type ContextKey = (Option<String>, String, String);
 /// What plugins see of the open projects; provided by the app
 /// ([`super::PluginHost::set_workspace`]), over [`crate::Host`] on the desktop.
 pub trait PluginWorkspace: Send + Sync {
-    /// Execution host of the Database subsystem; absent on unsupported hosts.
-    fn database_host(&self) -> Option<Arc<crate::Host>> {
+    /// The host serving these projects; absent when the workspace runs without one.
+    fn host(&self) -> Option<Arc<crate::Host>> {
         None
     }
 
@@ -1958,220 +1958,32 @@ impl PluginApi {
     }
 }
 
-impl PluginApi {
-    fn database_for_client(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-        source_id: Option<&str>,
-    ) -> Result<(Arc<crate::Host>, Arc<ide_db::DbManager>), HostError> {
-        let (host, fallback) = self.database_host(root)?;
-        // Connections belong to windows, even when several windows open the same root.
-        // Prefer the invoking window; background calls may use any matching connected instance.
-        let db = client
-            .and_then(|client| host.project(client).ok())
-            .filter(|project| project.root == root)
-            .map(|project| project.db.clone())
-            .or_else(|| {
-                let target = source_id?;
-                host.projects()
-                    .into_iter()
-                    .find(|project| project.root == root && project.db.is_connected(target))
-                    .map(|project| project.db.clone())
-            })
-            .unwrap_or(fallback);
-        Ok((host, db))
-    }
-}
 
 impl HostApi for PluginApi {
-    fn database_table_schema(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-        table: &ide_plugin::PluginDatabaseTableRef,
-        cancel: &CancellationToken,
-        timeout: Duration,
-    ) -> Result<ide_plugin::PluginDatabaseTableSchema, HostError> {
-        self.require_api("database table schema", 20)?;
-        let (host, db) = self.database_for_client(root, client, Some(&table.source_id))?;
-        host.runtime.block_on(super::database::table_schema(&db, table, cancel, timeout))
+    fn database_upsert(&self, _root: &Path, _source: ide_plugin::PluginDataSource) -> Result<(), HostError> {
+        Err(HostError::Invalid("database sources are unavailable in this build".into()))
     }
-    fn database_connected_sources(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-    ) -> Result<Vec<ide_plugin::PluginConnectedDataSource>, HostError> {
-        self.require_api("database connected sources", 21)?;
-        let (host, _) = self.database_host(root)?;
-        if let Some(db) = client
-            .and_then(|client| host.project(client).ok())
-            .filter(|project| project.root == root)
-            .map(|project| project.db.clone())
-        {
-            return super::database::connected_sources(&db);
-        }
-        let dbs: Vec<_> = host
-            .projects()
-            .into_iter()
-            .filter(|project| project.root == root)
-            .map(|project| project.db.clone())
-            .collect();
-        super::database::connected_sources_across(&dbs)
+    fn database_remove(&self, _root: &Path, _id: &str) -> Result<(), HostError> {
+        Err(HostError::Invalid("database sources are unavailable in this build".into()))
     }
-    fn database_list_schemas(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-        source_id: &str,
-        cancel: &CancellationToken,
-        timeout: Duration,
-    ) -> Result<Vec<String>, HostError> {
-        self.require_api("database schema listing", 21)?;
-        let (host, db) = self.database_for_client(root, client, Some(source_id))?;
-        host.runtime.block_on(super::database::list_schemas(&db, source_id, cancel, timeout))
+    fn database_sources(&self, _root: &Path) -> Result<Vec<String>, HostError> {
+        Err(HostError::Invalid("database sources are unavailable in this build".into()))
     }
-    fn database_list_tables(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-        source_id: &str,
-        schema: &str,
-        cancel: &CancellationToken,
-        timeout: Duration,
-    ) -> Result<Vec<ide_plugin::PluginDatabaseTableSummary>, HostError> {
-        self.require_api("database table listing", 21)?;
-        let (host, db) = self.database_for_client(root, client, Some(source_id))?;
-        host.runtime.block_on(super::database::list_tables(&db, source_id, schema, cancel, timeout))
-    }
-    fn database_execute_query(
-        &self,
-        root: &Path,
-        client: Option<&str>,
-        source_id: &str,
-        sql: &str,
-        max_rows: Option<u32>,
-        cancel: &CancellationToken,
-        timeout: Duration,
-    ) -> Result<ide_plugin::PluginDatabaseQueryResult, HostError> {
-        self.require_api("database query execution", 21)?;
-        let (host, db) = self.database_for_client(root, client, Some(source_id))?;
-        host.runtime.block_on(super::database::execute_query(&db, source_id, sql, max_rows, cancel, timeout))
-    }
-    fn database_open_console(
-        &self,
-        root: &Path,
-        client: &str,
-        source_id: &str,
-        sql: Option<&str>,
-        schema: Option<&str>,
-    ) -> Result<(), HostError> {
-        self.require_api("database open console", 21)?;
-        if source_id.is_empty()
-            || source_id.len() > 256
-            || source_id.contains('\0')
-            || schema.is_some_and(|s| s.len() > 256 || s.contains('\0'))
-            || sql.is_some_and(|s| s.len() > (1 << 20) || s.contains('\0'))
-        {
-            return Err(HostError::Invalid("invalid database console request".into()));
-        }
-        let (_, db) = self.database_for_client(root, Some(client), Some(source_id))?;
-        let exists = db.sources().map_err(super::database::error)?.iter().any(|s| s.id == source_id);
-        if !exists {
-            return Err(HostError::NotFound(format!("unknown data source `{source_id}`")));
-        }
-        self.shared.sink.emit(
-            Some(client),
-            PluginEvent::OpenDatabaseConsole {
-                plugin_id: self.id().to_owned(),
-                source_id: source_id.to_owned(),
-                sql: sql.map(str::to_owned),
-                schema: schema.map(str::to_owned),
-            },
-        );
-        Ok(())
-    }
-    fn database_open_table_data(
-        &self,
-        root: &Path,
-        client: &str,
-        table: &ide_plugin::PluginDatabaseTableRef,
-    ) -> Result<(), HostError> {
-        self.require_api("database open table data", 21)?;
-        if table.source_id.is_empty()
-            || table.table.is_empty()
-            || [&table.source_id, &table.schema, &table.table]
-                .into_iter()
-                .chain(table.catalog.iter())
-                .any(|v| v.len() > 256 || v.contains('\0'))
-        {
-            return Err(HostError::Invalid("invalid database table reference".into()));
-        }
-        let (_, db) = self.database_for_client(root, Some(client), Some(&table.source_id))?;
-        let exists = db.sources().map_err(super::database::error)?.iter().any(|s| s.id == table.source_id);
-        if !exists {
-            return Err(HostError::NotFound(format!("unknown data source `{}`", table.source_id)));
-        }
-        self.shared.sink.emit(
-            Some(client),
-            PluginEvent::OpenDatabaseTable {
-                plugin_id: self.id().to_owned(),
-                source_id: table.source_id.clone(),
-                catalog: table.catalog.clone(),
-                schema: table.schema.clone(),
-                table: table.table.clone(),
-            },
-        );
-        Ok(())
-    }
-    fn database_upsert(&self, root: &Path, source: ide_plugin::PluginDataSource) -> Result<(), HostError> {
-        let (host, db) = self.database_host(root)?;
-        let id = source.id.clone();
-        let source = super::database::settings(source)?;
-        self.remember_database_project(root, &id)?;
-        host.runtime.block_on(db.upsert_plugin_source(self.pkg.id(), &id, source)).map_err(super::database::error)?;
-        let internal = ide_db::plugin::source_id(self.pkg.id(), &id);
-        for project in host.projects().into_iter().filter(|p| p.root == root) {
-            host.runtime.block_on(project.db.disconnect_source(&internal));
-        }
-        super::database::changed(&host, root);
-        Ok(())
-    }
-    fn database_remove(&self, root: &Path, id: &str) -> Result<(), HostError> {
-        let (host, db) = self.database_host(root)?;
-        host.runtime.block_on(db.remove_plugin_source(self.pkg.id(), id)).map_err(super::database::error)?;
-        let internal = ide_db::plugin::source_id(self.pkg.id(), id);
-        for project in host.projects().into_iter().filter(|p| p.root == root) {
-            host.runtime.block_on(project.db.forget_plugin_source(&internal));
-        }
-        super::database::changed(&host, root);
-        Ok(())
-    }
-    fn database_sources(&self, root: &Path) -> Result<Vec<String>, HostError> {
-        let (_, db) = self.database_host(root)?;
-        db.plugin_sources(self.pkg.id()).map_err(super::database::error)
-    }
-    fn database_credential(&self, root: &Path, id: &str, password: String) -> Result<(), HostError> {
-        let (host, db) = self.database_host(root)?;
-        let source = db.plugin_source(self.pkg.id(), id).map_err(super::database::error)?;
-        self.remember_database_project(root, id)?;
-        for project in host.projects().into_iter().filter(|p| p.root == root) {
-            host.runtime.block_on(project.db.set_password(&source.id, Some(password.clone()), true)).map_err(failed)?;
-        }
-        Ok(())
+    fn database_credential(&self, _root: &Path, _id: &str, _password: String) -> Result<(), HostError> {
+        Err(HostError::Invalid("database credentials are unavailable in this build".into()))
     }
     fn database_connect(
         &self,
-        root: &Path,
-        client: &str,
-        id: &str,
-        cancel: &CancellationToken,
-        timeout: Duration,
+        _root: &Path,
+        _client: &str,
+        _id: &str,
+        _cancel: &CancellationToken,
+        _timeout: Duration,
     ) -> Result<(), HostError> {
-        self.connect_database(root, client, id, cancel, timeout)
+        Err(HostError::Invalid("database connections are unavailable in this build".into()))
     }
     fn mcp_stdio_command(&self, client: &str) -> Option<Vec<String>> {
-        let host = self.shared.workspace()?.database_host()?;
+        let host = self.shared.workspace()?.host()?;
         let root = host.project(client).ok()?.root.clone();
         host.mcp_executable.read().as_ref().map(|exe| ide_mcp::stdio_command(exe, &root))
     }

@@ -21,7 +21,6 @@ ide-syntax = { path = "crates/ide-syntax" }
 ide-jsonrpc = { path = "crates/ide-jsonrpc" }
 ide-pair = { path = "crates/ide-pair" }
 ide-lsp = { path = "crates/ide-lsp" }
-ide-dap = { path = "crates/ide-dap" }
 ide-vcs = { path = "crates/ide-vcs" }
 ide-svn = { path = "crates/ide-svn" }
 ide-github = { path = "crates/ide-github" }
@@ -32,10 +31,7 @@ ide-workspace = { path = "crates/ide-workspace" }
 ide-sdk = { path = "crates/ide-sdk" }
 ide-android = { path = "crates/ide-android" }
 ide-build = { path = "crates/ide-build" }
-ide-coverage = { path = "crates/ide-coverage" }
-ide-profiler = { path = "crates/ide-profiler" }
 ide-http = { path = "crates/ide-http" }
-ide-db = { path = "crates/ide-db" }
 ide-web = { path = "crates/ide-web" }
 ide-ai = { path = "crates/ide-ai" }
 ide-agent = { path = "crates/ide-agent" }
@@ -48,7 +44,6 @@ ide-host = { path = "crates/ide-host" }
 ide-command = { path = "crates/ide-command" }
 ide-mcp = { path = "crates/ide-mcp" }
 ide-scaffold = { path = "crates/ide-scaffold" }
-ide-notebook = { path = "crates/ide-notebook" }
 ide-extension = { path = "crates/ide-extension" }
 ide-plugin = { path = "crates/ide-plugin" }
 ide-cli = { path = "crates/ide-cli" }

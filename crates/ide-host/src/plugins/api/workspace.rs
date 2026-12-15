@@ -52,7 +52,7 @@ impl HostWorkspace {
 }
 
 impl PluginWorkspace for HostWorkspace {
-    fn database_host(&self) -> Option<Arc<crate::Host>> {
+    fn host(&self) -> Option<Arc<crate::Host>> {
         self.0.upgrade()
     }
     fn run_configuration(&self, client: &str, plugin: &str, config: &str) -> Result<ide_run::RunConfig, HostError> {

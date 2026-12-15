@@ -28,11 +28,10 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 
 import type { BranchInfo, CommitOptions, FileStatus } from "@/bindings";
 import { useProject } from "@/platform/project";
-import { maybeCommitService, provideNotificationService } from "@/workbench/contributions";
+import { provideNotificationService } from "@/workbench/contributions";
 import { MessagesHost } from "@/workbench/messages";
 import { checkCommitChanges, commitChanges } from "../changeOps";
 import { useChangelists } from "../changelists";
-import { provideCommit } from "../commitSelection";
 import { useCommit } from "../commitStore";
 import { hunkKeys } from "../hunks";
 import { useVcs } from "../store";
@@ -80,8 +79,6 @@ async function startCommit() {
 }
 const press = (name: string) => () => fireEvent.click(screen.getByRole("button", { name }));
 
-let dispose: () => void;
-
 beforeEach(() => {
   localStorage.clear();
   commit.mockClear();
@@ -112,12 +109,10 @@ beforeEach(() => {
     checkResult: null,
     operation: null,
   });
-  dispose = provideCommit();
   render(<MessagesHost />);
 });
 
 afterEach(() => {
-  dispose();
   cleanup();
 });
 
@@ -138,13 +133,6 @@ describe("a merge commit with nothing checked", () => {
     expect(started.asked()).toBe(false);
     expect(await started.result()).toEqual([{ repo: "/p", id: "commit1" }]);
     expect(sent().exclude).toEqual([]);
-  });
-
-  it("is what plugins see", async () => {
-    const service = maybeCommitService()!;
-    expect((await service.selection())!.repositories[0]!.options.exclude).toEqual([]);
-    expect((await service.changes())!.patch).toContain("diff --git");
-    expect(pendingPatch.mock.calls[0]?.[1]).toMatchObject({ stage: [], exclude: [], partial: [] });
   });
 
   it("commits nothing outside a merge", async () => {

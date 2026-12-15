@@ -264,7 +264,6 @@ export function flushChangelists(): Promise<void> {
 
 /**
  * The selected repository's root when it is a Perforce workspace: its lists are the server's.
- * (A Subversion working copy keeps the IDE's lists, reconciled by `backendChangelists.ts`.)
  */
 export function perforceRoot(): string | null {
   const s = useVcs.getState();

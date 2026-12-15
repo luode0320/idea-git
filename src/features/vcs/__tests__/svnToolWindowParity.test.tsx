@@ -111,12 +111,9 @@ vi.mock("../store", async (importOriginal) => ({
   refreshNow: () => mocks.refreshNow(),
 }));
 
-import { getAction, isActionEnabled } from "@/platform/actions";
-import { setContext } from "@/platform/context";
 import { setLocale } from "@/platform/i18n";
 import { useProject } from "@/platform/project";
 import { useTasks } from "@/workbench/tasks";
-import { registerVcsActions } from "../actions";
 import { VcsDialogHost } from "../dialogs";
 import { GitToolWindow } from "../GitLog";
 import { gitTabs } from "../gitTabs";
@@ -142,7 +139,13 @@ import {
   useSvnUpdates,
   type UpdateNode,
 } from "../svnUpdateInfo";
-import { formatVersion, installSvnToolWindow, newerFormats, SvnWorkingCopiesPanel } from "../svnWorkingCopies";
+import {
+  formatVersion,
+  installSvnToolWindow,
+  newerFormats,
+  showWorkingCopies,
+  SvnWorkingCopiesPanel,
+} from "../svnWorkingCopies";
 
 const A = "/w/app";
 const B = "/w/lib";
@@ -178,30 +181,10 @@ const lastMenu = () =>
 // ---------------------------------------------------------------------------
 
 describe("the tool window and its tabs", () => {
-  it("has Show Working Copies, which shows the Working Copies Information tab", async () => {
-    const off = registerVcsActions();
-    try {
-      await getAction("svn.showWorkingCopies")!.run({ arg: undefined, ctx: {} });
-      expect(useGitLog.getState().tab).toBe("svnInfo");
-      expect(mocks.showToolWindow).toHaveBeenCalledWith("git", true);
-    } finally {
-      off();
-    }
-  });
-
-  it("M7: offers Show Working Copies while a Git root of a mixed project is selected", () => {
-    const off = registerVcsActions();
-    try {
-      const action = getAction("svn.showWorkingCopies")!;
-      setContext("vcsAvailable", true);
-      setContext("vcsKind", "git");
-      setContext("vcsAnySvn", true);
-      expect(isActionEnabled(action)).toBe(true);
-      setContext("vcsAnySvn", false);
-      expect(isActionEnabled(action)).toBe(false);
-    } finally {
-      off();
-    }
+  it("has Show Working Copies, which shows the Working Copies Information tab", () => {
+    showWorkingCopies();
+    expect(useGitLog.getState().tab).toBe("svnInfo");
+    expect(mocks.showToolWindow).toHaveBeenCalledWith("git", true);
   });
 
   it.each<[Record<string, VcsKind>, string, string]>([

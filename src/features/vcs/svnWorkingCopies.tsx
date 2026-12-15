@@ -7,11 +7,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Channel } from "@tauri-apps/api/core";
 import type { SvnWorkingCopyInfo } from "@/bindings";
+import { executeAction } from "@/platform/actions";
 import { tx, useI18n } from "@/platform/i18n";
 import { call, commands, isCancelled, nextRequestId } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { Dialog, IconButton, Radio, Spinner, T } from "@/ui";
-import { notifications } from "@/workbench/contributions";
+import { notifications, toolWindowService } from "@/workbench/contributions";
 import { upsertTaskSoon } from "@/workbench/tasks";
 import { confirmDialog, openDialog } from "./dialogs";
 import { selectGitTab, setLogFilters } from "./logStore";
@@ -29,7 +30,6 @@ import { svnCleanup, svnRelocate } from "./svn";
 import { olderFormat, formatVersion } from "./svnFormat";
 import { startSvnMergeFrom } from "./svnMergeFrom";
 import { openSvnCompareWithBranchDialog, openSvnConfigureBranchesDialog, openSvnSwitchUrlDialog } from "./svnPanels";
-import { executeAction } from "@/platform/actions";
 import commonStyles from "./common.module.css";
 import styles from "./svnToolWindow.module.css";
 
@@ -56,6 +56,12 @@ function decodedUrl(url: string): string {
 
 const DETECTION_ERRORS = "svn.workingCopies.detectionErrors";
 
+/** Shows the Working Copies Information tab of the version control tool window. */
+export function showWorkingCopies() {
+  selectGitTab("svnInfo");
+  toolWindowService().show("git", true);
+}
+
 /**
  * IntelliJ's "Svn Roots Detection Errors" balloon: shown while a working copy cannot be read,
  * its Fix it shows this tab; gone once the copies read again.
@@ -77,7 +83,7 @@ function reportDetectionErrors(failed: boolean) {
         label: tx("Fix it"),
         run: () => {
           service.expire?.(DETECTION_ERRORS);
-          void executeAction("svn.showWorkingCopies");
+          showWorkingCopies();
         },
       },
     ],

@@ -39,7 +39,6 @@ import {
   type BranchRow,
   type PopupAction,
 } from "./branches";
-import { branchPresentation, extensionPopupActions, useBranchWidgetExtensions } from "./branchWidgetExtensions";
 import { branchMenu, commonBranchMenu, inRepo, tagMenu } from "./branchMenu";
 import { recentBranches, configuredRemoteNames, toggleFavoriteBranch, useFavoriteBranchesOf } from "./branchOps";
 import { gitBranchPopupActions } from "./gitPluginActions";
@@ -120,17 +119,13 @@ export function BranchWidget({ place = "toolbar" }: { place?: BranchWidgetPlace 
   const kind = useVcsKind(current);
   const heads = useVcs((s) => s.heads);
   const branchRoot = useVcs((s) => (current ? (s.branchRoots[current] ?? current) : null));
-  const selected = useVcs((s) => s.repo ?? s.roots[0] ?? null);
   // Several repositories on different branches: the tooltip names the current one (the button,
   // like IDEA's widget, shows only the branch).
   const diverged = widgetShowsRepo(roots.map((r) => ({ head: heads[r]?.head ?? null })));
   const pending = useVcs((s) => unfetchedBranch(s.unfetched, current, branch?.head, branch?.trackedTip));
   const open = useBranchesPopup((s) => s.open && (s.from ?? "toolbar") === place);
-  const extensions = useBranchWidgetExtensions((s) => s.extensions);
   if (!available || !branch) return null;
   const toolbar = place === "toolbar";
-  // Another feature presents the current branch (the GitHub pull request on it).
-  const presented = current === selected ? branchPresentation(extensions) : null;
   const repo = diverged && branchRoot ? repoName(branchRoot) : null;
   const head = branch.operation ? `${headLabel(branch)} (${branch.operation})` : headLabel(branch);
   const ahead = outgoingCount(branch);
@@ -144,7 +139,6 @@ export function BranchWidget({ place = "toolbar" }: { place?: BranchWidgetPlace 
           ? tx`${ahead} outgoing commits`
           : "";
   const tooltip = [
-    presented?.tooltip ?? "",
     repo ? tx`Repository: ${repo}` : "",
     kind === "subversion" ? tx`Subversion: ${head}` : tx`Git branch: ${head}`,
     branch.upstream ? tx`Tracking ${branch.upstream}` : "",
@@ -172,15 +166,11 @@ export function BranchWidget({ place = "toolbar" }: { place?: BranchWidgetPlace 
         aria-expanded={open}
         onClick={() => useBranchesPopup.setState({ open: !open, from: place })}
       >
-        <Icon
-          name={presented?.icon ?? vcsIcon(kind) ?? (branch.head ? "branch" : "commit")}
-          size={16}
-          className={styles.icon}
-        />
+        <Icon name={vcsIcon(kind) ?? (branch.head ? "branch" : "commit")} size={16} className={styles.icon} />
         <span className={styles.name} data-toolbar-label={toolbar ? "" : undefined}>
           {inProgress(branch.operation)
             ? operationTitle(inProgress(branch.operation)!, branch.head)
-            : (presented?.text ?? headLabel(branch))}
+            : headLabel(branch)}
         </span>
         {branch.operation && !inProgress(branch.operation) && (
           <span className={styles.operation}>{branch.operation}</span>
@@ -436,7 +426,6 @@ function BranchesPopup({ anchor, onClose }: { anchor: PopupAnchor; onClose: () =
   const selected = useVcs((s) => s.repo);
   const multi = roots.length > 1;
   const worktreeFor = useBranchWorktrees();
-  const extensions = useBranchWidgetExtensions((s) => s.extensions);
   const kinds = useVcs((s) => s.kinds);
   const menu = useGitBranchActions((s) => s["git.branches.popup"]);
   const registered = useActions((s) => s.actions);
@@ -444,7 +433,6 @@ function BranchesPopup({ anchor, onClose }: { anchor: PopupAnchor; onClose: () =
   const actions = useMemo(
     () => [
       ...POPUP_ACTIONS,
-      ...extensionPopupActions(extensions),
       ...gitBranchPopupActions(
         roots.filter((root) => (kinds[root] ?? "git") === "git"),
         menu,
@@ -452,7 +440,7 @@ function BranchesPopup({ anchor, onClose }: { anchor: PopupAnchor; onClose: () =
         context,
       ),
     ],
-    [extensions, roots, kinds, menu, registered, context],
+    [roots, kinds, menu, registered, context],
   );
   // ⌥⌘N is also Inline (enabled while a popup is open over an editor): the search field handles it here.
   useEffect(() => registerKeyClaim((_e, stroke) => isNewBranchStroke(stroke)), []);

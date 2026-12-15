@@ -6,7 +6,6 @@
 import { auxiliaryWindow } from "@/platform/auxWindow";
 import { installInclusionSync } from "./inclusionSync";
 import { onWorkflowSettingsChange, workflowSettings } from "@/platform/workflowSettings";
-import { installBackendChangelists } from "./backendChangelists";
 import { gateByVcsKind } from "./vcsKind";
 import { registerVcsToolWindow } from "./vcsToolWindow";
 import { installVcsArgContext } from "./vcsArgContext";
@@ -74,7 +73,7 @@ import { installCommitChecks } from "./commitChecks";
 import { installDiagnosticsTracking } from "./commitAnalysis";
 import { installPostCommitChecks } from "./postCommitChecks";
 import { installCommitMessages, useCommit } from "./commitStore";
-import { installDraftRevision, provideCommit } from "./commitSelection";
+import { installDraftRevision } from "./commitSelection";
 import { activate as activateConflictBanner } from "./conflictBanner";
 import { registerWorktreeIncludeEditor } from "./worktreeInclude";
 import { activate as activateConflictMarkers } from "./conflictMarkers";
@@ -429,7 +428,6 @@ export function activate(): () => void {
     installPostCommitChecks(),
     installCommitMessages(),
     installDraftRevision(),
-    provideCommit(),
     // Deployment shortcuts (and similar) use this while Commit / Local Changes is focused.
     provideChangesViewSelection(() => {
       if (!commitWindowFocused()) return [];
@@ -458,7 +456,6 @@ export function activate(): () => void {
     activateSettingsPages(),
     registerLocalHistoryActions(),
     installChangelists(),
-    installBackendChangelists(),
     trackOperationContext(),
     registerCompareActions(),
     registerMergeActions(),

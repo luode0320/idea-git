@@ -93,7 +93,6 @@ describe("the Commit window's Git submenu", () => {
     const menu = nodeMenu([node(svnFile)], ["/p/wc"]);
     const svn = submenu(menu, "Subversion");
     const svnLabels = labels(svn);
-    expect(svnLabels).toEqual(expect.arrayContaining(["Cleanup"]));
     expect(svnLabels).not.toContain("Stash Changes…");
   });
 });

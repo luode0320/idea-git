@@ -185,15 +185,6 @@ export function openSvnCleanupDialog(repo: string | null) {
   openDialog((close) => <SvnCleanupDialog repo={repo} onClose={close} />);
 }
 
-export function openSvnUnlockDialog(paths: string[]) {
-  if (!paths.length) return;
-  openDialog((close) => <SvnUnlockDialog paths={paths} onClose={close} />);
-}
-
-export function openSvnUpdateOptionsDialog(repo: string | null, paths: string[] = []) {
-  openDialog((close) => <SvnUpdateOptionsDialog repo={repo} paths={paths} onClose={close} />);
-}
-
 export function openSvnPropertiesDiffDialog(path: string) {
   if (!repoOf(path)) return;
   openDialog((close) => <SvnPropertiesDiffDialog path={path} onClose={close} />);

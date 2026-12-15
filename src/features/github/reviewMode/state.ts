@@ -163,12 +163,6 @@ export async function updateReviewBranch(): Promise<void> {
   if (await checkoutPullRequest(n, root)) await refreshSyncState();
 }
 
-/** Whether the changes of the pull request are loaded, loading or failed (the widget's tooltip). */
-export function changesState(n: number): "loading" | "error" | "loaded" {
-  const s = pullRequestData(n, "changes");
-  return s.value !== undefined ? "loaded" : s.error ? "error" : "loading";
-}
-
 /** Follows the branch, the repository and the pull request's head; returns the disposer. */
 export function trackCurrentBranchPullRequest(): () => void {
   let stopData: (() => void) | null = null;

@@ -10,7 +10,7 @@ import { promptText } from "./dialogs";
 import { useProject } from "@/platform/project";
 import { runOp, runRemoteRound, saveAll } from "./ops";
 import { notifySvnProjectUpdated, repoOf, vcsKindOf } from "./store";
-import { openSvnCleanupDialog, openSvnPropertiesDiffDialog, openSvnUnlockDialog } from "./svnWcOps";
+import { openSvnCleanupDialog, openSvnPropertiesDiffDialog } from "./svnWcOps";
 
 /** Lines of development New Branch may create: `branches/x`, `tags/x`. */
 const LINE = /^(branches|tags)\/[^\s/][^\s]*$/;
@@ -63,25 +63,6 @@ export async function svnUpdateFiles(paths: readonly string[]) {
 
 export function svnCleanup(repo: string | null) {
   openSvnCleanupDialog(repo);
-}
-
-export async function svnLock(paths: string[]) {
-  if (!paths.length) return;
-  const r = await promptText({
-    title: "Lock Files",
-    label: "Lock comment:",
-    okLabel: "Lock",
-    validate: () => null,
-    checkbox: { label: "Steal existing locks", initial: false },
-  });
-  if (!r) return;
-  await runOp(tx("Subversion Lock"), () => call(commands.svnLock(paths, r.value, r.checked)), {
-    success: tx("Locked"),
-  });
-}
-
-export function svnUnlock(paths: string[]) {
-  openSvnUnlockDialog(paths);
 }
 
 export async function svnRelocate(repo: string | null) {

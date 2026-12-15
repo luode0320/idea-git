@@ -39,12 +39,6 @@ function parentUrl(url: string): string {
   return clean.slice(0, idx);
 }
 
-export function openSvnRepositoryBrowser(initialUrl?: string, initialRevision?: string) {
-  openDialog((close) => (
-    <SvnRepositoryBrowserDialog initialUrl={initialUrl} initialRevision={initialRevision} onClose={close} />
-  ));
-}
-
 export interface PickedSvnTarget {
   url: string;
   revision: string | null;

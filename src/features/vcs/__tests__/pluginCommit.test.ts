@@ -24,11 +24,11 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 import type { CommitSelection, FileStatus } from "@/bindings";
 import { useProject } from "@/platform/project";
 import { deferred } from "@/test/deferred";
-import { maybeCommitService, registerCommitCheckProvider } from "@/workbench/contributions";
+import { registerCommitCheckProvider } from "@/workbench/contributions";
 import { useTasks } from "@/workbench/tasks";
 import { checkCommitChanges, commitChanges } from "../changeOps";
 import { registerCommitCheck } from "../commitCheckRegistry";
-import { draftRevision, installDraftRevision, provideCommit } from "../commitSelection";
+import { installDraftRevision } from "../commitSelection";
 import { useCommit } from "../commitStore";
 import { useVcs } from "../store";
 
@@ -66,152 +66,10 @@ beforeEach(() => {
     excludedHunks: new Map(),
     checkResult: null,
   });
-  disposers = [installDraftRevision(), provideCommit()];
+  disposers = [installDraftRevision()];
 });
 
 afterEach(() => disposers.reverse().forEach((d) => d()));
-
-describe("the commit plugins see", () => {
-  it("is what Commit would commit, and the message is replaced only at its revision", async () => {
-    const service = maybeCommitService()!;
-    const selection = (await service.selection())!;
-    expect(selection.message).toBe("feat: x");
-    expect(selection.repositories).toEqual([
-      { root: "/p", options: expect.objectContaining({ stage: ["/p/a.ts"], exclude: [], partial: [] }) },
-    ]);
-
-    // The user types meanwhile: the plugin's message would overwrite it.
-    useCommit.setState({ message: "feat: typed" });
-    expect(service.setMessage(selection.revision, "generated")).toBe(false);
-    expect(useCommit.getState().message).toBe("feat: typed");
-
-    expect(service.setMessage(draftRevision(), "generated")).toBe(true);
-    expect(useCommit.getState().message).toBe("generated");
-    // Including another file is a new draft too.
-    const before = draftRevision();
-    useCommit.setState({ checks: new Map() });
-    expect(draftRevision()).toBeGreaterThan(before);
-  });
-
-  it("leaves another repository's staged files out of the only repository committed", async () => {
-    const staged: FileStatus = {
-      path: "/w/b/new.yml",
-      relPath: "new.yml",
-      staged: "added",
-      unstaged: null,
-      renamedFrom: null,
-    };
-    const changed: FileStatus = { ...files[0]!, path: "/w/a/Foo.java", relPath: "Foo.java" };
-    useVcs.setState({ root: "/w", repo: "/w/a", roots: ["/w/a", "/w/b"], status: [changed, staged] });
-    useCommit.setState({ checks: new Map([["/w/b/new.yml", "none" as const]]) });
-    const selection = (await maybeCommitService()!.selection())!;
-    expect(selection.repositories).toEqual([
-      { root: "/w/a", options: expect.objectContaining({ stage: ["/w/a/Foo.java"], exclude: [] }) },
-    ]);
-  });
-
-  it("uses the checked staging repositories for commit checks, pending changes and Amend", async () => {
-    const roots = ["/w/a", "/w/b"];
-    const status = roots.map((root) => ({ ...files[0]!, path: root + "/a.ts", staged: "modified" as const }));
-    useVcs.setState({ root: "/w", repo: roots[1], roots, status });
-    useProject.setState({ settings: { vcs: { git: { stagingArea: true } } } as never });
-    useCommit.setState({ excludedStagedRepos: new Set([roots[1]!]) });
-    const service = maybeCommitService()!;
-    const checks = vi.fn(async () => []);
-    disposers.push(registerCommitCheckProvider({ checks: () => [{ key: "acme/scope", title: "Scope" }], run: checks }));
-
-    expect((await service.selection())!.repositories.map(({ root }) => root)).toEqual([roots[0]]);
-    expect((await service.changes())!.roots).toEqual([roots[0]]);
-    await checkCommitChanges();
-    expect(checks).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        repositories: [{ root: roots[0], options: expect.objectContaining({ stage: [], exclude: [] }) }],
-      }),
-      ["acme/scope"],
-    );
-
-    useCommit.setState({ amend: true, excludedStagedRepos: new Set(roots) });
-    expect((await service.selection())!.repositories).toEqual([]);
-    expect(await commitChanges()).toBeUndefined();
-    expect(commit).not.toHaveBeenCalled();
-
-    useVcs.setState({ status: [status[0]!] });
-    useVcs.setState({ status });
-    expect((await service.selection())!.repositories.map(({ root }) => root)).toEqual([roots[1]]);
-  });
-
-  it("does not commit an unchecked repository when the checked index becomes empty during save", async () => {
-    const [a, b] = ["/w/a", "/w/b"] as const;
-    const status = [a, b].map((root) => ({ ...files[0]!, path: root + "/a.ts", staged: "modified" as const }));
-    useVcs.setState({ root: "/w", repo: b, roots: [a, b], status });
-    useProject.setState({ settings: { vcs: { git: { stagingArea: true } } } as never });
-    useCommit.setState({ excludedStagedRepos: new Set([b]) });
-    const editor = vi.spyOn(await import("@/workbench/contributions"), "maybeEditorService").mockReturnValueOnce({
-      saveAll: async () => useVcs.setState({ status: [{ ...status[0]!, staged: null }, status[1]!] }),
-    } as never);
-    disposers.push(() => editor.mockRestore());
-    expect(await commitChanges()).toBeUndefined();
-    expect(useVcs.getState().status[0]?.staged).toBeNull();
-    expect(commit).not.toHaveBeenCalled();
-  });
-
-  it("is null without a repository", async () => {
-    useVcs.setState({ root: null });
-    expect(await maybeCommitService()!.selection()).toBeNull();
-    expect(await maybeCommitService()!.changes()).toBeNull();
-    expect(maybeCommitService()!.setMessage(draftRevision(), "x")).toBe(false);
-  });
-
-  it("reads the diff of what Commit would commit, at the revision of the draft", async () => {
-    const changes = (await maybeCommitService()!.changes())!;
-    expect(createPatch).toHaveBeenCalledExactlyOnceWith("/p", expect.objectContaining({ stage: ["/p/a.ts"] }));
-    expect(changes).toEqual({ revision: draftRevision(), roots: ["/p"], patch: "diff --git a/p b/p\n" });
-    expect(maybeCommitService()!.setMessage(changes.revision, "generated")).toBe(true);
-  });
-
-  it("reads one diff per repository with included files", async () => {
-    const other: FileStatus = { ...files[0]!, path: "/w/b/Bar.java", relPath: "Bar.java" };
-    const changed: FileStatus = { ...files[0]!, path: "/w/a/Foo.java", relPath: "Foo.java" };
-    useVcs.setState({ root: "/w", repo: "/w/a", roots: ["/w/a", "/w/b"], status: [changed, other] });
-    useCommit.setState({ checks: new Map() });
-    const changes = (await maybeCommitService()!.changes())!;
-    expect(createPatch.mock.calls).toEqual([
-      ["/w/b", expect.objectContaining({ stage: ["/w/b/Bar.java"] })],
-      ["/w/a", expect.objectContaining({ stage: ["/w/a/Foo.java"] })],
-    ]);
-    expect(changes.roots).toEqual(["/w/b", "/w/a"]);
-    expect(changes.patch).toBe("diff --git a/p b/p\n\ndiff --git a/p b/p\n");
-  });
-
-  it("reads a Subversion working copy's chosen files from their diffs, not Git's index (Review #2 P1 13)", async () => {
-    const svn: FileStatus = { ...files[0]!, path: "/w/wc/notes.txt", relPath: "notes.txt" };
-    const git: FileStatus = { ...files[0]!, path: "/w/a/Foo.java", relPath: "Foo.java" };
-    useVcs.setState({
-      root: "/w",
-      repo: "/w/a",
-      roots: ["/w/a", "/w/wc"],
-      kinds: { "/w/a": "git", "/w/wc": "subversion" },
-      status: [git, svn],
-    });
-    useCommit.setState({ checks: new Map() });
-    try {
-      const changes = (await maybeCommitService()!.changes())!;
-      expect(createPatch.mock.calls.map((c) => c[0])).toEqual(["/w/a"]);
-      expect(diffText).toHaveBeenCalledExactlyOnceWith("/w/wc/notes.txt", false);
-      expect(changes.patch).toContain("diff --git a/w/wc/notes.txt b/w/wc/notes.txt\n");
-      expect(changes.patch).toContain("diff --git a/p b/p\n");
-    } finally {
-      useVcs.setState({ kinds: {} });
-      diffText.mockClear();
-    }
-  });
-
-  it("is an empty diff when nothing is included", async () => {
-    useCommit.setState({ checks: new Map(files.map((f) => [f.path, "none" as const])) });
-    expect((await maybeCommitService()!.changes())!.patch).toBe("");
-    expect(createPatch).not.toHaveBeenCalled();
-  });
-});
 
 describe("contributed before-commit checks", () => {
   it("stop the commit with their problems, and run on what it commits", async () => {

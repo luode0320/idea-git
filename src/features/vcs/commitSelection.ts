@@ -1,8 +1,8 @@
 /**
  * What Commit would commit, as one value per repository (`CommitSelection`): what
- * `commitChanges` commits, what plugins read through `commit.pending-commit` and what
- * contributed before-commit checks run on. Its `revision` changes with the message,
- * Amend and the inclusion, so a plugin's message never replaces newer typing.
+ * `commitChanges` commits and what contributed before-commit checks run on. Its
+ * `revision` changes with the message, Amend and the inclusion, so an in-flight check
+ * reports the draft it started from.
  */
 import type { CommitOptions, CommitSelection, FileStatus, PartialCommitFile, PartialCommitHunk } from "@/bindings";
 import { EditorView } from "@codemirror/view";
@@ -11,12 +11,7 @@ import { registerEditorContribution } from "@/editor/api";
 import { call, commands, onIdeEvent } from "@/platform/ipc";
 import { tx } from "@/platform/i18n";
 import { onWorkflowSettingsChange, useWorkflowSettings, workflowSettings } from "@/platform/workflowSettings";
-import {
-  maybeEditorService,
-  provideCommitService,
-  useCommitCheckProviders,
-  type CommitChanges,
-} from "@/workbench/contributions";
+import { maybeEditorService, useCommitCheckProviders } from "@/workbench/contributions";
 import { commitRepos, planCommit, type CommitPlan } from "./changes";
 import type { CommitProblem } from "./commitChecks";
 import { dialogListChecks, useChangelists } from "./changelists";
@@ -25,8 +20,7 @@ import { inclusionChecks, stagedRepositories, stagedRepositoryScope, stagingArea
 import { sameCommitDraft, setAmend, useCommit } from "./commitStore";
 import { currentHunkText, hunkKeys, lineStarts } from "./hunks";
 import { baseName, rootOf, stripSlash } from "./model";
-import { saveAll } from "./ops";
-import { currentRepo, refreshNow, useVcs, vcsKindOf, type VcsState } from "./store";
+import { currentRepo, useVcs, vcsKindOf, type VcsState } from "./store";
 import { staleDiff } from "./stagingDiffEdits";
 
 let revision = 1;
@@ -309,57 +303,6 @@ export async function selectionOf(plan: PlannedCommit): Promise<CommitSelection>
     return { root: repo ?? fallback, options };
   });
   return { revision: rev, message: message.trim(), amend, repositories };
-}
-
-/** For plugins: what Commit would commit now (saving the editors as Commit does). */
-async function pendingSelection(): Promise<CommitSelection | null> {
-  if (!useVcs.getState().root) return null;
-  await saveAll();
-  await refreshNow();
-  if (!useVcs.getState().root) return null;
-  const rev = revision;
-  const selection = await selectionOf(currentPlan());
-  // Typing while the blocks were read: report the revision the snapshot started from.
-  return { ...selection, revision: rev };
-}
-
-/** What Commit would commit now, one patch per repository: the staged or chosen blocks only. */
-async function pendingChanges(): Promise<CommitChanges | null> {
-  if (!useVcs.getState().root) return null;
-  await saveAll();
-  await refreshNow();
-  if (!useVcs.getState().root) return null;
-  const rev = revision;
-  const plan = currentPlan();
-  if (!plan.included.length && !plan.concludesMerge) return { revision: rev, roots: [], patch: "" };
-  const selection = await selectionOf(plan);
-  const patches = (
-    await Promise.all(
-      selection.repositories.map(({ root, options }) =>
-        vcsKindOf(root || null) === "git"
-          ? call(commands.vcsPendingPatch(root, options))
-          : // Another system has no index: its patch is each chosen file's working-copy diff.
-            Promise.all(
-              (options.stage ?? []).map((path) => call(commands.vcsDiffText(path, false)).catch(() => "")),
-            ).then((diffs) => diffs.join("")),
-      ),
-    )
-  ).filter((patch) => patch.trim());
-  return { revision: rev, roots: selection.repositories.map((r) => r.root), patch: patches.join("\n") };
-}
-
-export function provideCommit(): () => void {
-  provideCommitService({
-    selection: pendingSelection,
-    changes: pendingChanges,
-    revision: draftRevision,
-    setMessage: (rev, message) => {
-      if (rev !== revision || !useVcs.getState().root) return false;
-      useCommit.setState({ message });
-      return true;
-    },
-  });
-  return () => provideCommitService(undefined);
 }
 
 /** Problems of the contributed before-commit checks that are turned on. */

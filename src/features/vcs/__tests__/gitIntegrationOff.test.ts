@@ -20,7 +20,7 @@ describe("Settings › Git › Enable Git integration off (Review #2 P1 14)", ()
     useProject.setState({ settings: { vcs: { git: { enabled: false } } } as never });
     useVcs.setState({ root: "/p", roots: ["/p"], kinds: { "/p": "subversion" }, repo: "/p" });
     off = [trackOtherVcsRoots(), registerVcsActions()];
-    for (const id of ["vcs.commit", "vcs.showLog", "vcs.annotate", "svn.cleanup", "svn.relocate"]) {
+    for (const id of ["vcs.commit", "vcs.showLog", "vcs.annotate"]) {
       expect(getAction(id), id).toBeDefined();
     }
     expect(hiddenMenuEntries(undefined, useOtherVcsRoots.getState().present)).toEqual(["vcs.cloneProject"]);
@@ -32,7 +32,6 @@ describe("Settings › Git › Enable Git integration off (Review #2 P1 14)", ()
 
     // No working copy (and Git's repositories not looked for): nothing of it is left.
     useVcs.setState({ roots: [], kinds: {}, repo: null });
-    expect(getAction("svn.cleanup")).toBeUndefined();
     expect(getAction("vcs.commit")).toBeUndefined();
     expect(hiddenMenuEntries(undefined, useOtherVcsRoots.getState().present)).toEqual(["git", "vcs.cloneProject"]);
   });

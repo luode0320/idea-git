@@ -24,7 +24,7 @@ vi.mock("../changeOps", async (importOriginal) => ({
   showRollbackDialog: (files: { path: string }[]) => rollbackDialog(files.map((f) => f.path)),
 }));
 import type { Commit, FileStatus } from "@/bindings";
-import { getAction, isActionEnabled, isActionVisible, registerAction } from "@/platform/actions";
+import { getAction, isActionEnabled, isActionVisible } from "@/platform/actions";
 import { setContext } from "@/platform/context";
 import { resolveMenuItems } from "@/ui/Menu";
 import { gitMenuItems, vcsMenuLabel } from "@/workbench/contributions";
@@ -138,7 +138,6 @@ describe("a project with Git and Subversion roots", () => {
     expect(isActionEnabled(getAction("vcs.merge")!, undefined, gitFile)).toBe(true);
 
     expect(vcsMenuLabel([svnFile])).toBe("Subversion");
-    expect(labels([svnFile])).toEqual(expect.arrayContaining(["Cleanup", "Lock…"]));
     expect(labels([svnFile])).not.toContain("Merge…");
   });
 
@@ -152,35 +151,6 @@ describe("a project with Git and Subversion roots", () => {
     expect(row?.kind === "item" && row.disabled).toBe(false);
     if (row?.kind === "item") row.run?.();
     await vi.waitFor(() => expect(useVcs.getState().repo).toBe("/p/app"));
-    // Now the Git repository is selected; a Subversion file's menu has Cleanup and Relocate.
-    setContext("vcsKind", "git");
-    expect(labels([svnFile])).toEqual(expect.arrayContaining(["Cleanup", "Relocate…"]));
-    expect(labels([svnFile])).not.toContain("Reset HEAD…");
-  });
-
-  it("selects a working copy for its file's Cleanup or Relocate without loading its lines, and runs it when that fails (Review #2 P1 9)", async () => {
-    useVcs.setState({ repo: "/p/app" });
-    setContext("vcsKind", "git");
-    selected.length = 0;
-    const ran = vi.fn();
-    const off = registerAction({ id: "test.svnRow", title: "Svn Row", run: ran });
-    try {
-      // The rows act on the file's working copy by its path (Review #3 Medium 12): nothing is
-      // selected first, so no line of it is listed either.
-      const items = gitMenuItems({ paths: [svnFile], file: true });
-      const relocate = items.find((i) => i.kind === "action" && i.action === "svn.relocate");
-      expect(relocate).toMatchObject({ arg: svnFile });
-      expect(relocate && "before" in relocate).toBe(false);
-      expect(selected).toEqual([]);
-      // A `before` that fails (the server is down) still runs the row's action.
-      const failing = resolveMenuItems([
-        { kind: "action", action: "test.svnRow", before: () => Promise.reject(new Error("E170013")) },
-      ])[0];
-      if (failing?.kind === "item") failing.run?.();
-      await vi.waitFor(() => expect(ran).toHaveBeenCalled());
-    } finally {
-      off();
-    }
   });
 
   it("offers a Git commit's log actions while the Subversion root is selected", () => {

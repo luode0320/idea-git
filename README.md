@@ -116,3 +116,5 @@ The plugin API is still a preview.
 2026-12-15 21:09:54 refactor: [裁剪波次四与五] 删除 ide-build、ide-language、ide-extension 及宿主构建语法依赖
 
 2026-12-15 22:10:41 refactor: [宿主与桌面壳收敛] 裁剪非 Git 命令域与无引用依赖并完成 CYCLE-2 收口
+
+2026-12-15 22:50:22 refactor: [VCS 解耦] 断开 vcs 对工单平台、插件与 P4 的耦合点并固化 CYCLE-3 清单

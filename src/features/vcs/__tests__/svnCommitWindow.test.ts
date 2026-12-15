@@ -40,7 +40,7 @@ vi.mock("../dialogs", async (importOriginal) => ({
 import type { FileStatus } from "@/bindings";
 import { useProject } from "@/platform/project";
 import { commitChanges } from "../changeOps";
-import { currentPlan, installDraftRevision, provideCommit } from "../commitSelection";
+import { currentPlan, installDraftRevision } from "../commitSelection";
 import { installCommitMessages, useCommit } from "../commitStore";
 import { useVcs } from "../store";
 
@@ -81,7 +81,7 @@ beforeEach(() => {
     excludedHunks: new Map(),
     checkResult: null,
   });
-  disposers = [installDraftRevision(), provideCommit()];
+  disposers = [installDraftRevision()];
 });
 
 afterEach(() => {

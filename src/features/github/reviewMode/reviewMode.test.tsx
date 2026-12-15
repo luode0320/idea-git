@@ -61,7 +61,6 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 });
 
 import { useEditorRegistry } from "@/editor/api";
-import { useBranchWidgetExtensions } from "@/features/vcs/branchWidgetExtensions";
 import { useVcs } from "@/features/vcs/store";
 import { provideNotificationService, type NotificationService } from "@/workbench/contributions";
 import { setCurrentRepository } from "../api/client";
@@ -92,7 +91,7 @@ import {
   trackedBranch,
 } from "./model";
 import { activateReviewMode } from ".";
-import { setReviewModeEnabled, useReviewModeSettings } from "./settings";
+import { useReviewModeSettings } from "./settings";
 import { refreshCurrentBranchPullRequest, updateReviewBranch, useReviewBranch } from "./state";
 import { setFieldText } from "@/test/editorField";
 
@@ -456,9 +455,6 @@ describe("the pull request of the current branch", () => {
     await refreshCurrentBranchPullRequest();
     expect(useReviewBranch.getState()).toEqual({ number: N, branch: "feature", updateRequired: false });
     expect(new Set(gitRepos)).toEqual(new Set(["/p/wt"]));
-    deactivate = activateReviewMode();
-    const ext = () => useBranchWidgetExtensions.getState().extensions.get("github.pullRequest");
-    await waitFor(() => expect(ext()?.presentation?.text).toBe("#12 on feature"));
   });
 
   it("looks the pull request up again when the connected repository's branch changes", async () => {
@@ -513,45 +509,6 @@ describe("the pull request of the current branch", () => {
     remotesGate = null;
     await new Promise((r) => setTimeout(r, 10));
     expect(useReviewBranch.getState().number).toBeNull();
-  });
-
-  it("presents the pull request only in the branch widget of the connected repository", async () => {
-    connectNestedRepository();
-    config["branch.feature.remote"] = "origin";
-    config["branch.feature.merge"] = "refs/heads/feature";
-    deactivate = activateReviewMode();
-    await waitFor(() => expect(useReviewBranch.getState().number).toBe(N));
-    const ext = () => useBranchWidgetExtensions.getState().extensions.get("github.pullRequest");
-    expect(ext()).toBeUndefined();
-    act(() => useVcs.setState({ repo: "/b" }));
-    await waitFor(() => expect(ext()?.presentation?.text).toBe("#12 on feature"));
-  });
-
-  it("shows the pull request in the branch widget and adds its popup actions", async () => {
-    config["branch.feature.remote"] = "origin";
-    config["branch.feature.merge"] = "refs/heads/feature";
-    deactivate = activateReviewMode();
-    await waitFor(() => expect(useReviewBranch.getState().number).toBe(N));
-    const ext = () => useBranchWidgetExtensions.getState().extensions.get("github.pullRequest");
-    await waitFor(() => expect(ext()?.presentation?.text).toBe("#12 on feature"));
-    expect(ext()!.presentation!.tooltip).toBe("Pull request #12 exists for current branch feature");
-    expect(ext()!.actions!.map((a) => [a.label, a.checked])).toEqual([
-      ["Show Pull Request in the Tool Window", undefined],
-      ["Submit Review…", undefined],
-      ["Review Mode", true],
-    ]);
-    act(() => setReviewModeEnabled(false));
-    expect(ext()!.actions![2]!.checked).toBe(false);
-
-    act(() => useReviewBranch.setState({ updateRequired: true }));
-    expect(ext()!.presentation).toMatchObject({
-      icon: "github-warning",
-      tooltip: "Pull request #12 exists for current branch feature, but local branch is out of sync with remote",
-    });
-    expect(ext()!.actions!.map((a) => a.label)).toContain("Update to Enable Review Mode…");
-    deactivate();
-    deactivate = null;
-    expect(ext()).toBeUndefined();
   });
 
   it("Update to Enable Review Mode reloads the details, then checks out; a failed reload is reported", async () => {

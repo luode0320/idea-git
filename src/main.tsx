@@ -6,7 +6,7 @@ await initWebRuntime();
 await installCommonWindowBoot();
 
 // Auxiliary windows (`settings-<parent>`, `comparison-<parent>-<n>`, `diff-<parent>-<n>`,
-// `deployment-<parent>`, `new-project-<parent>`, `clone-<parent>`, `connect-<parent>`) load only their own module graph, without Workbench or CodeMirror
+// `new-project-<parent>`, `clone-<parent>`) load only their own module graph, without Workbench or CodeMirror
 // when not needed.
 const aux = auxiliaryWindow();
 

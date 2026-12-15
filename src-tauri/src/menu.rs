@@ -232,18 +232,6 @@ fn render_items(entries: &[Entry], config: &MenuConfig, recent: &[RecentItem]) -
                     }
                 }));
             }
-            Entry::Dynamic(slot) if let Some((id, label)) = dynamic_submenu(slot) => {
-                let items = config.dynamic_items(slot);
-                if !items.is_empty() {
-                    out.push(RenderedItem::Submenu {
-                        id: id.into(),
-                        title: config.label(id, label),
-                        current: false,
-                        items: items.iter().map(|item| render_dynamic(item, config)).collect(),
-                    });
-                    out.push(RenderedItem::Separator);
-                }
-            }
             Entry::Dynamic(slot) => {
                 out.extend(config.dynamic_items(slot).iter().map(|item| render_dynamic(item, config)))
             }
@@ -843,8 +831,7 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let common =
-            ["file", "edit", "view", "navigate", "code", "refactor", "build", "run", "git", "tools", "window", "help"];
+        let common = ["file", "edit", "view", "navigate", "code", "refactor", "git", "tools", "window", "help"];
         assert_eq!(top(Os::Mac), [&["app"][..], &common[..]].concat());
         assert_eq!(top(Os::Windows), common.to_vec());
     }
@@ -861,7 +848,6 @@ mod tests {
                 "file.openInNewWindow",
                 "file.closeProject",
                 "file.save",
-                "templates.saveFileAsTemplate",
                 "file.projectStructure",
                 "file.settings",
                 "file.newProjectsSettings",
@@ -1060,7 +1046,6 @@ mod tests {
                     "workspace.create",
                     "vcs.cloneProject",
                     "file.new",
-                    "file.newScratchFile",
                     "file.newUntitled"
                 ],
                 "{os:?}"
@@ -1403,10 +1388,6 @@ mod tests {
                 [
                     DYNAMIC_TOOL_WINDOWS,
                     DYNAMIC_STATUS_BAR_WIDGETS,
-                    DYNAMIC_FLUTTER_BUILD,
-                    DYNAMIC_XCODE_BUILD,
-                    DYNAMIC_CMAKE_BUILD,
-                    DYNAMIC_PLUGIN_TOOLS,
                     DYNAMIC_LAYOUTS
                 ],
                 "{os:?}"
@@ -1501,14 +1482,12 @@ mod tests {
                 "vcs.newWorktree",
                 "vcs.worktrees",
                 "gitSubmodules",
-                "subversion",
                 "|",
                 "vcs.showLog",
                 "gitPatch",
                 "gitUncommittedChanges",
                 "gitCurrentFile",
                 "|",
-                "gitHub",
                 "vcs.manageRemotes",
                 "vcs.clone",
                 "|",
@@ -1521,7 +1500,7 @@ mod tests {
             ]
         );
         let ids = action_ids(children);
-        for moved in ["vcs.showDiff", "vcs.rollback", "vcs.annotate", "vcs.localHistory", "localHistory.putLabel"] {
+        for moved in ["vcs.showDiff", "vcs.rollback", "vcs.annotate"] {
             assert!(ids.contains(&moved), "{moved} missing from the Git menu");
         }
     }
@@ -1540,23 +1519,14 @@ mod tests {
                 "file.importJetBrainsRecentProjects",
                 "file.syncSettings",
                 "file.togglePowerSave",
-                "macro.startRecording",
-                "macro.stopRecording",
-                "macro.playBack",
-                "macro.playSaved",
-                "macro.edit",
                 "navigate.toggleBookmark",
                 "navigate.showBookmarks",
                 "code.quickDefinition",
                 "code.quickTypeDefinition",
-                "localHistory.recentChanges",
                 "vim.toggle",
-                "code.saveAsLiveTemplate",
                 "editor.resetFontSize",
                 "diff.compareWithClipboard",
                 "view.quickSwitchScheme",
-                "code.cleanup",
-                "runAnything.show",
                 "layout.saveCurrent",
                 "layout.restoreCurrent",
                 "layout.save",
@@ -1564,94 +1534,9 @@ mod tests {
                 "toolwindow.hideActive",
                 "editor.closeOtherTabs",
                 "toolbar.customize",
-                "build.compileFile",
             ] {
                 assert!(ids.contains(&required), "{required} missing on {os:?}");
             }
         }
-    }
-
-    #[test]
-    fn flutter_build_submenu_leads_build_only_when_filled() {
-        let build_items = |config: &MenuConfig| {
-            render_bar(&spec(Os::Mac), config, &[]).into_iter().find(|m| m.id == "build").expect("Build menu").items
-        };
-        let mut config = MenuConfig::default();
-        assert!(matches!(&build_items(&config)[0], RenderedItem::Action { id, .. } if id == "build.buildProject"));
-
-        config.labels.insert("menu.build.flutter".into(), "Flutter".into());
-        config.dynamic.insert(
-            DYNAMIC_FLUTTER_BUILD.into(),
-            vec![
-                dynamic_item("flutter.build.apk", None, "Build APK"),
-                dynamic_item("flutter.build.web", None, "Build Web"),
-            ],
-        );
-        let items = build_items(&config);
-        let RenderedItem::Submenu { id, title, items: flutter, .. } = &items[0] else { panic!("no Flutter submenu") };
-        assert_eq!((id.as_str(), title.as_str(), flutter.len()), ("build.flutter", "Flutter", 2));
-        assert!(matches!(items[1], RenderedItem::Separator));
-        let model = model(&spec(Os::Mac), &[], &config);
-        let build = model.iter().find_map(|n| match n {
-            MenuNode::Submenu { id, children, .. } if id == "build" => Some(children),
-            _ => None,
-        });
-        assert!(
-            matches!(&build.unwrap()[0], MenuNode::Submenu { id, children, .. } if id == "build.flutter" && children.len() == 2)
-        );
-    }
-
-    #[test]
-    fn xcode_build_submenu_follows_flutter_when_filled() {
-        let mut config = MenuConfig::default();
-        config.dynamic.insert(
-            DYNAMIC_XCODE_BUILD.into(),
-            vec![
-                dynamic_item("xcode.cleanBuildFolder", None, "Clean Build Folder"),
-                dynamic_item("xcode.deleteDerivedData", None, "Delete DerivedData"),
-            ],
-        );
-        config.dynamic.insert(DYNAMIC_FLUTTER_BUILD.into(), vec![dynamic_item("flutter.build.ios", None, "Build iOS")]);
-        let build = render_bar(&spec(Os::Mac), &config, &[]).into_iter().find(|m| m.id == "build").unwrap().items;
-        let ids: Vec<_> = build
-            .iter()
-            .take(4)
-            .map(|i| match i {
-                RenderedItem::Submenu { id, title, items, .. } => format!("{id}:{title}:{}", items.len()),
-                RenderedItem::Separator => "-".into(),
-                _ => "?".into(),
-            })
-            .collect();
-        assert_eq!(ids, ["build.flutter:Flutter:1", "-", "build.xcode:Xcode:2", "-"]);
-    }
-
-    #[test]
-    fn build_menu_lists_recompile_and_patches_its_label() {
-        for os in ALL_OS {
-            let entries = spec(os);
-            let Entry::Submenu { children, .. } =
-                entries.iter().find(|e| matches!(e, Entry::Submenu { id: "build", .. })).unwrap()
-            else {
-                panic!("Build menu missing")
-            };
-            assert_eq!(
-                action_ids(children),
-                [
-                    "build.buildProject",
-                    "build.buildModule",
-                    "build.compileFile",
-                    "build.rebuildProject",
-                    "build.buildArtifacts",
-                ],
-                "{os:?}"
-            );
-            assert!(!fires_natively(&entries, "build.compileFile"));
-        }
-        let entries = spec(Os::Mac);
-        let mut base = MenuConfig::default();
-        base.labels.insert("menu.build.compileFile".into(), "Recompile".into());
-        let mut active = base.clone();
-        active.labels.insert("menu.build.compileFile".into(), "Recompile 'Main.java'".into());
-        assert_eq!(changed_menus(&render_bar(&entries, &base, &[]), &render_bar(&entries, &active, &[])), ["build"]);
     }
 }

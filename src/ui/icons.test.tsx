@@ -38,9 +38,6 @@ describe("tool window icons", () => {
       "structure",
       "bookmarks",
       "find",
-      "usages",
-      "hierarchy",
-      "problems",
       "commit",
       "git",
     ]) {

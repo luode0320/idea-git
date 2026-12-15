@@ -166,34 +166,6 @@ pub const DYNAMIC_TOOL_WINDOWS: &str = "toolWindows";
 pub const DYNAMIC_LAYOUTS: &str = "toolWindowLayouts";
 /// View › Appearance › Status Bar Widgets: every titled widget with its check mark.
 pub const DYNAMIC_STATUS_BAR_WIDGETS: &str = "statusBarWidgets";
-/// Tools › entries of plugins (`[[contributes.menus]] menu = "tools"`).
-pub const DYNAMIC_PLUGIN_TOOLS: &str = "pluginTools";
-/// Build › Flutter: the Flutter build actions, filled only in Flutter projects. Shown as a submenu
-/// first in Build (the Flutter plugin's anchor) when it has items, nothing otherwise.
-pub const DYNAMIC_FLUTTER_BUILD: &str = "flutterBuild";
-/// Id (and `menu.` label key) of the Build › Flutter submenu.
-pub const FLUTTER_BUILD_MENU: &str = "build.flutter";
-/// Build › Xcode: Clean Build Folder and Delete DerivedData, filled only when the project has
-/// Xcode schemes. A submenu after Build › Flutter when it has items, like it.
-pub const DYNAMIC_XCODE_BUILD: &str = "xcodeBuild";
-/// Id (and `menu.` label key) of the Build › Xcode submenu.
-pub const XCODE_BUILD_MENU: &str = "build.xcode";
-/// Build › CMake: Reload CMake Project, Reset Cache and Reload, CMake Settings, filled only when
-/// the project has CMake configurations. A submenu after Build › Xcode when it has items.
-pub const DYNAMIC_CMAKE_BUILD: &str = "cmakeBuild";
-/// Id (and `menu.` label key) of the Build › CMake submenu.
-pub const CMAKE_BUILD_MENU: &str = "build.cmake";
-
-/// The submenu (id, English label) a dynamic slot is shown as when it has items, followed by a
-/// separator; `None`: its items are listed in place.
-pub fn dynamic_submenu(slot: &str) -> Option<(&'static str, &'static str)> {
-    match slot {
-        DYNAMIC_FLUTTER_BUILD => Some((FLUTTER_BUILD_MENU, "Flutter")),
-        DYNAMIC_XCODE_BUILD => Some((XCODE_BUILD_MENU, "Xcode")),
-        DYNAMIC_CMAKE_BUILD => Some((CMAKE_BUILD_MENU, "CMake")),
-        _ => None,
-    }
-}
 
 /// The menu bar for `os`. Labels are English defaults; the frontend replaces
 /// them with `menu.<id>` strings from the active locale catalog.
@@ -240,7 +212,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
                 act("vcs.cloneProject", "Project from Version Control…"),
                 SEP,
                 act("file.new", "File…"),
-                act("file.newScratchFile", "Scratch File"),
                 act("file.newUntitled", "Untitled File"),
             ],
         ),
@@ -260,15 +231,8 @@ pub fn spec(os: Os) -> Vec<Entry> {
         act("file.closeProject", "Close Project"),
         act("file.renameProject", "Rename Project…"),
         SEP,
-        act("remote.connect", "Remote Development…"),
-        act("remote.reopenInContainer", "Reopen in Container"),
-        act("remote.disconnect", "Disconnect from Remote Host"),
-        act("remote.stopBackend", "Stop Remote Backend"),
-        act("remote.reloadEnvironment", "Reload Environment"),
-        SEP,
         act("file.saveAs", "Save As…"),
         act("file.save", "Save All"),
-        act("templates.saveFileAsTemplate", "Save File as Template…"),
         act("file.reloadAllFromDisk", "Reload All from Disk"),
         sub(
             "fileProperties",
@@ -325,27 +289,10 @@ pub fn spec(os: Os) -> Vec<Entry> {
             SEP,
             act("find.inPath", "Find in Files…"),
             act("find.replaceInPath", "Replace in Files…"),
-            act("find.structural", "Search Structurally…"),
-            act("find.replaceStructural", "Replace Structurally…"),
             SEP,
             act("find.usages", "Find Usages"),
-            act("find.showUsages", "Show Usages"),
         ],
     );
-    let macros = || {
-        sub(
-            "macros",
-            "Macros",
-            vec![
-                act("macro.startRecording", "Start Macro Recording"),
-                act("macro.stopRecording", "Stop Macro Recording"),
-                act("macro.playBack", "Play Back Last Macro"),
-                SEP,
-                act("macro.playSaved", "Play Saved Macros…"),
-                act("macro.edit", "Edit Macros…"),
-            ],
-        )
-    };
     let bookmarks = || {
         sub(
             "bookmarks",
@@ -382,7 +329,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
             SEP,
             act("editor.toggleColumnSelection", "Column Selection Mode"),
             SEP,
-            macros(),
             bookmarks(),
         ]
     } else {
@@ -409,7 +355,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
             SEP,
             act("editor.toggleColumnSelection", "Column Selection Mode"),
             SEP,
-            macros(),
             bookmarks(),
         ]
     };
@@ -475,7 +420,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
             SEP,
             act("navigate.recentLocations", "Recent Locations"),
             act("navigate.recentFiles", "Recent Files"),
-            act("localHistory.recentChanges", "Recent Changes"),
             SEP,
             act("diff.compareWithClipboard", "Compare with Clipboard"),
             SEP,
@@ -552,16 +496,12 @@ pub fn spec(os: Os) -> Vec<Entry> {
             act("code.overrideMethods", "Override Methods…"),
             act("code.implementMethods", "Implement Methods…"),
             SEP,
-            act("code.insertLiveTemplate", "Insert Live Template…"),
-            act("code.surroundWith", "Surround With…"),
-            act("code.surroundWithLiveTemplate", "Surround with Live Template…"),
             act("code.unwrap", "Unwrap/Remove…"),
             SEP,
             act("code.reformat", "Reformat Code"),
             act("code.autoIndentLines", "Auto-Indent Lines"),
             act("code.optimizeImports", "Optimize Imports"),
             act("code.rearrange", "Rearrange Code"),
-            act("code.cleanup", "Code Cleanup…"),
             SEP,
             act("code.commentLine", "Comment with Line Comment"),
             act("code.commentBlock", "Comment with Block Comment"),
@@ -614,17 +554,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
                     act("code.foldSelection", "Fold Selection / Remove Region"),
                 ],
             ),
-            SEP,
-            act("analyze.inspectCode", "Inspect Code…"),
-            sub(
-                "analyzeCode",
-                "Analyze Code",
-                vec![
-                    act("analyze.inspectFile", "Inspect Current File"),
-                    act("analyze.locateDuplicates", "Locate Duplicates…"),
-                ],
-            ),
-            act("analyze.stackTrace", "Analyze Stack Trace or Thread Dump…"),
         ],
     ));
 
@@ -655,71 +584,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
         ],
     ));
 
-    menus.push(sub(
-        "build",
-        "Build",
-        vec![
-            Entry::Dynamic(DYNAMIC_FLUTTER_BUILD),
-            Entry::Dynamic(DYNAMIC_XCODE_BUILD),
-            Entry::Dynamic(DYNAMIC_CMAKE_BUILD),
-            act("build.buildProject", "Build Project"),
-            act("build.buildModule", "Build Module"),
-            act("build.compileFile", "Recompile"),
-            act("build.rebuildProject", "Rebuild Project"),
-            SEP,
-            act("build.buildArtifacts", "Build Artifacts"),
-        ],
-    ));
-
-    menus.push(sub(
-        "run",
-        "Run",
-        vec![
-            act("run.run", "Run"),
-            act("run.debug", "Debug"),
-            act("run.runContext", "Run Context Configuration"),
-            act("run.debugContext", "Debug Context Configuration"),
-            act("run.coverage", "Run with Coverage"),
-            act("run.profile", "Profile"),
-            act("profiler.openSnapshot", "Open Profiler Snapshot…"),
-            act("run.stop", "Stop"),
-            SEP,
-            act("run.chooseConfig", "Run…"),
-            act("run.chooseDebugConfig", "Debug…"),
-            act("runAnything.show", "Run Anything…"),
-            act("run.editConfigs", "Edit Configurations…"),
-            act("run.updateApplication", "Update Application"),
-            act("debug.attachToProcess", "Attach to Process…"),
-            SEP,
-            act("debug.resume", "Resume Program"),
-            act("debug.pause", "Pause Program"),
-            act("debug.stepOver", "Step Over"),
-            act("debug.forceStepOver", "Force Step Over"),
-            act("debug.stepInto", "Step Into"),
-            act("debug.forceStepInto", "Force Step Into"),
-            act("debug.smartStepInto", "Smart Step Into"),
-            act("debug.stepOut", "Step Out"),
-            act("debug.runToCursor", "Run to Cursor"),
-            act("debug.forceRunToCursor", "Force Run to Cursor"),
-            act("debug.showExecutionPoint", "Show Execution Point"),
-            act("debug.resetFrame", "Reset Frame"),
-            act("debug.evaluate", "Evaluate Expression…"),
-            act("debug.quickEvaluate", "Quick Evaluate Expression"),
-            sub(
-                "debuggingActions",
-                "Debugging Actions",
-                vec![act("debug.reloadChangedClasses", "Reload Changed Classes")],
-            ),
-            SEP,
-            act("coverage.hide", "Hide Coverage"),
-            SEP,
-            act("debug.toggleBreakpoint", "Toggle Line Breakpoint"),
-            act("debug.toggleTemporaryBreakpoint", "Toggle Temporary Line Breakpoint"),
-            act("debug.toggleMethodBreakpoint", "Toggle Method Breakpoint"),
-            act("debug.toggleFieldWatchpoint", "Toggle Field Watchpoint"),
-            act("debug.viewBreakpoints", "View Breakpoints…"),
-        ],
-    ));
 
     menus.push(sub(
         "git",
@@ -757,27 +621,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
                     act("vcs.syncSubmodules", "Sync Submodule URLs"),
                 ],
             ),
-            // What only a Subversion working copy has; disabled for a Git repository.
-            sub(
-                "subversion",
-                "Subversion",
-                vec![
-                    act("svn.merge", "Merge From…"),
-                    act("svn.updateOptions", "Update Directory…"),
-                    act("svn.browseRepository", "Browse Repository…"),
-                    act("svn.export", "Export…"),
-                    act("svn.switchUrl", "Switch to URL…"),
-                    act("svn.compareWithBranch", "Compare with Branch…"),
-                    act("svn.configureBranches", "Configure Branches…"),
-                    SEP,
-                    act("svn.cleanup", "Cleanup"),
-                    act("svn.lock", "Lock…"),
-                    act("svn.unlock", "Unlock"),
-                    act("svn.relocate", "Relocate…"),
-                    act("svn.properties", "Properties…"),
-                    act("svn.copyUrl", "Copy URL"),
-                ],
-            ),
             SEP,
             act("vcs.showLog", "Show Git Log"),
             sub(
@@ -812,26 +655,9 @@ pub fn spec(os: Os) -> Vec<Entry> {
                     act("vcs.compareWithBranch", "Compare with Branch or Revision…"),
                     act("vcs.showHistory", "Show History"),
                     act("vcs.showHistoryForSelection", "Show History for Selection"),
-                    SEP,
-                    act("vcs.localHistory", "Local History"),
-                    act("localHistory.putLabel", "Put Label…"),
                 ],
             ),
             SEP,
-            sub(
-                "gitHub",
-                "GitHub",
-                vec![
-                    act("github.pullRequests", "View Pull Requests"),
-                    act("github.createPullRequest", "Create Pull Request…"),
-                    act("github.checkoutPullRequest", "Checkout Pull Request…"),
-                    act("github.openInBrowser", "Open on GitHub"),
-                    SEP,
-                    act("github.createGist", "Create Gist…"),
-                    act("github.shareProject", "Share Project on GitHub"),
-                    act("github.actions.show", "GitHub Actions"),
-                ],
-            ),
             act("vcs.manageRemotes", "Manage Remotes…"),
             act("vcs.clone", "Clone…"),
             SEP,
@@ -844,41 +670,7 @@ pub fn spec(os: Os) -> Vec<Entry> {
         ],
     ));
 
-    let mut tools = vec![
-        act("code.saveAsLiveTemplate", "Save as Live Template…"),
-        SEP,
-        act("http.newRequest", "New HTTP Request"),
-        act("http.showToolWindow", "HTTP Client"),
-        SEP,
-        act("db.showToolWindow", "Database"),
-        act("db.newDataSource", "New Data Source…"),
-        act("db.openConsole", "Open Query Console"),
-        SEP,
-        act("ssh.startSession", "Start SSH Session…"),
-        act("ssh.configurations", "SSH Configurations…"),
-        sub(
-            "deployment",
-            "Deployment",
-            vec![
-                act("deployment.uploadToDefault", "Upload to Default Server"),
-                act("deployment.uploadTo", "Upload to…"),
-                act("deployment.downloadFromDefault", "Download from Default Server"),
-                act("deployment.downloadFrom", "Download from…"),
-                act("deployment.syncWith", "Sync with Deployed…"),
-                act("deployment.compareWithDefault", "Compare with Deployed Version"),
-                act("deployment.compareWith", "Compare with Deployed Version on…"),
-                act("deployment.deleteFromServer", "Delete from Server"),
-                SEP,
-                act("deployment.toggleAutoUpload", "Automatic Upload"),
-                act("deployment.browseRemoteHost", "Browse Remote Host"),
-                act("deployment.openInBrowser", "Open in Browser"),
-                act("deployment.configure", "Configuration…"),
-            ],
-        ),
-        SEP,
-        act("vim.toggle", "Vim"),
-        Entry::Dynamic(DYNAMIC_PLUGIN_TOOLS),
-    ];
+    let mut tools = vec![act("vim.toggle", "Vim")];
     if !mac {
         tools.extend([
             SEP,
@@ -980,7 +772,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
         act("navigate.findAction", "Find Action…"),
         act("help.keymapReference", "Keymap Reference"),
         SEP,
-        act("app.whatsNew", "What's New"),
         act("help.showLog", show_log),
     ];
     if !mac {
@@ -1361,18 +1152,6 @@ pub fn model(spec: &[Entry], recent: &[RecentItem], config: &MenuConfig) -> Vec<
                             .collect(),
                     }
                 }));
-            }
-            Entry::Dynamic(slot) if let Some((id, label)) = dynamic_submenu(slot) => {
-                let items = config.dynamic_items(slot);
-                if !items.is_empty() {
-                    out.push(MenuNode::Submenu {
-                        id: id.into(),
-                        label: label.into(),
-                        current: None,
-                        children: items.iter().map(DynamicItem::model).collect(),
-                    });
-                    out.push(MenuNode::Separator);
-                }
             }
             Entry::Dynamic(slot) => out.extend(config.dynamic_items(slot).iter().map(DynamicItem::model)),
             Entry::Action { id, label, hint, .. } => out.push(MenuNode::Action {

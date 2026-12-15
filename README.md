@@ -120,3 +120,5 @@ The plugin API is still a preview.
 2026-12-15 22:50:22 refactor: [VCS 解耦] 断开 vcs 对工单平台、插件与 P4 的耦合点并固化 CYCLE-3 清单
 
 2026-12-15 23:58:05 refactor: [前端裁剪] 删除被裁功能目录并收敛 feature 注册表
+
+2026-12-16 00:54:29 refactor: [窗口与菜单收敛] 删除已裁窗口与菜单项并保留 Git 相关入口

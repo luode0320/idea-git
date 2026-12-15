@@ -226,7 +226,7 @@ async fn update(dirs: Dirs, project: &Arc<Project>, force: bool) -> IdeResult<()
     let _done = Updating(dir.clone());
     let endpoint = match target.kind {
         RunTargetKind::Wsl => None,
-        _ => Some(crate::ops::run::container::endpoint(&dirs.data, &target)?),
+        _ => Some(crate::ops::container_target::endpoint(&dirs.data, &target)?),
     };
     let task = TaskId::next();
     let title = format!("Python libraries of {}", target.name);
@@ -253,9 +253,7 @@ async fn update(dirs: Dirs, project: &Arc<Project>, force: bool) -> IdeResult<()
     .map_err(|e| IdeError::internal(e.to_string()))
     .and_then(|r| r);
     progress(if result.is_ok() { "Done" } else { "Failed" }, true);
-    if result? {
-        project.lsp.reconfigure().await;
-    }
+    result?;
     Ok(())
 }
 
@@ -293,8 +291,8 @@ fn take(
     force: bool,
     progress: &dyn Fn(&str),
 ) -> IdeResult<bool> {
-    crate::ops::run::container::require_local(endpoint, target)?;
-    let container_root = crate::ops::run::container::container_root(endpoint, root, target)?;
+    crate::ops::container_target::require_local(endpoint, target)?;
+    let container_root = crate::ops::container_target::container_root(endpoint, root, target)?;
     let name = format!("openidea-python-{}", unique());
     let args = ide_remote::docker::python_probe_args(target, root, &name, snapshots::PROBE)?;
     progress("Starting the container's Python");

@@ -630,18 +630,8 @@ pub fn set_settings(
             crate::ops::sdk::container_python::ensure(host, &project);
         }
     }
-    // Code style only reaches servers as settings (e.g. jdtls' formatter profile); builds don't depend on it.
-    if code_style || toolchain || appearance_locale {
-        for project in affected() {
-            if (toolchain || appearance_locale)
-                && let Some(bridge) = &project.kotlin_bridge
-            {
-                bridge.schedule();
-            }
-            let lsp = project.lsp.clone();
-            host.runtime.spawn(async move { lsp.reconfigure().await });
-        }
-    }
+    // Code style only reaches language servers as settings; builds don't depend on it.
+    let _ = (code_style, toolchain, appearance_locale);
     let roots_changed = key == "projectStructure"
         || key.starts_with("projectStructure.")
         || "languages.java.maven.autoDiscover".starts_with(key)

@@ -201,91 +201,15 @@ impl PluginWorkspace for HostWorkspace {
     }
     fn search_text(
         &self,
-        client: Option<&str>,
-        root: &Path,
-        query: ide_plugin::TextQuery,
-        limit: u32,
-        cancel: &CancellationToken,
+        _client: Option<&str>,
+        _root: &Path,
+        _query: ide_plugin::TextQuery,
+        _limit: u32,
+        _cancel: &CancellationToken,
     ) -> Result<ide_plugin::TextSearch, HostError> {
-        let host = self.0.upgrade().ok_or(HostError::Cancelled)?;
-        let project = self.project_for(client, root).ok_or_else(|| HostError::NotFound("project closed".into()))?;
-        // Matches must land in the project root or, for a project window group,
-        // in any of its members.
-        let mut roots = vec![root.to_path_buf()];
-        roots.extend(crate::project::workspace_member_roots(root));
-        if limit == 0 {
-            return Ok(ide_plugin::TextSearch::default());
-        }
-        let mut query = ide_search::SearchQuery {
-            pattern: query.pattern,
-            is_regex: query.regex,
-            case_sensitive: query.case_sensitive,
-            whole_word: query.whole_word,
-            include: query.include,
-            exclude: query.exclude,
-            scope: ide_search::SearchScope::Project,
-            max_matches: limit.min(10_000).saturating_add(1),
-            context: Default::default(),
-            include_excluded: false,
-            skip_large_files: false,
-        };
-        query.exclude.extend(project.search_excludes());
-        let files = Mutex::new(Vec::new());
-        let summary = crate::ops::search::search_project(&project, &host.syntax(), &query, cancel, &|file| {
-            files.lock().push(file)
-        })
-        .map_err(failed)?;
-        if summary.cancelled || cancel.is_cancelled() {
-            return Err(HostError::Cancelled);
-        }
-        let mut out = ide_plugin::TextSearch { matches: Vec::new(), limit_hit: summary.limit_hit };
-        let mut bytes = 0usize;
-        for file in files.into_inner() {
-            if cancel.is_cancelled() {
-                return Err(HostError::Cancelled);
-            }
-            // Restrict project.read to the project root and its workspace
-            // members, including symlink targets.
-            let Ok(path) = ide_plugin::resolve_in_roots(&roots, &to_ipc(&file.path.0)) else {
-                continue;
-            };
-            let text = project.documents.text_of(&path).or_else(|| {
-                let loaded = project.documents.load_file_bounded(&path, ide_plugin::MAX_READ_BYTES as usize).ok()?;
-                (!loaded.binary && !loaded.too_large)
-                    .then(|| ide_text::normalize_line_endings(&loaded.text).into_owned())
-            });
-            let Some(text) = text else {
-                out.limit_hit = true;
-                continue;
-            };
-            let doc = ide_text::Document::new(&text);
-            for (start, end) in ide_search::match_ranges(&text, &query).map_err(failed)? {
-                if out.matches.len() >= limit as usize {
-                    out.limit_hit = true;
-                    return Ok(out);
-                }
-                let range = ide_core::Range::new(doc.byte_to_pos(start), doc.byte_to_pos(end));
-                let line = text[..start].rfind('\n').map_or(0, |i| i + 1);
-                let end_line = text[start..].find('\n').map_or(text.len(), |i| start + i);
-                let preview = text[line..end_line].trim_end_matches('\r');
-                let mut cut = preview.len().min(4096);
-                while !preview.is_char_boundary(cut) {
-                    cut -= 1;
-                }
-                let preview = &preview[..cut];
-                bytes += preview.len() + path.as_os_str().len() + 64;
-                if bytes > 4 << 20 {
-                    out.limit_hit = true;
-                    return Ok(out);
-                }
-                out.matches.push(ide_plugin::TextMatch {
-                    location: ide_plugin::Location { path: path.clone(), range },
-                    line: preview.into(),
-                });
-            }
-        }
-        Ok(out)
+        Err(HostError::Failed("text search is not available in this build".into()))
     }
+
     fn problems(&self, client: &str, path: Option<&Path>) -> Result<Vec<ide_plugin::FileProblems>, HostError> {
         // The host records every `Diagnostics` event it emits (language servers,
         // builds, spelling, plugin providers), so this sees a file's problems
@@ -325,71 +249,49 @@ impl PluginWorkspace for HostWorkspace {
         project.documents.is_dirty(doc).unwrap_or(false)
     }
 
-    fn indexed_files(&self, root: &Path, matches: &dyn Fn(&Path) -> bool, limit: usize) -> Option<Vec<PathBuf>> {
-        // The index covering `root`: the project rooted there, or the workspace
-        // group project whose member it is (a member's files are in the group's).
-        HostWorkspace::project_covering(self, root)?.index.files_matching(root, matches, limit)
-    }
-
-    fn indexed_files_until(
-        &self,
-        root: &Path,
-        name_matches: &dyn Fn(&str) -> bool,
-        matches: &dyn Fn(&Path) -> bool,
-        limit: usize,
-        stopped: &dyn Fn() -> bool,
-    ) -> ide_index::FilesMatch {
-        let Some(project) = HostWorkspace::project_covering(self, root) else {
-            return ide_index::FilesMatch::Empty;
-        };
-        project.index.files_matching_until(root, name_matches, matches, limit, &stopped)
+    fn indexed_files(&self, _root: &Path, _matches: &dyn Fn(&Path) -> bool, _limit: usize) -> Option<Vec<PathBuf>> {
+        None
     }
 
     fn symbols(
         &self,
-        root: &Path,
-        query: &str,
-        limit: usize,
-        cancel: &CancellationToken,
-        deadline: Instant,
+        _root: &Path,
+        _query: &str,
+        _limit: usize,
+        _cancel: &CancellationToken,
+        _deadline: Instant,
     ) -> Result<Vec<ide_plugin::SymbolInfo>, HostError> {
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        let stopped = || cancel.is_cancelled() || Instant::now() >= deadline;
-        let interrupted = || {
-            if cancel.is_cancelled() {
-                HostError::Cancelled
-            } else {
-                HostError::Failed("symbol search timed out".into())
-            }
-        };
-        // The symbols of the requested root and, for a project window group, of
-        // its members (a member's symbols are in the group's index).
-        let members = crate::project::workspace_member_roots(root);
-        let in_scope = |path: &Path| path.starts_with(root) || members.iter().any(|m| path.starts_with(m));
-        let symbols = project
-            .index
-            .find_symbols_until(query, ide_index::SymbolFilter::All, limit.min(1000), &in_scope, &stopped)
-            .ok_or_else(interrupted)?;
-        let mut out = Vec::new();
-        for s in symbols {
-            if stopped() {
-                return Err(interrupted());
-            }
-            out.push(ide_plugin::SymbolInfo {
-                name: s.name,
-                kind: serde_json::to_value(s.kind)
-                    .ok()
-                    .and_then(|k| k.as_str().map(str::to_owned))
-                    .unwrap_or_else(|| "unknown".into()),
-                container: s.container,
-                location: ide_plugin::Location { path: s.path.0, range: s.range },
-            });
-        }
-        if stopped() {
-            return Err(interrupted());
-        }
-        Ok(out)
+        Err(HostError::Failed("symbols are not available in this build".into()))
+    }
+
+    fn lsp_request(
+        &self,
+        _root: &Path,
+        _server: &str,
+        _method: &str,
+        _params: Option<serde_json::Value>,
+        _notify: bool,
+        _cancel: &CancellationToken,
+        _timeout: Duration,
+    ) -> Result<serde_json::Value, HostError> {
+        Err(HostError::NotFound("language servers are not available in this build".into()))
+    }
+
+    fn build_graph(&self, _root: &Path) -> Result<crate::plugins::BuildGraph, HostError> {
+        Ok(crate::plugins::BuildGraph::default())
+    }
+
+    fn maven_models(&self, _root: &Path) -> Result<Vec<(PathBuf, ide_build::MavenModel, Option<PathBuf>)>, HostError> {
+        Ok(Vec::new())
+    }
+
+    fn sdks(&self, _root: &Path, kind: Option<&str>) -> Result<Vec<ide_plugin::SdkInfo>, HostError> {
+        let _ = kind;
+        Ok(Vec::new())
+    }
+
+    fn artifacts(&self, _root: &Path) -> Result<Vec<ide_plugin::ArtifactInfo>, HostError> {
+        Ok(Vec::new())
     }
 
     fn document(&self, path: &Path) -> Option<(u64, String)> {
@@ -413,64 +315,6 @@ impl PluginWorkspace for HostWorkspace {
             Err(e) if e.kind == ide_core::error::ErrorKind::InvalidInput => Err(HostError::Invalid(e.message)),
             Err(e) => Err(HostError::Failed(e.message)),
         }
-    }
-
-    fn lsp_request(
-        &self,
-        root: &Path,
-        server: &str,
-        method: &str,
-        params: Option<serde_json::Value>,
-        notify: bool,
-        cancel: &CancellationToken,
-        timeout: Duration,
-    ) -> Result<serde_json::Value, HostError> {
-        use ide_core::error::ErrorKind;
-        let host = self.0.upgrade().ok_or(HostError::Cancelled)?;
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        let result = if notify {
-            project.lsp.server_notify(root, server, method, params).map(|()| serde_json::Value::Null)
-        } else {
-            host.runtime.block_on(project.lsp.server_request(root, server, method, params, cancel, timeout))
-        };
-        result.map_err(|e| match e.kind {
-            // A server that stopped while the request was on its way is as absent as one never started.
-            ErrorKind::NotFound | ErrorKind::Unavailable => HostError::NotFound(e.message),
-            ErrorKind::InvalidInput => HostError::Invalid(e.message),
-            ErrorKind::Cancelled => HostError::Cancelled,
-            _ => HostError::Failed(e.message),
-        })
-    }
-
-    fn build_graph(&self, root: &Path) -> Result<crate::plugins::BuildGraph, HostError> {
-        let host = self.0.upgrade().ok_or(HostError::Cancelled)?;
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        crate::ops::build::analyzed_dependencies(&project, &host.config_dir, root).map_err(failed)
-    }
-
-    fn maven_models(&self, root: &Path) -> Result<Vec<(PathBuf, ide_build::MavenModel, Option<PathBuf>)>, HostError> {
-        let host = self.0.upgrade().ok_or(HostError::Cancelled)?;
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        crate::ops::build::maven_models(&project, &host.config_dir, root).map_err(failed)
-    }
-
-    fn sdks(&self, root: &Path, kind: Option<&str>) -> Result<Vec<ide_plugin::SdkInfo>, HostError> {
-        let host = self.0.upgrade().ok_or(HostError::Cancelled)?;
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        let settings = project.settings.effective();
-        crate::plugins::build_graph::discover_sdks(&host, &project.root, &settings, kind)
-    }
-
-    fn artifacts(&self, root: &Path) -> Result<Vec<ide_plugin::ArtifactInfo>, HostError> {
-        let project = HostWorkspace::project_covering(self, root)
-            .ok_or_else(|| HostError::NotFound("the project is no longer open".into()))?;
-        let settings = project.settings.effective();
-        let model = crate::ops::build::load(&project.root, &project.build_cache_dir(), &settings);
-        Ok(crate::plugins::build_graph::discover_artifacts(&project.root, &model, &settings))
     }
 
     fn trusted(&self, root: &Path) -> bool {

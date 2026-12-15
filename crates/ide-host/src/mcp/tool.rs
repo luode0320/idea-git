@@ -191,7 +191,7 @@ impl Call {
         self.host
             .blocking(move || {
                 let path = if path.starts_with("file://") {
-                    ide_lsp::uri_to_path(&path).ok_or_else(|| IdeError::invalid("invalid file URL"))?
+                    file_url_path(&path).ok_or_else(|| IdeError::invalid("invalid file URL"))?
                 } else {
                     PathBuf::from(path)
                 };
@@ -329,10 +329,15 @@ pub fn request_id() -> ide_core::RequestId {
     ide_core::RequestId(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
 }
 
+/// A `file:` URL as a path; anything else is not a file URL.
+fn file_url_path(raw: &str) -> Option<PathBuf> {
+    url::Url::parse(raw).ok().filter(|u| u.scheme() == "file").and_then(|u| u.to_file_path().ok())
+}
+
 /// Resolve existing ancestors too, so symlinks cannot escape the project.
 pub fn resolve_inside(root: &Path, raw: &str) -> IdeResult<PathBuf> {
     let path = if raw.starts_with("file://") {
-        ide_lsp::uri_to_path(raw).ok_or_else(|| IdeError::invalid("invalid file URL"))?
+        file_url_path(raw).ok_or_else(|| IdeError::invalid("invalid file URL"))?
     } else {
         PathBuf::from(raw)
     };

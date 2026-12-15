@@ -63,11 +63,9 @@ impl FileApiHandler for DesktopFileApiHandler {
         crate::windows::open_project_roots(&self.app)
     }
 
-    fn files_named(&self, project_root: &Path, name: &str) -> Vec<PathBuf> {
-        let Some(project) = self.host.projects().into_iter().find(|p| p.root == project_root) else {
-            return Vec::new();
-        };
-        project.index.files_named(name)
+    fn files_named(&self, _project_root: &Path, _name: &str) -> Vec<PathBuf> {
+        // The symbol index is not part of this build: no file is named after a symbol.
+        Vec::new()
     }
 
     fn confirm_untrusted(

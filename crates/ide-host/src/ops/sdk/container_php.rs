@@ -49,7 +49,7 @@ pub async fn sdk_container_php(host: &Host, window: &str, target: String, refres
     if !refresh && let Some(known) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
         return Ok(known.clone());
     }
-    let endpoint = crate::ops::run::container::endpoint(&host.data_dir, &target)?;
+    let endpoint = crate::ops::container_target::endpoint(&host.data_dir, &target)?;
     let root = project.root.clone();
     let found = host.blocking(move || probe(&endpoint, &root, &target)).await?;
     KNOWN.lock().unwrap_or_else(|e| e.into_inner()).insert(key, found.clone());

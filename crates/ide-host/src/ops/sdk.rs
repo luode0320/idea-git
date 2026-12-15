@@ -324,95 +324,6 @@ pub async fn sdk_php_composer_install(
     .await
 }
 
-type LibraryBuild = (super::build::workspace::Scope, ide_build::BuildModel);
-
-/// Reports and Gradle user homes belong to individual workspace members.
-fn library_builds(
-    root: &std::path::Path,
-    cache: &std::path::Path,
-    config: &std::path::Path,
-    settings: ide_core::settings::Settings,
-    cancel: &ide_core::CancellationToken,
-) -> Vec<LibraryBuild> {
-    super::build::workspace::scopes_in(root, cache, config, settings)
-        .unwrap_or_default()
-        .into_iter()
-        .take_while(|_| !cancel.is_cancelled())
-        .map(|scope| {
-            let model = super::build::load(&scope.root, &scope.cache, &scope.settings);
-            (scope, model)
-        })
-        .collect()
-}
-
-fn build_libraries(
-    builds: &[LibraryBuild],
-    classpaths: &std::collections::HashMap<PathBuf, Vec<PathBuf>>,
-    cancel: &ide_core::CancellationToken,
-) -> Vec<ide_sdk::libraries::LibraryGroup> {
-    let mut groups = Vec::new();
-    for (scope, model) in builds {
-        if cancel.is_cancelled() {
-            break;
-        }
-        let deps: Vec<_> =
-            ide_build::dependency_coordinates_with_classpaths(&scope.root, model, &scope.cache, classpaths)
-                .into_iter()
-                .map(|c| ide_sdk::libraries::BuildDependency {
-                    gradle: c.gradle,
-                    group: c.group_id,
-                    artifact: c.artifact_id,
-                    version: c.version,
-                })
-                .collect();
-        if cancel.is_cancelled() {
-            break;
-        }
-        groups.extend(ide_sdk::libraries::dependency_groups(&scope.root, &scope.settings, &deps));
-    }
-    ide_sdk::libraries::merge_groups(groups)
-}
-
-async fn stream_build_libraries(
-    mut builds: Vec<LibraryBuild>,
-    classpaths: impl std::future::Future<Output = std::collections::HashMap<PathBuf, Vec<PathBuf>>>,
-    cancel: &ide_core::CancellationToken,
-    fanout: Channel<Vec<ide_sdk::libraries::LibraryGroup>>,
-) -> Result<Vec<ide_sdk::libraries::LibraryGroup>, tokio::task::JoinError> {
-    // A slow Java import must not hide known Maven jars or Gradle reports. Give a ready
-    // server a short head start so its selected versions appear without a provisional pass.
-    tokio::pin!(classpaths);
-    let mut streamed = false;
-    let paths = match tokio::time::timeout(std::time::Duration::from_millis(200), &mut classpaths).await {
-        Ok(paths) => paths,
-        Err(_) => {
-            let token = cancel.clone();
-            let (models, known) = tokio::task::spawn_blocking(move || {
-                let groups = build_libraries(&builds, &Default::default(), &token);
-                (builds, groups)
-            })
-            .await?;
-            builds = models;
-            if !known.is_empty() && !cancel.is_cancelled() {
-                let _ = fanout.send(known.clone());
-                streamed = true;
-            }
-            let paths = classpaths.await;
-            if paths.is_empty() {
-                return Ok(known);
-            }
-            paths
-        }
-    };
-    let token = cancel.clone();
-    let groups = tokio::task::spawn_blocking(move || build_libraries(&builds, &paths, &token)).await?;
-    // Batches are additive. Only the final response can replace an earlier version.
-    if !streamed && !cancel.is_cancelled() {
-        let _ = fanout.send(groups.clone());
-    }
-    Ok(groups)
-}
-
 /// SDK / library source folders shown under "External Libraries" in the Project view,
 /// with the Maven / Gradle dependency jars of the build model.
 #[command(trust = trusted)]
@@ -424,7 +335,7 @@ pub async fn sdk_project_libraries(
 ) -> IdeResult<Vec<ide_sdk::libraries::LibraryGroup>> {
     host.require_trust(window)?;
     let project = host.project(window)?;
-    let (root, cache, settings) = (project.root.clone(), project.build_cache_dir(), project.settings.effective());
+    let (root, settings) = (project.root.clone(), project.settings.effective());
     let config = host.config_dir.clone();
     let cancel = host.begin_project_request(window, request);
     let (exclusions, matcher) = match project.cached_excluded_dirs(&settings) {
@@ -444,7 +355,6 @@ pub async fn sdk_project_libraries(
     let settings_key = serde_json::to_string(&(
         &settings.languages,
         &settings.project_structure,
-        project.lsp.java_classpath_revision(),
     ))
     .unwrap_or_default();
     let result = project
@@ -455,9 +365,8 @@ pub async fn sdk_project_libraries(
             &cancel,
             on_groups,
             |leader_cancel, fanout| {
-                let lsp = project.lsp.clone();
-                let (root, cache, settings, container, config, matcher) =
-                    (root.clone(), cache.clone(), settings.clone(), container.clone(), config.clone(), matcher.clone());
+                let (root, settings, container, matcher) =
+                    (root.clone(), settings.clone(), container.clone(), matcher.clone());
                 async move {
                     let libraries = {
                         let (root, settings, cancel, on_groups) =
@@ -480,29 +389,10 @@ pub async fn sdk_project_libraries(
                             );
                             container.into_iter().chain(groups).collect::<Vec<_>>()
                         })
+                        .await
+                        .map_err(join_error)?
                     };
-                    let dependencies = async {
-                        let cancel = leader_cancel.clone();
-                        let builds = tokio::task::spawn_blocking(move || {
-                            library_builds(&root, &cache, &config, settings, &cancel)
-                        })
-                        .await?;
-                        let modules = builds
-                            .iter()
-                            .flat_map(|(scope, model)| {
-                                model.gradle.iter().flat_map(|g| &g.projects).map(|p| scope.root.join(&p.dir))
-                            })
-                            .collect();
-                        let classpaths = lsp.imported_java_libraries(modules, &leader_cancel);
-                        stream_build_libraries(builds, classpaths, &leader_cancel, fanout).await
-                    };
-                    let (libraries, dependencies) = tokio::join!(libraries, dependencies);
-                    if leader_cancel.is_cancelled() {
-                        return Err(IdeError::cancelled());
-                    }
-                    Ok(ide_sdk::libraries::merge_groups(
-                        [libraries.map_err(join_error)?, dependencies.map_err(join_error)?].concat(),
-                    ))
+                    Ok(libraries)
                 }
             },
         )

@@ -1,25 +1,20 @@
 //! Built-in IDE tools. Transport and discovery live in `ide-mcp`.
 mod automations;
 mod background;
-mod check;
 mod database;
-mod debug;
-mod devcontainer;
 mod edit;
 mod editors;
 mod requests;
-pub(crate) mod run;
 mod vcs;
 pub use background::{BackgroundProjects, McpBackgroundHold, McpBackgroundProject};
 pub use requests::Requests;
 mod files;
 mod http;
 mod page;
+mod paths;
 mod plugins;
 pub mod reports;
-mod search;
 pub mod service;
-mod symbols;
 mod tool;
 
 pub(crate) use tool::{PROJECT_PATH, trusted_attachments};
@@ -31,7 +26,6 @@ use ide_mcp::{ToolCallError, ToolRegistry};
 pub use reports::{
     FileProblems, FocusedEditor, Reports, mcp_report_problems, mcp_set_focused_editor, mcp_set_open_editors,
 };
-pub use run::agent::{AGENT_PARAM, AgentRun, AgentRuns, NAME_PREFIX, SHELL_PARAM, TARGET_PARAM};
 use serde_json::json;
 pub use service::{McpServerStatus, McpService};
 use std::path::{Path, PathBuf};
@@ -45,37 +39,22 @@ impl Registry {
 }
 
 /// The built-in tools by the group Settings › Exposed IDE Tools lists them under.
-fn tool_groups(local_desktop: bool) -> Vec<(&'static str, Vec<tool::Tool>)> {
+fn tool_groups() -> Vec<(&'static str, Vec<tool::Tool>)> {
     let mut groups = vec![
         ("Files", files::tools()),
-        ("Search", search::tools()),
         ("Editors", editors::tools()),
-        (
-            "Code Insight",
-            vec![
-                check::check_files(),
-                symbols::get_symbol_info(),
-                symbols::find_references(),
-                symbols::get_call_hierarchy(),
-            ],
-        ),
         ("Code Editing", edit::tools()),
-        ("Run", run::tools()),
-        ("Debug", debug::tools()),
         ("Version Control", vcs::tools()),
         ("HTTP Client", http::tools()),
         ("Database", database::tools()),
     ];
-    if local_desktop {
-        groups.push(("Dev Containers", devcontainer::tools()));
-    }
     groups.push(("Automations", automations::tools()));
     groups.push(("Plugins", plugins::tools()));
     groups
 }
 
-fn tools(local_desktop: bool) -> Vec<tool::Tool> {
-    tool_groups(local_desktop).into_iter().flat_map(|(_, tools)| tools).collect()
+fn tools() -> Vec<tool::Tool> {
+    tool_groups().into_iter().flat_map(|(_, tools)| tools).collect()
 }
 
 // What a project lists. A call checks the trust it has then (`call_with_client`), so a later
@@ -91,7 +70,7 @@ fn disabled_tools(host: &Host) -> Vec<String> {
 
 /// Every tool `root` may list, by group, including the ones turned off in the settings.
 fn tool_list(host: &Host, root: &Path, trusted: bool) -> Vec<(&'static str, ide_mcp::Tool)> {
-    let mut all: Vec<_> = tool_groups(host.local_desktop)
+    let mut all: Vec<_> = tool_groups()
         .into_iter()
         .flat_map(|(group, tools)| tools.into_iter().map(move |t| (group, t.metadata)))
         .collect();
@@ -181,7 +160,7 @@ impl Registry {
         {
             return Some(Found::Plugin { plugins, plugin, tool, metadata });
         }
-        tools(self.0.local_desktop).into_iter().find(|t| t.metadata.name == name).map(Found::Builtin)
+        tools().into_iter().find(|t| t.metadata.name == name).map(Found::Builtin)
     }
 
     /// Whether the tools listed for `root` include those that write and run. Opens nothing:
@@ -512,21 +491,11 @@ impl Registry {
 mod tests {
     #[test]
     fn restricted_mode_excludes_execution_tools() {
-        let mut tool = super::tools(false).remove(0).metadata;
+        let mut tool = super::tools().remove(0).metadata;
         assert!(super::allowed(&tool, false));
         tool.read_only = false;
         assert!(!super::allowed(&tool, false));
         assert!(super::allowed(&tool, true));
     }
 
-    #[test]
-    fn dev_container_tools_that_start_run_or_stop_are_not_read_only() {
-        let tools = super::devcontainer::tools();
-        let read_only = |name: &str| tools.iter().find(|t| t.metadata.name == name).unwrap().metadata.read_only;
-        assert!(read_only("devcontainer_status") && read_only("devcontainer_logs"));
-        for name in ["devcontainer_up", "devcontainer_exec", "devcontainer_stop"] {
-            assert!(!read_only(name), "{name}");
-        }
-        assert_eq!(tools.len(), 5);
-    }
 }

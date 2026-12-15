@@ -462,23 +462,20 @@ fn searched<'a>(root: &'a Path, definition: &'a Path, in_project: bool, patterns
     }
 }
 
-/// The files that may get a fixture defined in `definition`, from the file index (or the disk,
-/// while the index is still being built).
+/// The files that may get a fixture defined in `definition`, from the disk.
 fn candidate_files(project: &Project, definition: &Path, patterns: &[String]) -> Vec<PathBuf> {
     let dir = match searched(&project.root, definition, is_project_file(project, definition), patterns) {
         Searched::Itself => return vec![definition.to_path_buf()],
         Searched::Below(dir) => dir,
     };
     let wanted = |rel: &Path| rel.file_name().and_then(|n| n.to_str()).is_some_and(|n| is_test_file(n, patterns));
-    let mut files = project.index.files_matching(dir, wanted, MAX_FILES).unwrap_or_else(|| {
-        ignore::WalkBuilder::new(dir)
-            .build()
-            .flatten()
-            .map(|e| e.into_path())
-            .filter(|p| p.strip_prefix(dir).is_ok_and(wanted))
-            .take(MAX_FILES)
-            .collect()
-    });
+    let mut files: Vec<PathBuf> = ignore::WalkBuilder::new(dir)
+        .build()
+        .flatten()
+        .map(|e| e.into_path())
+        .filter(|p| p.strip_prefix(dir).is_ok_and(wanted))
+        .take(MAX_FILES)
+        .collect();
     files.retain(|f| is_project_file(project, f));
     // A module `pytest_plugins` loads is searched too (it may use its own fixtures).
     if is_project_file(project, definition) && !files.iter().any(|f| f == definition) {

@@ -1,101 +1,22 @@
 //! Each project of a workspace keeps its own excluded folders: they apply below that project only.
 use crate::common;
 
-use ide_core::RequestId;
 use ide_host::{Host, HostConfig, ops};
 use ide_workspace::settings::SettingsScope;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 fn host(base: &Path) -> Host {
     Host::new(HostConfig { local_data_dir: base.join("local"), ..common::host_config(base) })
 }
 
-/// Files containing `needle` that Find in Files reports, by path.
-async fn found(host: &Host) -> Vec<PathBuf> {
-    scoped(host, ide_search::SearchScope::Project, &[]).await
-}
 
-async fn scoped(host: &Host, scope: ide_search::SearchScope, exclude: &[&str]) -> Vec<PathBuf> {
-    let hits = Arc::new(Mutex::new(Vec::new()));
-    let out = hits.clone();
-    let query = serde_json::from_value(serde_json::json!({"pattern": "needle", "isRegex": false, "caseSensitive": false, "wholeWord": false, "include": [], "exclude": exclude, "scope": scope, "maxMatches": 100})).unwrap();
-    let channel = ops::Channel::new(move |event| {
-        if let ops::search::SearchEvent::File { file } = event {
-            out.lock().unwrap().push(file.path.0);
-        }
-    });
-    ops::search::search_start(host, "main", RequestId::next(), query, channel).await.unwrap();
-    let mut paths = std::mem::take(&mut *hits.lock().unwrap());
-    paths.sort();
-    paths
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn explicit_directory_search_enters_only_the_selected_exclusion() {
-    let temp = tempfile::tempdir().unwrap();
-    let base = dunce::canonicalize(temp.path()).unwrap();
-    let (app, member) = (base.join("app"), base.join("member"));
-    let nested = app.join("nested");
-    for root in [&app, &member, &nested] {
-        for file in ["src.txt", "gen/sub/keep.txt", "gen/sub/skip.log", "gen/private/hidden.txt", "gen/.git/hidden.txt"]
-        {
-            let file = root.join(file);
-            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-            std::fs::write(file, "needle").unwrap();
-        }
-        // The external member's display name is also a valid path in the main project.
-        let mut marks = vec!["gen", "gen/private"];
-        if root == &app {
-            marks.push("member/gen");
-        }
-        ide_workspace::SettingsStore::load(&base.join("config"), Some(root))
-            .set(SettingsScope::Project, "projectStructure.excluded", serde_json::json!(marks))
-            .unwrap();
-    }
-    ide_workspace::workspace::Workspace::attach(&app, "app", vec![app.clone(), member.clone(), nested.clone()])
-        .unwrap();
-    let host = host(&base);
-    host.trust.decide(&app, true, false).unwrap();
-    host.open_project("main", &app).unwrap();
-
-    assert_eq!(found(&host).await, [nested.join("src.txt"), app.join("src.txt"), member.join("src.txt")]);
-    for root in [&app, &member, &nested] {
-        let scope = |dir: &str| ide_search::SearchScope::Directory { path: root.join(dir).into() };
-        for selected in ["gen", "gen/sub"] {
-            assert_eq!(scoped(&host, scope(selected), &["*.log"]).await, [root.join("gen/sub/keep.txt")]);
-        }
-        assert!(scoped(&host, scope("gen/.git"), &[]).await.is_empty());
-        // A mask supplied by the user still wins, even if identical to the project mark.
-        let mask = if root == &app {
-            "gen/**"
-        } else if root == &member {
-            "member/gen/**"
-        } else {
-            "nested/gen/**"
-        };
-        assert!(scoped(&host, scope("gen"), &[mask]).await.is_empty());
-    }
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(&app, nested.join("gen/out")).unwrap();
-        let scope = ide_search::SearchScope::Directory { path: "nested/gen/out".into() };
-        assert!(scoped(&host, scope, &[]).await.is_empty());
-    }
-    host.shutdown().await;
-}
 
 /// The folders of `dir` the Project view shows as excluded.
 async fn excluded(host: &Host, dir: &Path) -> Vec<String> {
     let entries = ops::fs::fs_read_dir(host, "main", dir.to_path_buf()).await.unwrap();
     entries.into_iter().filter(|e| e.excluded).map(|e| e.name).collect()
-}
-
-fn indexed(host: &Host, name: &str) -> Vec<PathBuf> {
-    let project = host.project("main").unwrap();
-    assert!(project.index.wait_idle(Duration::from_secs(20)));
-    project.index.files_named(name)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -125,31 +46,27 @@ async fn attached_projects_keep_their_own_excluded_folders() {
         .unwrap();
     host.project("main").unwrap().refresh_index_scope();
 
-    let expect = |paths: &[&str]| paths.iter().map(|p| base.join(p)).collect::<Vec<_>>();
     // `app` excludes its `gen`, `lib` its `dist`: neither reaches into the other project.
-    assert_eq!(
-        found(&host).await,
-        expect(&["app/dist/dist.txt", "app/src/src.txt", "lib/gen/gen.txt", "lib/src/src.txt"])
-    );
     assert_eq!(excluded(&host, &app).await, ["gen"]);
     assert_eq!(excluded(&host, &lib).await, ["dist"]);
-    assert_eq!(indexed(&host, "gen.txt"), expect(&["lib/gen/gen.txt"]));
-    assert_eq!(indexed(&host, "dist.txt"), expect(&["app/dist/dist.txt"]));
+    let project = host.project("main").unwrap();
+    assert!(project.exclude_globs_in(&app).contains(&"/gen".to_owned()));
+    assert!(!project.exclude_globs_in(&app).contains(&"/dist".to_owned()));
+    assert!(project.exclude_globs_in(&lib).contains(&"/dist".to_owned()));
+    assert!(!project.exclude_globs_in(&lib).contains(&"/gen".to_owned()));
 
     // `lib` changes its exclusions in its own window: the workspace follows.
     host.open_project("lib", &lib).unwrap();
     ops::project::set_settings(&host, "lib", SettingsScope::Project, "projectStructure.excluded", "[]").unwrap();
-    let project = host.project("main").unwrap();
-    let expected_dist = expect(&["app/dist/dist.txt", "lib/dist/dist.txt"]);
-    // The exclusion can update before the index rescan has been queued.
     for _ in 0..100 {
-        if project.index.files_named("dist.txt") == expected_dist {
+        if excluded(&host, &lib).await.is_empty() {
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     assert!(excluded(&host, &lib).await.is_empty());
-    assert_eq!(indexed(&host, "dist.txt"), expected_dist);
+    let project = host.project("main").unwrap();
+    assert_eq!(project.exclude_globs_in(&lib).iter().filter(|g| *g == "/dist").count(), 0);
     ops::project::set_settings(&host, "lib", SettingsScope::Project, "projectStructure.excluded", r#"["dist"]"#)
         .unwrap();
     host.shutdown().await;
@@ -157,11 +74,7 @@ async fn attached_projects_keep_their_own_excluded_folders() {
     // Reopened: each project's exclusions come back from its own settings.
     let host = self::host(&base);
     host.open_project("main", &app).unwrap();
-    assert_eq!(
-        found(&host).await,
-        expect(&["app/dist/dist.txt", "app/src/src.txt", "lib/gen/gen.txt", "lib/src/src.txt"])
-    );
-    assert_eq!(indexed(&host, "dist.txt"), expect(&["app/dist/dist.txt"]));
+    assert_eq!(excluded(&host, &lib).await, ["dist"]);
     host.shutdown().await;
 }
 
@@ -188,11 +101,6 @@ async fn excluding_a_members_directory_symlink_keeps_its_target_visible() {
     assert_eq!(excluded(&host, &member).await, ["alias"]);
     assert!(excluded(&host, &member.join("src")).await.is_empty(), "src/alias is not the excluded link");
     assert_eq!(excluded(&host, &member.join("alias")).await, ["probe.txt"]);
-    let selected = |dir: &str| ide_search::SearchScope::Directory { path: member.join(dir).into() };
-    assert_eq!(scoped(&host, selected("alias"), &[]).await, [member.join("alias/probe.txt")]);
-    let target = [member.join("src/alias/probe.txt")];
-    assert_eq!(found(&host).await, target);
-    assert_eq!(indexed(&host, "probe.txt"), target);
     assert!(
         !excluded(&host, &member.join("nested")).await.contains(&"alias".to_owned()),
         "a nested repository is not an exclusion root"
@@ -275,14 +183,11 @@ async fn an_excluded_file_is_left_out_of_find_in_files_and_the_index() {
     .unwrap();
     host.project("main").unwrap().refresh_index_scope();
 
-    let expect = |paths: &[&str]| paths.iter().map(|p| base.join(p)).collect::<Vec<_>>();
-    // Only that file: `package.json` beside it and the other project's lock file are searched.
-    assert_eq!(
-        found(&host).await,
-        expect(&["app/package.json", "app/src/a.ts", "lib/package-lock.json", "lib/package.json", "lib/src/a.ts"])
-    );
+    // Only that file: `package.json` beside it and the other project's lock file are visible.
     assert_eq!(excluded(&host, &app).await, ["package-lock.json"]);
     assert!(excluded(&host, &lib).await.is_empty());
-    assert_eq!(indexed(&host, "package-lock.json"), expect(&["lib/package-lock.json"]));
+    let project = host.project("main").unwrap();
+    assert!(project.exclude_globs_in(&app).contains(&"/package-lock.json".to_owned()));
+    assert!(!project.exclude_globs_in(&lib).contains(&"/package-lock.json".to_owned()));
     host.shutdown().await;
 }

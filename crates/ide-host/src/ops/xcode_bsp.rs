@@ -155,9 +155,7 @@ pub async fn xcode_bsp_generate(host: &Host, window: &str, tool: String, contain
         Err(IdeError::unavailable(format!("{tool} failed: {}", message.trim())))
     })
     .await?;
-    for server in project.lsp.servers().into_iter().filter(|s| s.name == "sourcekit-lsp") {
-        project.lsp.restart(server.id).await?;
-    }
+    // Language servers are not part of this build: nothing to restart.
     Ok(())
 }
 
@@ -226,11 +224,6 @@ pub async fn xcode_index_build(host: &Host, window: &str) -> IdeResult<XcodeInde
         result
     })
     .await?;
-    if matches!(result, XcodeIndexBuild::Built | XcodeIndexBuild::Failed { .. }) {
-        for server in project.lsp.servers().into_iter().filter(|s| s.name == "sourcekit-lsp") {
-            project.lsp.restart(server.id).await?;
-        }
-    }
     Ok(result)
 }
 

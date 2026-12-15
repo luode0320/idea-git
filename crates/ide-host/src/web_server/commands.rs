@@ -428,11 +428,6 @@ pub fn register(dispatcher: &mut Dispatcher, shell: Arc<WebShellState>) {
 
     dispatcher.add("caches_schedule_invalidation", TrustClass::Always, |_| async move { Ok(Value::Null) });
 
-    dispatcher.add("lsp_restart_named", TrustClass::Trusted, |c| async move {
-        let name: String = c.arg("name")?;
-        crate::ops::lsp::lsp_restart_named(&c.host, &name).await?;
-        Ok(Value::Null)
-    });
 
     dispatcher.add("web_serves_page", TrustClass::Trusted, |c| async move {
         let url: String = c.arg("url")?;

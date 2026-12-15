@@ -464,57 +464,9 @@ async fn linked_worktree_below_project_repo_is_excluded_until_unmarked_or_attach
     host.trust.decide(&repo, true, false).unwrap();
     let project = host.open_project("main", &repo).unwrap();
     wait_for_repos(&project, 2).await;
-    assert!(project.index.wait_idle(Duration::from_secs(10)));
 
-    let search = |include_excluded: bool| {
-        let host = &host;
-        async move {
-            let hits = Arc::new(std::sync::Mutex::new(Vec::new()));
-            let out = hits.clone();
-            let query = serde_json::from_value(serde_json::json!({
-                "pattern": "unique_worktree_needle",
-                "isRegex": false,
-                "caseSensitive": true,
-                "wholeWord": false,
-                "include": [],
-                "exclude": [],
-                "scope": { "kind": "project" },
-                "maxMatches": 100,
-                "includeExcluded": include_excluded
-            }))
-            .unwrap();
-            ide_host::ops::search::search_start(
-                host,
-                "main",
-                RequestId::next(),
-                query,
-                ide_host::ops::Channel::new(move |event| {
-                    if let ide_host::ops::search::SearchEvent::File { file } = event {
-                        out.lock().unwrap().push(file.rel_path);
-                    }
-                }),
-            )
-            .await
-            .unwrap();
-            let mut found = hits.lock().unwrap().clone();
-            found.sort();
-            found
-        }
-    };
-
-    // Detected as excluded root; skipped in file index, symbol index, and Find in Files.
+    // Detected as excluded root.
     assert!(project.roots().excluded_globs().contains(&"/topics/feature".to_owned()));
-    let indexed_files: Vec<String> = project.index.find_files("lib.rs", 20).into_iter().map(|m| m.rel_path).collect();
-    assert_eq!(indexed_files, vec!["src/lib.rs"]);
-    let indexed_syms: Vec<String> = project
-        .index
-        .find_symbols("unique_worktree_symbol", ide_index::SymbolFilter::All, 20)
-        .into_iter()
-        .map(|m| m.rel_path)
-        .collect();
-    assert_eq!(indexed_syms, vec!["src/lib.rs"]);
-    assert_eq!(search(false).await, vec!["src/lib.rs"]);
-    assert_eq!(search(true).await, vec!["src/lib.rs", "topics/feature/src/lib.rs"]);
 
     // Adding a worktree below `repo` via VCS command excludes it immediately; removing drops it.
     let live_wt = repo.join("live-worktree");
@@ -522,8 +474,6 @@ async fn linked_worktree_below_project_repo_is_excluded_until_unmarked_or_attach
         .await
         .unwrap();
     assert!(project.roots().excluded_globs().contains(&"/live-worktree".to_owned()));
-    assert!(project.index.wait_idle(Duration::from_secs(10)));
-    assert_eq!(search(false).await, vec!["src/lib.rs"]);
     vcs::vcs_remove_worktree(&host, "main", None, live_wt, false).await.unwrap();
     assert!(!project.roots().excluded_globs().contains(&"/live-worktree".to_owned()));
 
@@ -536,19 +486,7 @@ async fn linked_worktree_below_project_repo_is_excluded_until_unmarked_or_attach
         r#"["topics/feature"]"#,
     )
     .unwrap();
-    let expected_both = vec!["src/lib.rs".to_owned(), "topics/feature/src/lib.rs".to_owned()];
-    let mut after_unmark = Vec::new();
-    for _ in 0..100 {
-        assert!(project.index.wait_idle(Duration::from_secs(10)));
-        after_unmark = project.index.find_files("lib.rs", 20).into_iter().map(|m| m.rel_path).collect();
-        after_unmark.sort();
-        if after_unmark == expected_both {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert_eq!(after_unmark, expected_both);
-    assert_eq!(search(false).await, expected_both);
+    assert!(!project.roots().excluded_globs().contains(&"/topics/feature".to_owned()));
 
     // Clear the unmark so the worktree is excluded again, then verify `attach_workspace` opts it back in.
     ide_host::ops::project::set_settings(
@@ -559,41 +497,21 @@ async fn linked_worktree_below_project_repo_is_excluded_until_unmarked_or_attach
         "[]",
     )
     .unwrap();
-    for _ in 0..100 {
-        assert!(project.index.wait_idle(Duration::from_secs(10)));
-        if project.index.find_files("lib.rs", 20).len() == 1 {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert_eq!(search(false).await, vec!["src/lib.rs"]);
+    assert!(project.roots().excluded_globs().contains(&"/topics/feature".to_owned()));
     host.trust.decide(&nested, true, false).unwrap();
     ide_host::ops::project::attach_workspace(&host, "main", &nested).unwrap();
-    assert!(project.index.wait_idle(Duration::from_secs(10)));
-    let mut after_attach: Vec<String> =
-        project.index.find_files("lib.rs", 20).into_iter().map(|m| m.rel_path).collect();
-    after_attach.sort();
-    assert_eq!(after_attach, expected_both);
-    assert_eq!(search(false).await, expected_both);
+    assert!(!project.roots().excluded_globs().contains(&"/topics/feature".to_owned()));
 
-    // Opening the linked worktree directly as the project root indexes and searches it normally.
+    // Opening the linked worktree directly as the project root keeps no exclusion.
     host.close_project("main");
     host.trust.decide(&nested, true, false).unwrap();
     let wt_project = host.open_project("main", &nested).unwrap();
-    assert!(wt_project.index.wait_idle(Duration::from_secs(10)));
     assert!(wt_project.roots().excluded_globs().is_empty());
-    let wt_files: Vec<String> = wt_project.index.find_files("lib.rs", 20).into_iter().map(|m| m.rel_path).collect();
-    assert_eq!(wt_files, vec!["src/lib.rs"]);
-    assert_eq!(search(false).await, vec!["src/lib.rs"]);
 
-    // Opening a non-repository parent folder holding `app` and sibling `app-sibling` keeps both indexed.
+    // Opening a non-repository parent folder holding `app` and sibling `app-sibling` excludes neither.
     host.close_project("main");
     host.trust.decide(&workspace, true, false).unwrap();
     let parent_project = host.open_project("main", &workspace).unwrap();
-    assert!(parent_project.index.wait_idle(Duration::from_secs(10)));
     assert!(!parent_project.roots().excluded_globs().contains(&"/app-sibling".to_owned()));
-    let parent_found = search(false).await;
-    assert!(parent_found.contains(&"app/src/lib.rs".to_owned()), "{parent_found:?}");
-    assert!(parent_found.contains(&"app-sibling/src/lib.rs".to_owned()), "{parent_found:?}");
     host.close_project("main");
 }

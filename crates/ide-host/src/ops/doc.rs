@@ -12,7 +12,6 @@ pub async fn doc_open(host: &Host, window: &str, path: PathBuf) -> IdeResult<Doc
     let project = host.project(window)?;
     host.blocking(move || {
         let info = project.documents.open(&path)?;
-        project.index.mark_recent(&path);
         if let Some(dir) = path.parent().filter(|_| project.light) {
             project.watch_light_dir(dir);
         }

@@ -42,10 +42,7 @@ pub async fn xcode_delete_derived_data(
     let found = dirs(host, window, cwd, params).await?;
     let deleted = found.clone();
     super::blocking(move || found.iter().try_for_each(|d| ide_vfs::delete(d))).await?;
-    let project = host.project(window)?;
-    for server in project.lsp.servers().into_iter().filter(|s| s.name == "sourcekit-lsp") {
-        project.lsp.restart(server.id).await?;
-    }
+    let _project = host.project(window)?;
     Ok(deleted.iter().map(|d| d.to_string_lossy().into_owned()).collect())
 }
 

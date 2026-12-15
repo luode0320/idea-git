@@ -349,8 +349,6 @@ fn global_settings_replaced(window: &Window, state: &AppState) -> Settings {
         project
             .documents
             .set_file_defaults(ide_workspace::FileDefaults::from_settings(&effective, Some(&project.root)));
-        let lsp = project.lsp.clone();
-        tauri::async_runtime::spawn(async move { lsp.reconfigure().await });
     }
     crate::commands::ssh::apply_ssh_settings(state);
     state.host.mcp.apply(&state.host);

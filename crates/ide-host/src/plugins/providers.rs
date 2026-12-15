@@ -84,27 +84,14 @@ pub struct Providers {
 
 impl Providers {
     fn add(self: &Arc<Self>, plugin: String, decl: Decl) -> Disposable {
-        let injections = decl.kinds.contains(&ProviderKind::Injections);
         let seq = self.seq.fetch_add(1, Ordering::Relaxed);
         self.items.write().push((seq, plugin, decl.kinds, decl.languages));
-        if injections {
-            self.injections_changed();
-        }
         let weak = Arc::downgrade(self);
         Disposable::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.items.write().retain(|(s, ..)| *s != seq);
-                if injections {
-                    this.injections_changed();
-                }
             }
         })
-    }
-
-    fn injections_changed(self: &Arc<Self>) {
-        if editor_plugin_host().is_some_and(|host| Arc::ptr_eq(&host.providers, self)) {
-            super::injections::providers_changed();
-        }
     }
 
     /// Plugins providing `kind` for `language`, in declaration order.
@@ -167,22 +154,9 @@ impl Providers {
     }
 
     pub(super) fn diagnostic_generations(&self, language: &str) -> HashMap<String, u64> {
-        if self.any(ProviderKind::Injections) {
-            let mut out = HashMap::new();
-            for (seq, plugin, kinds, _) in self.items.read().iter() {
-                if kinds.contains(&ProviderKind::Diagnostics) {
-                    out.entry(plugin.clone()).or_insert(*seq);
-                }
-            }
-            out
-        } else {
-            self.matching(ProviderKind::Diagnostics, language)
-        }
+        self.matching(ProviderKind::Diagnostics, language)
     }
 
-    pub(super) fn injection_generations(&self, language: &str) -> HashMap<String, u64> {
-        self.matching(ProviderKind::Injections, language)
-    }
     pub(super) fn formatter_declarations(&self) -> Vec<(String, Vec<String>)> {
         self.items
             .read()
@@ -258,10 +232,9 @@ impl ExtensionPoint for ProvidersPoint {
                     | ProviderKind::TypeDefinition
                     | ProviderKind::GutterActions
                     | ProviderKind::HoverActions
-                    | ProviderKind::Injections
             )
         }) {
-            pkg.manifest.needs_api("contributes.providers: language features and injections", 4)?;
+            pkg.manifest.needs_api("contributes.providers: language features", 4)?;
         }
         if d.kinds.contains(&ProviderKind::HoverActions) {
             pkg.manifest.needs_api("contributes.providers: hover-actions", 14)?;
@@ -350,13 +323,12 @@ static EDITOR_PROVIDERS: RwLock<Option<Weak<PluginHost>>> = RwLock::new(None);
 /// definition and inline completion (`None` removes them).
 pub fn set_editor_providers(host: Option<&Arc<PluginHost>>) {
     *EDITOR_PROVIDERS.write() = host.map(Arc::downgrade);
-    super::injections::providers_changed();
 }
 
 /// The plugin host whose providers take part, when any declares `kind`.
 pub(crate) fn editor_providers(kind: ProviderKind) -> Option<Arc<PluginHost>> {
     let host = editor_plugin_host()?;
-    (host.providers.any(kind) || host.providers.any(ProviderKind::Injections)).then_some(host)
+    host.providers.any(kind).then_some(host)
 }
 
 pub(crate) fn editor_plugin_host() -> Option<Arc<PluginHost>> {
@@ -580,6 +552,12 @@ impl PluginHost {
 
     /// Completion from the plugins for the editor; with `only`, from those plugins alone (the ones
     /// whose list was incomplete, asked again while the user types on).
+    /// The documents a provider may answer for: this build has no injected
+    /// documents, so it is always the document itself, unrestricted.
+    pub(super) fn feature_documents(&self, doc: &ProviderDocument, _at: Option<ide_core::Pos>) -> Vec<(ProviderDocument, FeatureBounds)> {
+        vec![(doc.clone(), FeatureBounds::unrestricted())]
+    }
+
     pub(crate) fn provide_completion_for_editor(
         &self,
         doc: &ProviderDocument,
@@ -589,7 +567,7 @@ impl PluginHost {
     ) -> EditorCompletion {
         // An injection-capable outer document (e.g. SQL embedded in text) may complete at other
         // positions even when `at` is outside an injection, so avoid marking document-wide backoff.
-        let mut covered = self.has_document_providers(ProviderKind::Injections, doc);
+        let mut covered = false;
         let mut incomplete = BTreeSet::new();
         let mut items = Vec::new();
         for (doc, bounds) in self.feature_documents(doc, Some(at)) {
@@ -772,20 +750,10 @@ impl PluginHost {
         project: Option<&std::path::Path>,
         language: &str,
     ) -> Vec<Arc<LoadedPlugin>> {
-        let plugins = if self.providers.any(ProviderKind::Injections) {
-            self.providers
-                .diagnostic_generations(language)
-                .keys()
-                .filter_map(|id| self.get(id).ok())
-                .filter(|p| {
-                    let m = p.meta.lock();
-                    matches!(m.status, PluginStatus::Active | PluginStatus::Inactive) && m.pending.is_empty()
-                })
-                .collect()
-        } else {
-            self.provider_plugins(ProviderKind::Diagnostics, language)
-        };
-        plugins.into_iter().filter(|p| p.dev_root.is_none() || p.dev_root.as_deref() == project).collect()
+        self.provider_plugins(ProviderKind::Diagnostics, language)
+            .into_iter()
+            .filter(|p| p.dev_root.is_none() || p.dev_root.as_deref() == project)
+            .collect()
     }
 
     pub(super) fn provide_project_diagnostics(
@@ -992,5 +960,20 @@ mod tests {
             let decl = toml::from_str("kinds=['rename']\nlanguages=['xml']").unwrap();
             assert_eq!(point.prepare(&pkg, decl).is_ok(), valid, "{api}");
         }
+    }
+}
+
+/// Allowed output ranges for one virtual document; this build has no
+/// injections, so every document keeps its full range.
+#[derive(Clone, Debug)]
+pub(super) struct FeatureBounds(Option<Vec<ide_core::Range>>);
+impl FeatureBounds {
+    pub fn unrestricted() -> Self {
+        Self(None)
+    }
+    pub fn contains(&self, range: ide_core::Range) -> bool {
+        self.0
+            .as_ref()
+            .is_none_or(|rs| rs.iter().any(|r| r.start <= range.start && range.end <= r.end))
     }
 }

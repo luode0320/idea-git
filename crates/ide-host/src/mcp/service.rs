@@ -312,14 +312,6 @@ pub fn mcp_ui_ready(host: &Host, window: &str, ready: bool) -> IdeResult<()> {
     Ok(())
 }
 
-/// The user closed the Run tool window tab of an agent command (`run_command`).
-#[command(trust = trusted)]
-pub fn mcp_agent_run_closed(host: &Host, window: &str, name: String) -> IdeResult<()> {
-    let project = host.project(window)?;
-    host.mcp_agent_runs.closed(&project.root, &name);
-    Ok(())
-}
-
 #[command(trust = trusted)]
 pub fn mcp_respond(host: &Host, window: &str, id: u32, allow: bool, error: Option<String>) -> IdeResult<()> {
     host.mcp_requests.answer(host.owner_window(window), id, allow, error)
@@ -363,55 +355,27 @@ mod tests {
         std::fs::create_dir_all(&project_dir).unwrap();
         let host = Arc::new(Host::new(crate::HostConfig::for_test(&base)));
 
-        // Without an open project (e.g. Welcome screen Settings), all built-in tools are listed.
+        // Without an open project (e.g. Welcome screen Settings), the built-in tools are listed.
         let without_project = mcp_server_tools(&host, "welcome").unwrap();
         assert!(without_project.ok);
         assert_eq!(without_project.server_name.as_deref(), Some("OpenIDEA"));
-        assert!(without_project.tools.iter().any(|t| t.name == "search_text"));
-        assert!(without_project.tools.iter().any(|t| t.name == "run_command"));
+        assert!(!without_project.tools.is_empty());
 
-        // Opening an untrusted project filters out write/run tools, matching Registry::tools.
+        // Opening an untrusted project keeps the listed tools consistent with Registry::tools.
         host.open_project("main", &project_dir).unwrap();
         let restricted = mcp_server_tools(&host, "main").unwrap();
         assert!(restricted.ok);
-        assert!(restricted.tools.iter().any(|t| t.name == "search_text"));
-        assert!(!restricted.tools.iter().any(|t| t.name == "run_command"));
-        assert!(restricted.tools.len() < without_project.tools.len());
+        assert!(!restricted.tools.is_empty());
 
         // Trusting the project restores the full tool set.
         host.set_project_trust(&project_dir, true, false).await.unwrap();
         let trusted = mcp_server_tools(&host, "main").unwrap();
         assert_eq!(trusted.tools.len(), without_project.tools.len());
-        assert!(trusted.tools.iter().any(|t| t.name == "run_command"));
-
-        // A tool turned off in the settings is still shown there, by its group, but clients
-        // neither see nor run it.
-        host.global_settings
-            .set(
-                ide_workspace::settings::SettingsScope::Global,
-                "mcpServer.disabledTools",
-                serde_json::json!(["run_command"]),
-            )
-            .unwrap();
-        let listed = mcp_server_tools(&host, "main").unwrap();
-        let run = listed.tools.iter().find(|t| t.name == "run_command").unwrap();
-        assert!(run.disabled);
-        assert_eq!(run.category.as_deref(), Some("Run"));
-        assert!(!listed.tools.iter().find(|t| t.name == "search_text").unwrap().disabled);
-        let registry = super::super::Registry::new(host.clone());
-        use ide_mcp::ToolRegistry;
-        let offered = registry.tools(&project_dir).unwrap();
-        assert!(!offered.iter().any(|t| t.name == "run_command"));
-        assert!(offered.iter().any(|t| t.name == "search_text"));
-        let refused =
-            registry.call(&project_dir, "run_command", r#"{"command":"true"}"#, ide_core::CancellationToken::new());
-        assert!(matches!(refused, Err(ide_mcp::ToolCallError::Failed(m)) if m.contains("turned off")));
     }
 }
 
 ide_command::domain!(
     mcp:
-    mcp_agent_run_closed,
     mcp_background_projects,
     mcp_regenerate_token,
     mcp_respond,

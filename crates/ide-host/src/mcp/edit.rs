@@ -1,15 +1,12 @@
 // Ported from JetBrains intellij-community plugins/mcp-server (mcpserver.toolsets/src/general/PatchToolset.kt, FileToolset.kt), Apache-2.0.
-//! Changing the project and the editor: new files, patches, formatting and imports,
-//! rename, open editors.
+//! Changing the project and the editor: new files, patches and open editors.
 //!
 //! Text changes go through the document layer: an open editor's buffer is
 //! patched in place and remains unsaved. Other files are opened transiently,
 //! saved and closed. Saves record Local History like the IDE's own edits.
 
 mod diff;
-mod format;
 mod patch;
-mod rename;
 
 use crate::Project;
 use crate::mcp::tool::{Call, Output, Param, ParamType, Tool};
@@ -23,9 +20,6 @@ pub fn tools() -> Vec<Tool> {
     vec![
         create_new_file(),
         apply_patch(),
-        format::reformat_file(),
-        format::optimize_imports(),
-        rename::rename_refactoring(),
         open_file_in_editor(),
     ]
 }
@@ -93,8 +87,8 @@ async fn create_or_replace(call: &Call, path: PathBuf, text: Option<String>, ove
     if edit.files.is_empty() {
         return Ok(());
     }
-    let edit = crate::ops::lsp::prepare_workspace_edit(&call.host, call.window(), edit).await?;
-    crate::ops::lsp::apply_agent_workspace_edit(&call.host, call.window(), edit).await
+    let edit = crate::ops::workspace_edits::prepare_workspace_edit(&call.host, call.window(), edit).await?;
+    crate::ops::workspace_edits::apply_agent_workspace_edit(&call.host, call.window(), edit).await
 }
 
 /// The open document of `path`, or a transient one (`true`: close it after use).
@@ -323,8 +317,8 @@ async fn apply_op(call: &Call, op: FileOp, notes: &mut Vec<String>) -> IdeResult
                 files: vec![FileEdit::Delete { path: path.into(), recursive: false }],
                 preconditions: Vec::new(),
             };
-            let edit = crate::ops::lsp::prepare_workspace_edit(&host, call.window(), edit).await?;
-            crate::ops::lsp::apply_agent_workspace_edit(&host, call.window(), edit).await
+            let edit = crate::ops::workspace_edits::prepare_workspace_edit(&host, call.window(), edit).await?;
+            crate::ops::workspace_edits::apply_agent_workspace_edit(&host, call.window(), edit).await
         }
         FileOp::Update { path: first, move_to, hunks, or } => {
             // A plain diff's other names count when its `+++` path does not exist.
@@ -406,8 +400,8 @@ async fn apply_op(call: &Call, op: FileOp, notes: &mut Vec<String>) -> IdeResult
             if let Some(to) = to {
                 edit.files.push(FileEdit::Rename { from: path.into(), to: to.into() });
             }
-            let edit = crate::ops::lsp::prepare_workspace_edit(&host, call.window(), edit).await?;
-            crate::ops::lsp::apply_agent_workspace_edit(&host, call.window(), edit).await?;
+            let edit = crate::ops::workspace_edits::prepare_workspace_edit(&host, call.window(), edit).await?;
+            crate::ops::workspace_edits::apply_agent_workspace_edit(&host, call.window(), edit).await?;
             if dirty {
                 notes.push(format!("{shown}: patched the unsaved editor buffer"));
             }

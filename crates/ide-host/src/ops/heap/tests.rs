@@ -350,39 +350,6 @@ async fn closing_the_project_closes_its_snapshots() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn capture_without_jvm_session_is_unavailable() {
-    let f = Fixture::new().await;
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    tokio::spawn(async move {
-        let (stream, _) = listener.accept().await.unwrap();
-        fake_adapter(stream).await;
-    });
-    let config = LaunchConfig {
-        name: "Remote".into(),
-        adapter: "delve".into(),
-        request: "attach".into(),
-        program: None,
-        args: vec![],
-        cwd: Some(f.root.clone().into()),
-        env: Default::default(),
-        extra_json: Some(json!({"debugServer": format!("127.0.0.1:{port}"), "mode": "remote"}).to_string()),
-    };
-    let session = crate::ops::debug::debug_start(&f.host, WINDOW, config).await.unwrap();
-    let (progress, seen) = recorder();
-    let result = debug_heap_capture(&f.host, WINDOW, session, RequestId(3), progress).await.unwrap();
-    assert_eq!(
-        result,
-        HeapCaptureResult::Unavailable {
-            reason: JvmHeapUnavailable::Memory { reason: JvmMemoryUnavailable::NoJvmProcess }
-        }
-    );
-    assert_eq!(*seen.lock(), [HeapProgress::Dumping]);
-    assert!(f.snapshot_dirs().is_empty());
-    f.host.debugger.stop(session).await.unwrap();
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capture_of_a_missing_session_deletes_its_directory() {
     let f = Fixture::new().await;
     let missing = DebugSessionId(404);

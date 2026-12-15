@@ -120,19 +120,6 @@ pub(crate) fn disk_space(path: &Path) -> Option<(u64, u64)> {
 
 fn collect_roots(host: &Host) -> Vec<MemoryRoot> {
     let mut roots = Vec::new();
-    for p in host.projects() {
-        for s in p.lsp.servers() {
-            if let Some(pid) = s.pid {
-                roots.push(MemoryRoot {
-                    pid,
-                    category: MemoryCategory::LanguageServer,
-                    label: s.name,
-                    detail: Some(project_name(s.root.as_ref())),
-                    with_children: true,
-                });
-            }
-        }
-    }
     for r in host.processes.list().into_iter().filter(|r| r.running) {
         if let Some(pid) = r.pid {
             roots.push(process_root(pid, r.name, "Run"));

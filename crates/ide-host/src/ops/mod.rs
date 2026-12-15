@@ -3,20 +3,19 @@
 //! and the command's arguments, and streams through [`Emit`] callbacks.
 
 pub mod agent;
-pub mod analysis;
 pub mod assembly;
 pub mod bdd;
-pub mod build;
 pub mod bytes;
+pub(crate) mod container_target;
 pub mod coverage;
 pub mod db;
-pub mod debug;
 pub mod dependencies;
 pub mod deploy;
 pub mod devcontainer;
 pub mod doc;
 pub mod docker;
 pub mod env;
+pub(crate) mod file_mask;
 pub mod flutter;
 pub mod fs;
 pub mod github;
@@ -25,12 +24,8 @@ pub mod history;
 pub mod host_metrics;
 pub mod http;
 pub mod ios;
-pub mod java;
-pub mod jvm_icons;
-pub mod lsp;
 pub mod maven_placeholder;
-pub mod nav;
-pub mod notebook;
+pub(crate) mod moves;
 pub mod plots;
 pub mod project;
 pub mod pytest_fixtures;
@@ -39,22 +34,18 @@ pub mod python_stubs;
 pub mod refactor;
 pub mod routes;
 pub mod rst;
-pub mod run;
 pub mod scaffold;
 pub mod sdk;
-pub mod search;
 pub mod settings_sync;
-pub mod spell;
 pub mod ssh;
-pub mod stream_trace;
 pub mod svn;
 pub mod syntax;
 pub mod term;
 pub mod thread_dump;
-pub mod tools;
 pub mod unity;
 pub mod vcs;
 pub mod web;
+pub mod workspace_edits;
 pub mod xcode_bsp;
 pub mod xcode_clean;
 pub mod xcode_files;
@@ -91,13 +82,10 @@ impl<T> Clone for Channel<T> {
 // Every module that declares `#[command]`s, by domain name.
 ide_command::domains!(
     agent: crate::ops::agent,
-    analysis: crate::ops::analysis,
     assembly: crate::ops::assembly,
-    build: crate::ops::build,
     bytes: crate::ops::bytes,
     coverage: crate::ops::coverage,
     db: crate::ops::db,
-    debug: crate::ops::debug,
     dependencies: crate::ops::dependencies,
     deploy: crate::ops::deploy,
     doc: crate::ops::doc,
@@ -112,39 +100,26 @@ ide_command::domains!(
     host_metrics: crate::ops::host_metrics,
     http: crate::ops::http,
     ios: crate::ops::ios,
-    java: crate::ops::java,
-    jvm_icons: crate::ops::jvm_icons,
-    lsp: crate::ops::lsp,
     mcp: crate::mcp::service,
     mcp_reports: crate::mcp::reports,
-    nav: crate::ops::nav,
-    notebook: crate::ops::notebook,
     plots: crate::ops::plots,
     plugins_commands: crate::plugins::commands,
     plugins_commit: crate::plugins::commit,
-    plugins_index_ops: crate::plugins::index_ops,
     plugins_run_targets: crate::plugins::run_targets,
     plugins_search: crate::plugins::search,
     plugins_views: crate::plugins::views,
-    project: crate::ops::project,
     refactor: crate::ops::refactor,
+    project: crate::ops::project,
     rst: crate::ops::rst,
-    run: crate::ops::run,
-    run_commands: crate::ops::run::commands,
     scaffold: crate::ops::scaffold,
     sdk: crate::ops::sdk,
     sdk_container_php: crate::ops::sdk::container_php,
     sdk_container_python: crate::ops::sdk::container_python,
-    search: crate::ops::search,
-    search_commands: crate::ops::search::commands,
-    spell: crate::ops::spell,
     ssh: crate::ops::ssh,
     svn: crate::ops::svn,
-    stream_trace: crate::ops::stream_trace,
     syntax: crate::ops::syntax,
     term: crate::ops::term,
     thread_dump: crate::ops::thread_dump,
-    tools: crate::ops::tools,
     unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,
@@ -153,6 +128,7 @@ ide_command::domains!(
     xcode_bsp: crate::ops::xcode_bsp,
     xcode_clean: crate::ops::xcode_clean,
     xcode_files: crate::ops::xcode_files,
+    workspace_edits: crate::ops::workspace_edits,
 );
 
 /// A blocking task that panicked or was cancelled, as the error a command returns.

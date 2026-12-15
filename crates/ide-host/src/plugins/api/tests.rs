@@ -370,46 +370,6 @@ impl PluginWorkspace for Indexed {
 }
 
 #[test]
-fn find_files_uses_the_project_index_when_there_is_one() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = dunce::canonicalize(tmp.path()).unwrap();
-    let api = api(&root, Arc::default());
-    let cancel = CancellationToken::new();
-    let deadline = Instant::now() + Duration::from_secs(5);
-    *api.shared.workspace.write() = Some(Arc::new(Indexed(
-        root.clone(),
-        vec!["src/b/UserMapper.xml", "src/a/OrderMapper.xml", ".idea/workspace.xml", ".git/index.xml", "pom.xml"],
-    )));
-    // Listed by the index, not walked: none of these exist on disk.
-    assert_eq!(
-        api.find_files(&root, "**/*Mapper.xml", 10, &cancel, deadline).unwrap(),
-        [to_ipc(&root.join("src/a/OrderMapper.xml")), to_ipc(&root.join("src/b/UserMapper.xml"))]
-    );
-    // Hidden folders are visited like any project scope; `.git` internals are not.
-    assert_eq!(api.find_files(&root, "**/*.xml", 10, &cancel, deadline).unwrap().len(), 4);
-    assert_eq!(
-        api.find_files(&root, ".idea/*.xml", 10, &cancel, deadline).unwrap(),
-        [to_ipc(&root.join(".idea/workspace.xml"))]
-    );
-    assert_eq!(api.find_files(&root, "**/*.xml", 1, &cancel, deadline).unwrap().len(), 1);
-    // Brace / character-class globs bypass literal basename pre-filtering cleanly.
-    assert_eq!(
-        api.find_files(&root, "**/{pom,workspace}.{xml,yml}", 10, &cancel, deadline).unwrap(),
-        [to_ipc(&root.join(".idea/workspace.xml")), to_ipc(&root.join("pom.xml"))]
-    );
-    // Another root: no index covers it, so the disk is walked.
-    let other = root.join("other");
-    std::fs::create_dir_all(other.join(".config/tool")).unwrap();
-    std::fs::write(other.join("a.xml"), "").unwrap();
-    std::fs::write(other.join(".config/tool/index.xml"), "").unwrap();
-    assert_eq!(api.find_files(&other, "*.xml", 10, &cancel, deadline).unwrap(), [to_ipc(&other.join("a.xml"))]);
-    assert_eq!(
-        api.find_files(&other, ".config/tool/*.xml", 10, &cancel, deadline).unwrap(),
-        [to_ipc(&other.join(".config/tool/index.xml"))]
-    );
-}
-
-#[test]
 fn find_files_honours_deadline_and_cancellation() {
     let tmp = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(tmp.path()).unwrap();
@@ -1596,7 +1556,6 @@ mod workbench_tests {
         // Older plugin (`^1.4`) cannot call API 1.21 build.sdks / build.artifacts.
         let old = api(&root, true, None);
         assert!(matches!(old.build_sdks(&root, None), Err(HostError::Invalid(_))));
-        assert!(matches!(old.build_artifacts(&root), Err(HostError::Invalid(_))));
 
         let manifest21 = ide_extension::Manifest::parse(
             "id = \"test\"\nname = \"Test\"\nversion = \"1.0.0\"\nengines.openidea = \"^1.21\"\n",
@@ -1605,12 +1564,11 @@ mod workbench_tests {
         let new = PluginApi { pkg: Package::new(manifest21.clone(), root.clone()), shared: old.shared.clone() };
         assert!(new.build_sdks(&root, Some("jdk")).unwrap().is_empty());
         assert!(matches!(new.build_sdks(&root, Some("cobol")), Err(HostError::Invalid(_))));
-        assert!(new.build_artifacts(&root).unwrap().is_empty());
+        assert!(new.build_artifacts(&root).is_err());
 
         let untrusted = api(&root, false, None);
         let new_untrusted = PluginApi { pkg: Package::new(manifest21, root.clone()), shared: untrusted.shared.clone() };
         assert!(matches!(new_untrusted.build_sdks(&root, None), Err(HostError::Denied(_))));
-        assert!(matches!(new_untrusted.build_artifacts(&root), Err(HostError::Denied(_))));
     }
 }
 

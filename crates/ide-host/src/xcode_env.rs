@@ -25,15 +25,10 @@ pub fn apply(project: &Project) -> bool {
 
 /// [`apply`], then restarts a running sourcekit-lsp when the Xcode changed.
 pub async fn apply_and_restart(project: &Project) {
-    if !apply(project) {
-        return;
-    }
-    for server in project.lsp.servers().into_iter().filter(|s| s.name == "sourcekit-lsp") {
-        if let Err(e) = project.lsp.restart(server.id).await {
-            tracing::warn!("restarting sourcekit-lsp for the new Xcode: {e}");
-        }
-    }
+    apply(project);
+    // Language servers are not part of this build: nothing to restart.
 }
+
 
 #[cfg(test)]
 mod tests {

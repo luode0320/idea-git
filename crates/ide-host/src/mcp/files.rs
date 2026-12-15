@@ -8,7 +8,7 @@ use crate::mcp::util::{
     self, RELATIVE_PATH_IN_PROJECT_DESCRIPTION, TIMED_OUT_DESCRIPTION, TIMEOUT_MILLISECONDS_DESCRIPTION,
 };
 use ide_core::{CancellationToken, IdeError, IdeResult};
-use ide_search::FileMask;
+use crate::ops::file_mask::{FileMask, walk_skips};
 use serde::Serialize;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -208,7 +208,7 @@ marked directory are not marked again.",
             let root = call.project().root_of(&dir);
             let marks = Marks { excludes: FileMask::new(&[], &call.project().search_excludes_in(&root)).ok(), root };
             // The directory itself, when it or one above it is left out.
-            let root_mark = marker(ide_index::walk_skips(call.root(), &dir), marks.ide_excluded(&dir, true));
+            let root_mark = marker(walk_skips(call.root(), &dir), marks.ide_excluded(&dir, true));
             let mut tree = TreeRender {
                 out: String::new(),
                 errors: Vec::new(),

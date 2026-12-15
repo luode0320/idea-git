@@ -384,9 +384,6 @@ impl crate::Host {
                 let p = project.clone();
                 tokio::task::spawn_blocking(move || p.refresh_backends());
             }
-            if let Some(bridge) = &project.kotlin_bridge {
-                bridge.schedule();
-            }
             if let Some(phpstan) = &project.phpstan {
                 phpstan.interrupt();
             }
@@ -401,7 +398,6 @@ impl crate::Host {
                 if let Some(plugins) = self.plugin_host() {
                     plugins.withdraw_project_run_targets(&project.root);
                 }
-                project.lsp.set_execution_allowed(false);
             }
             // Before anything runs `git` (a `/usr/bin` shim that follows `DEVELOPER_DIR`): set or cleared.
             crate::xcode_env::apply(&project);
@@ -425,8 +421,6 @@ impl crate::Host {
                         crate::github_auth::apply_to_project(&p);
                     });
                 }
-                project.lsp.set_execution_allowed(true);
-                project.lsp.prewarm_java_configuration();
             } else {
                 self.environment.project_closed();
                 self.environment.direnv_closed(&project.root);
@@ -436,7 +430,6 @@ impl crate::Host {
                 project.devtools.stop();
                 project.widget_preview.stop();
                 self.processes.kill_project(&project.root);
-                project.notebooks.restrict().await;
                 let windows: Vec<_> = self
                     .projects
                     .read()
@@ -453,7 +446,6 @@ impl crate::Host {
                     self.debugger.stop_key(&window).await;
                 }
             }
-            project.lsp.reconfigure().await;
             crate::ops::sdk::container_python::ensure(self, &project);
             project.sink.emit(ide_core::IdeEvent::ProjectTrustChanged { root: project.root.clone().into(), trusted });
         }

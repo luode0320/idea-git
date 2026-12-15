@@ -38,10 +38,7 @@ async fn patches_read_and_write_the_requested_repository() {
     host.trust.decide(&project_root, true, false).unwrap();
     let project = host.open_project("main", &project_root).unwrap();
     for _ in 0..500 {
-        if project.repos().all().len() == 2
-            && !project.index.status().indexing
-            && project.index.files_named("settings.txt").len() == 2
-        {
+        if project.repos().all().len() == 2 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -432,14 +429,8 @@ async fn patches_read_and_write_the_requested_repository() {
         })
         .collect::<String>();
     let root = Some(roots[0].clone());
-    // Automatic mappings wait for indexing; the new folders and exclude rule may start a rescan.
+    // Let the folder watcher settle after the new folders and exclude rule.
     tokio::time::sleep(Duration::from_millis(200)).await;
-    for _ in 0..500 {
-        if !project.index.status().indexing {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
     let preview = vcs::vcs_patch_preview(&host, "main", root.clone(), patch.clone(), None, None).await.unwrap();
     assert!(preview.files.iter().all(|file| file.applies && !file.missing_base));
     assert_eq!(preview.automatic_mappings.len(), 1);

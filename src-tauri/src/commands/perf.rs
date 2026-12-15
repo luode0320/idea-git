@@ -85,27 +85,7 @@ pub async fn app_metrics(app: AppHandle, state: State<'_, AppState>) -> IdeResul
     for p in state.projects() {
         m.projects += 1;
         m.open_documents += p.documents.open_documents().len() as u32;
-        let status = p.index.status();
-        m.index_files += status.files;
-        m.index_symbols += status.symbols;
-        m.indexing |= status.indexing;
-        for s in p.lsp.servers() {
-            if matches!(s.status, ServerStatus::Starting | ServerStatus::Ready | ServerStatus::Busy) {
-                m.language_servers += 1;
-            }
-            if let Some(pid) = s.pid {
-                roots.push(MemoryRoot {
-                    pid,
-                    category: MemoryCategory::LanguageServer,
-                    label: s.name,
-                    // A project can attach several roots (additional content
-                    // roots); name the server's own workspace root, not the
-                    // project folder, so rows of one name don't collide.
-                    detail: Some(project_name(s.root.as_ref())),
-                    with_children: true,
-                });
-            }
-        }
+        // The index and language servers are not part of this build.
         let s = p.syntax.stats();
         m.syntax.documents += s.documents;
         m.syntax.trees += s.trees;
@@ -261,7 +241,6 @@ pub async fn clear_caches(window: Window, state: State<'_, AppState>) -> IdeResu
         if let Some(p) = project {
             syntax_trees = p.syntax.clear() as u32;
             p.documents.editorconfig().clear();
-            p.index.compact();
         }
         Ok(ClearCachesResult { syntax_trees, rss_before_bytes, rss_after_bytes: own_footprint() })
     })

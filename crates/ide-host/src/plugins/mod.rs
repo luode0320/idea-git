@@ -34,25 +34,19 @@ mod execution;
 mod external_watch;
 mod files_changed;
 mod git_actions;
-mod hover;
 mod http_secrets;
 mod http_stream;
 mod icon_extensions;
 mod icon_patterns;
 mod icon_settings;
 mod icons;
-pub mod index_ops;
-pub(crate) mod injections;
-mod inlay_hints;
 mod install;
 pub mod intellij;
 mod ipc;
 mod java_agents;
-pub mod language_features;
 mod linked_watch;
 mod market;
 mod mcp;
-pub mod navigation;
 mod network_inbox;
 mod points;
 mod project_view;
@@ -62,7 +56,6 @@ pub mod remote_host;
 mod run_detectors;
 pub mod run_targets;
 pub mod search;
-mod semantic_tokens;
 mod skills;
 mod snippets;
 mod theme;
@@ -77,11 +70,9 @@ pub use build_graph::{BuildGraph, GradleModule};
 pub use docs::{MAX_PLUGIN_DOC, PluginDocs, explain_capabilities, plugin_docs};
 pub use event_wake::EventWake;
 pub(crate) use execution::plugin_run_config_owner;
-pub(crate) use hover::merge as merge_hover;
 pub use icons::{
     MAX_PLUGIN_ICON, map_asset as icon_theme_map_asset, plugin_icon, sanitize_svg, svg_prefix as icon_theme_svg_prefix,
 };
-pub(crate) use inlay_hints::merge as merge_inlay_hints;
 pub use market::{
     INDEX_FILE as MARKET_INDEX_FILE, MarketPlugin, OFFICIAL_INDEX as OFFICIAL_MARKET_INDEX, OFFICIAL_PUBLISHER,
     reachable_from as market_href_reachable_from, read_url as read_market_url, resolve as resolve_market_href,
@@ -89,7 +80,6 @@ pub use market::{
 pub use points::{COMMANDS, CommandDecl, register_builtin_points};
 pub use providers::{ProviderKind, set_editor_providers};
 pub(crate) use providers::{RenameEdits, editor_plugin_host, editor_providers as editor_providers_for};
-pub(crate) use semantic_tokens::merge as merge_semantic_tokens;
 pub use theme::{ThemeDef, ThemeKind};
 pub use types::*;
 
@@ -435,7 +425,6 @@ pub struct PluginHost {
     devices: Arc<devices::Devices>,
     /// `[[contributes.providers]]` of enabled plugins.
     providers: Arc<providers::Providers>,
-    navigation: Mutex<navigation::NavigationIndex>,
     endpoints: Mutex<endpoints::Endpoints>,
     web_ptys: Mutex<BTreeMap<String, Vec<web::WebPtySession>>>,
     diagnostic_projects: Mutex<Vec<diagnostics::ProjectState>>,
@@ -587,7 +576,6 @@ impl PluginHost {
             skills,
             devices,
             providers,
-            navigation: Mutex::default(),
             endpoints: Mutex::default(),
             web_ptys: Mutex::default(),
             diagnostic_projects: Mutex::default(),
@@ -3495,7 +3483,6 @@ impl PluginHost {
             }
         }
         let Some(error) = actor.take_crash() else { return };
-        self.clear_plugin_navigation(plugin.id());
         self.clear_plugin_endpoints(plugin.id());
         if error.starts_with(CANCELLED) {
             // Cancelled on request: restart on next use, no backoff.
@@ -3576,7 +3563,6 @@ impl PluginHost {
 
     fn stop(&self, plugin: &LoadedPlugin) {
         self.stop_web_ptys(plugin.id());
-        self.clear_plugin_navigation(plugin.id());
         self.clear_plugin_endpoints(plugin.id());
         // A call waiting on the user would keep the join below waiting.
         self.shared.block_prompts(plugin.id());
@@ -3600,7 +3586,6 @@ impl PluginHost {
     }
 
     fn set_failed(&self, plugin: &LoadedPlugin, error: String) {
-        self.clear_plugin_navigation(plugin.id());
         self.clear_plugin_endpoints(plugin.id());
         tracing::warn!(plugin = %plugin.id(), "{error}");
         self.registry.dispose_plugin(plugin.id());
@@ -3613,7 +3598,6 @@ impl PluginHost {
     }
 
     fn fail(&self, plugin: &LoadedPlugin, error: &str, client: Option<&str>) {
-        self.clear_plugin_navigation(plugin.id());
         self.clear_plugin_endpoints(plugin.id());
         tracing::warn!(plugin = %plugin.id(), "disabled after failure: {error}");
         if let Some(actor) = plugin.runtime.lock().take() {

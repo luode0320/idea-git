@@ -1,5 +1,5 @@
 use super::page::{OFFSET, Page};
-use super::search::{PathScope, paths_param};
+use super::paths::{PathScope, paths_param};
 use super::tool::{Call, Output, Param, ParamType, Tool};
 use ide_core::{Diagnostic, IdeResult, Severity};
 use serde_json::{Map, Value, json};

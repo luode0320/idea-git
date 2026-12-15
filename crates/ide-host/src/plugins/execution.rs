@@ -1158,38 +1158,9 @@ impl PluginHost {
         config: &str,
         run: ide_core::RunId,
     ) -> IdeResult<ide_dap::attach::AttachableProcess> {
-        use super::run_detectors::{DEBUG_ATTACH, DEBUG_ATTACH_CONTAINS};
-        let Some((plugin, id)) = config.strip_prefix(ide_run::EXTERNAL_PREFIX).and_then(|s| s.split_once(':')) else {
-            return Err(IdeError::invalid("not a plugin configuration"));
-        };
-        let workspace = self.shared.workspace().ok_or_else(IdeError::cancelled)?;
-        let owned = workspace.run_configuration(client, plugin, id).map_err(|e| IdeError::invalid(e.to_string()))?;
-        let kind = owned
-            .extras
-            .params
-            .get(DEBUG_ATTACH)
-            .filter(|k| ATTACH_KINDS.contains(&k.as_str()))
-            .ok_or_else(|| IdeError::invalid("this configuration does not attach to a process"))?
-            .clone();
-        let contains = owned.extras.params.get(DEBUG_ATTACH_CONTAINS).cloned();
-        let deadline = Instant::now() + Duration::from_secs(60);
-        loop {
-            let info = crate::ops::run::run_list(host).into_iter().find(|r| r.id == run && r.config_id == owned.id);
-            let Some(pid) = info.as_ref().filter(|r| r.running).and_then(|r| r.pid) else {
-                return Err(IdeError::not_found("the run ended before a process to debug started"));
-            };
-            let found = ide_dap::attach::attachable_descendants(pid)?.into_iter().find(|p| {
-                serde_json::to_value(p.kind).ok().and_then(|v| v.as_str().map(|k| k == kind)) == Some(true)
-                    && contains.as_ref().is_none_or(|t| p.command_line.contains(t.as_str()))
-            });
-            if let Some(process) = found {
-                return Ok(process);
-            }
-            if Instant::now() >= deadline {
-                return Err(IdeError::not_found(format!("no {kind} process started by the run within a minute")));
-            }
-            std::thread::sleep(Duration::from_millis(500));
-        }
+        // Run configurations are not part of this build, so there is no process to attach to.
+        let _ = (host, client, config, run);
+        Err(IdeError::unavailable("run configurations are not available in this build"))
     }
 }
 

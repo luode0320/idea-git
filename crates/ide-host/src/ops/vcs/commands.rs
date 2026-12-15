@@ -17,6 +17,22 @@ use std::path::{Path, PathBuf};
 
 use super::rebase_editor::RebaseEditorPrompt;
 
+/// 补丁自动路径映射的磁盘兜底：项目内文件名（或目录名）命中 `names` 的路径。
+/// 文件索引已随语言智能面裁剪，这里直接按忽略规则遍历磁盘并限制命中数量。
+fn patch_name_hits(root: &Path, names: &std::collections::HashSet<&std::ffi::OsStr>, dirs: bool) -> Vec<PathBuf> {
+    const MAX_HITS: usize = 2000;
+    if names.is_empty() {
+        return Vec::new();
+    }
+    ignore::WalkBuilder::new(root)
+        .build()
+        .flatten()
+        .filter(|e| names.contains(e.file_name()) && e.file_type().is_some_and(|t| t.is_dir()) == dirs)
+        .map(|e| e.into_path())
+        .take(MAX_HITS)
+        .collect()
+}
+
 /// Read-only repository access also works in a standalone log window.
 struct LogAccess {
     project: Option<std::sync::Arc<Project>>,
@@ -3211,12 +3227,12 @@ pub async fn vcs_patch_preview(
                 repo: default,
                 base,
                 only_repository: target == Some(PatchTarget::Repository),
-                automatic: target.is_none() && !project.index.status().indexing,
+                automatic: target.is_none(),
             },
             &patch,
             overrides,
-            |names| project.index.files_with_names(names),
-            |names| project.index.directories_with_names(names),
+            |names| patch_name_hits(&project.root, names, false),
+            |names| patch_name_hits(&project.root, names, true),
         )?;
         if mappings.is_some() || !automatic_mappings.is_empty() || (plan.is_none() && base.is_some()) {
             let effective: Vec<_> = overrides.iter().chain(&automatic_mappings).cloned().collect();

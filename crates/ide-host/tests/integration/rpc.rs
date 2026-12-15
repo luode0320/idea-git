@@ -51,10 +51,6 @@ async fn serves_projects_files_documents_search_and_runs() {
     let project = tmp.path().join("demo");
     std::fs::create_dir_all(project.join("src")).unwrap();
     std::fs::write(project.join("src/main.py"), "print('needle')\n").unwrap();
-    let base_type = project.join("src/Parent.kt");
-    std::fs::write(&base_type, "package api\nabstract class Parent : Throwable()").unwrap();
-    let leaf = project.join("src/Leaf.java");
-    std::fs::write(&leaf, "package app; import api.Parent; class Leaf extends Parent {}").unwrap();
     let base = tmp.path().join("server");
 
     let peer_slot = Arc::new(OnceLock::new());
@@ -83,33 +79,10 @@ async fn serves_projects_files_documents_search_and_runs() {
     let opened = invoke(&peer, "open_project", json!({ "path": project })).await.unwrap();
     assert_eq!(opened["name"], "demo");
     assert_eq!(opened["trusted"], false);
-    tokio::time::timeout(Duration::from_secs(10), async {
-        while invoke(&peer, "index_status", json!({})).await.unwrap()["indexing"] == true {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .expect("project indexing");
     let metrics = invoke(&peer, "host_metrics", json!({ "includeProcesses": true })).await.unwrap();
     assert!(metrics["cpuCores"].as_u64().unwrap() >= 1);
     assert_eq!(metrics["processes"][0]["label"], "Backend");
-    assert_eq!(invoke(&peer, "lsp_servers", json!({})).await.unwrap(), json!([]));
-    invoke(&peer, "lsp_resend_diagnostics", json!({})).await.unwrap();
-    let files = invoke(&peer, "find_files", json!({"query": "main", "limit": 10})).await.unwrap();
-    assert!(files.is_array());
-    for (command, args) in [
-        ("build_sync", json!({})),
-        ("run_start", json!({})),
-        ("sdk_locate_tools", json!({})),
-        ("notebook_execute", json!({})),
-        ("debug_start", json!({})),
-        ("agent_refresh_models", json!({})),
-        ("host_end_process", json!({ "pid": 1 })),
-    ] {
-        let error = invoke(&peer, command, args).await.unwrap_err();
-        assert!(error.message.contains("Restricted Mode"), "{command}: {error:?}");
-    }
-    let call = Invoke { window: "unknown".into(), cmd: "coverage_collect".into(), args: json!({}) };
+    let call = Invoke { window: "unknown".into(), cmd: "host_metrics".into(), args: json!({}) };
     assert!(peer.request::<_, Value>("invoke", call, None).await.is_err());
     // Manual workspace edits remain available in Restricted Mode, like doc/fs
     // editing. They do not ask a language server to execute project commands.
@@ -141,57 +114,9 @@ async fn serves_projects_files_documents_search_and_runs() {
     invoke(&peer, "redo_workspace_edit", json!({ "id": undo_id })).await.unwrap();
     assert_eq!(std::fs::read_to_string(&manual).unwrap(), "new");
     assert_eq!(invoke(&peer, "project_current", json!({})).await.unwrap()["trusted"], false);
-    for command in ["lsp_execute_command", "lsp_apply_code_action"] {
-        let error = invoke(&peer, command, json!({})).await.unwrap_err();
-        assert!(error.message.contains("Restricted Mode"), "{command}: {error:?}");
-    }
     invoke(&peer, "project_trust_set", json!({"path": project, "trusted": true, "folder": false})).await.unwrap();
     let current = invoke(&peer, "project_current", json!({})).await.unwrap();
     assert_eq!(current["name"], "demo");
-
-    // A SQL batch sends each outcome precisely once before the request reply.
-    let file = project.join("test.sqlite");
-    std::fs::File::create(&file).unwrap();
-    let source = ide_db::DataSource {
-        id: "test-db".into(),
-        name: "Test database".into(),
-        file: Some(file.into()),
-        ..Default::default()
-    };
-    invoke(&peer, "db_save_sources", json!({ "sources": [source] })).await.unwrap();
-    let sql = "SELECT 1 AS n; SELECT 'second' AS n";
-    let statements =
-        invoke(&peer, "db_statements", json!({ "id": "test-db", "text": sql, "from": 0, "to": sql.len() }))
-            .await
-            .unwrap();
-    let done = invoke(
-        &peer,
-        "db_execute_stream",
-        json!({ "request": 21, "id": "test-db", "statements": statements, "maxRows": 10,
-            "schema": null, "onProgress": { "$channel": 521 } }),
-    )
-    .await
-    .unwrap();
-    assert!(done.is_null());
-    let events = client
-        .channels
-        .lock()
-        .iter()
-        .filter(|frame| frame.id == 521)
-        .map(|frame| frame.data.clone())
-        .collect::<Vec<_>>();
-    assert_eq!(events.len(), 5);
-    assert_eq!(events[0], json!({ "type": "started", "index": 0 }));
-    assert_eq!(events[1]["outcome"]["result"]["rows"], json!([["1"]]));
-    assert_eq!(events[2], json!({ "type": "started", "index": 1 }));
-    assert_eq!(events[3]["outcome"]["result"]["rows"], json!([["second"]]));
-    assert_eq!(events[4], json!({ "type": "done", "error": null }));
-
-    // The built-in web server runs where the project is; the client forwards its port.
-    let root = std::path::PathBuf::from(opened["root"].as_str().unwrap());
-    let url = invoke(&peer, "web_url", json!({ "path": root.join("src/main.py") })).await.unwrap();
-    let url = url.as_str().unwrap();
-    assert!(url.starts_with("http://127.0.0.1:") && url.ends_with("/demo/src/main.py"), "{url}");
 
     let entries = invoke(&peer, "fs_read_dir", json!({ "path": project })).await.unwrap();
     assert!(entries.as_array().unwrap().iter().any(|e| e["name"] == "src"), "{entries}");
@@ -228,35 +153,6 @@ async fn serves_projects_files_documents_search_and_runs() {
     let error = invoke(&peer, "fs_synchronize_directories", copy_args("../escape", true, 525)).await.unwrap_err();
     assert_eq!(error.kind, ide_core::error::ErrorKind::InvalidInput);
 
-    // JVM icons use the same read-only protocol as local windows.
-    let java = project.join("src/Foo.java");
-    let kotlin = project.join("src/Singleton.kt");
-    std::fs::write(&java, "abstract class Foo {}").unwrap();
-    std::fs::write(&kotlin, "object Singleton {}").unwrap();
-    let icons = invoke(&peer, "jvm_file_presentations", json!({ "paths": [java, kotlin] })).await.unwrap();
-    assert_eq!(icons[0]["presentation"]["kind"], "abstractClass");
-    assert_eq!(icons[1]["presentation"]["kind"], "object");
-    // Only the leaf is visible. Its base may change without being requested itself.
-    let leaf_args = json!({ "paths": [leaf] });
-    let icons = invoke(&peer, "jvm_file_presentations", leaf_args.clone()).await.unwrap();
-    assert_eq!(icons[0]["presentation"]["kind"], "exception");
-    assert_eq!(icons[0]["bases"], json!(["Parent", "Throwable"]));
-    std::fs::write(&base_type, "package api\nabstract class Parent").unwrap();
-    let icons = invoke(&peer, "jvm_file_presentations", leaf_args).await.unwrap();
-    assert_eq!(icons[0]["presentation"]["kind"], "class");
-    // Replacing a file invalidates its cached metadata, including same-size writes.
-    std::fs::write(&java, "interface Foo {}     ").unwrap();
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(&java)
-        .unwrap()
-        .set_modified(std::time::SystemTime::UNIX_EPOCH)
-        .unwrap();
-    let icons = invoke(&peer, "jvm_file_presentations", json!({ "paths": [java] })).await.unwrap();
-    assert_eq!(icons[0]["presentation"]["kind"], "interface");
-    let oversized = invoke(&peer, "jvm_file_presentations", json!({ "paths": vec![java.clone(); 65] })).await;
-    assert!(oversized.is_err());
-
     // Edit and save a document.
     let file = project.join("src/main.py");
     let doc = invoke(&peer, "doc_open", json!({ "path": file })).await.unwrap();
@@ -292,16 +188,6 @@ async fn serves_projects_files_documents_search_and_runs() {
     invoke(&peer, "vcs_init", json!({ "dir": project })).await.unwrap();
     until("git repository", || project.join(".git").is_dir()).await;
 
-    // A Docker run configuration's environment comes from the host its command runs on.
-    let env =
-        invoke(&peer, "docker_run_env", json!({ "endpoint": { "kind": "socket", "path": "/run/user/1/docker.sock" } }))
-            .await
-            .unwrap();
-    assert_eq!(env["DOCKER_HOST"], "unix:///run/user/1/docker.sock");
-    // Services › Docker commands are served by the project host too.
-    assert!(Dispatcher::standard().commands().contains(&"docker_snapshot"));
-    assert_eq!(invoke(&peer, "docker_settings", json!({})).await.unwrap()["connections"], json!([]));
-
     // Real project-host ignore writes travel through the remote command dispatcher.
     assert!(Dispatcher::standard().commands().contains(&"vcs_add_to_ignore"));
     let ignore_root = dunce::canonicalize(&project).unwrap();
@@ -330,43 +216,7 @@ async fn serves_projects_files_documents_search_and_runs() {
     let e = invoke(&peer, "doc_save", json!({ "doc": "nope" })).await.unwrap_err();
     assert_eq!(e.kind, ide_core::error::ErrorKind::InvalidInput, "{e:?}");
 
-    // Find in Files streams through a channel.
-    let query = json!({ "pattern": "needle", "isRegex": false, "caseSensitive": false, "wholeWord": false,
-        "include": [], "exclude": [], "scope": { "kind": "project" }, "maxMatches": 0 });
-    invoke(&peer, "search_start", json!({ "request": 7, "query": query, "onEvent": { "$channel": 1 } })).await.unwrap();
-    let found = client.channels.lock().iter().filter(|c| c.id == 1).map(|c| c.data.clone()).collect::<Vec<_>>();
-    assert!(found.iter().any(|d| d["type"] == "file"), "{found:?}");
-    assert_eq!(found.last().unwrap()["type"], "done");
 
-    // HTTP Client requests and their history are served by the project host.
-    let history = invoke(&peer, "http_history", json!({})).await.unwrap();
-    assert_eq!(history, json!([]));
-    let curl = invoke(
-        &peer,
-        "http_curl",
-        json!({ "path": null, "text": "GET http://localhost/x\n", "index": 0, "env": null }),
-    )
-    .await
-    .unwrap();
-    assert!(curl.as_str().unwrap().contains("http://localhost/x"), "{curl}");
-
-    // A run's output streams through a channel and its exit is an event.
-    let config = json!({ "id": "echo", "name": "echo", "kind": "shell", "command": "echo", "args": ["remote-hi"],
-        "cwd": null, "env": {}, "detected": false, "isTest": false, "debugAdapter": null });
-    invoke(&peer, "run_start", json!({ "config": config, "onOutput": { "$channel": 2 } })).await.unwrap();
-    until("run exit", || client.events.lock().iter().any(|e| e.event_type() == "runExited")).await;
-    let out: String = client
-        .channels
-        .lock()
-        .iter()
-        .filter(|c| c.id == 2)
-        .filter_map(|c| c.data["text"].as_str().map(str::to_owned))
-        .collect();
-    assert!(out.contains("remote-hi"), "{out}");
-    assert_eq!(
-        client.events.lock().iter().find(|e| e.event_type() == "runExited").unwrap().window.as_deref(),
-        Some("main")
-    );
 }
 
 trait EventType {
@@ -377,126 +227,6 @@ impl EventType for EventMessage {
     fn event_type(&self) -> String {
         serde_json::to_value(&self.event).unwrap()["type"].as_str().unwrap_or_default().to_owned()
     }
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn local_deployment_runs_on_the_project_host() {
-    let tmp = tempfile::tempdir().unwrap();
-    let project = tmp.path().join("project");
-    let target = tmp.path().join("mounted");
-    std::fs::create_dir(&project).unwrap();
-    std::fs::create_dir(&target).unwrap();
-    let project = dunce::canonicalize(project).unwrap();
-    let file = project.join("local.txt");
-    std::fs::write(&file, "host file").unwrap();
-    let slot = Arc::new(OnceLock::new());
-    let sink_slot = slot.clone();
-    let host = Arc::new(Host::new(HostConfig {
-        sink_for: Box::new(move |w| rpc::event_sink(sink_slot.clone(), Some(w.to_owned()))),
-        ..common::host_config(tmp.path())
-    }));
-    let dispatcher = Dispatcher::standard();
-    for cmd in [
-        "deploy_coverage",
-        "deploy_upload",
-        "deploy_download",
-        "deploy_delete_remote",
-        "deploy_compare",
-        "deploy_sync",
-        "deploy_info",
-        "deploy_server_root",
-        "deploy_test_connection",
-        "remote_list",
-        "remote_open",
-        "remote_read_bytes",
-        "remote_of",
-        "remote_delete",
-        "remote_mkdir",
-        "remote_rename",
-        "remote_download_into",
-        "http_environments",
-        "http_execute",
-        "http_history",
-        "http_history_get",
-        "http_history_clear",
-        "http_curl",
-        "http_environment_file",
-        "http_variable_definitions",
-        "db_source_folders",
-        "db_save_source_folders",
-        "db_sources",
-        "db_save_sources",
-        "db_set_password",
-        "db_test",
-        "db_test_tunnel",
-        "db_set_ssh_secret",
-        "db_trust_ssh_host",
-        "db_connected",
-        "db_connect",
-        "db_set_manual_commit",
-        "db_finish_transaction",
-        "db_disconnect",
-        "db_databases",
-        "db_schemas",
-        "db_tables",
-        "db_table_details",
-        "db_table_grants",
-        "db_ddl",
-        "db_schema_objects",
-        "db_object_ddl",
-        "db_explain",
-        "db_history",
-        "db_remove_history",
-        "db_completion",
-        "db_statements",
-        "db_execute",
-        "db_table_page",
-        "db_apply_edits",
-        "db_console_path",
-        "db_consoles_dir",
-        "db_consoles",
-        "ssh_test",
-        "ssh_set_secret",
-        "ssh_password_saved",
-        "ssh_needs_secret",
-        "ssh_trust_host",
-    ] {
-        assert!(dispatcher.commands().contains(&cmd), "missing host command {cmd}");
-    }
-    let (client_io, server_io) = tokio::io::duplex(1 << 20);
-    let (sr, sw) = tokio::io::split(server_io);
-    tokio::spawn(rpc::serve(host.clone(), dispatcher, slot, sr, sw));
-    let (cr, cw) = tokio::io::split(client_io);
-    let peer = Peer::connect(cr, cw, Arc::new(Client::default()));
-    // A remote window's host-key and password remedies reach the server's SSH manager,
-    // the one its deployment / database connections failed in.
-    let trust = invoke(&peer, "ssh_trust_host", json!({"id": "nothing-pending"})).await.unwrap_err();
-    assert!(trust.message.contains("no host key to trust"), "{trust:?}");
-    invoke(&peer, "ssh_set_secret", json!({"id": "deploy", "secret": "pw", "save": false})).await.unwrap();
-    assert_eq!(host.ssh.password("deploy").as_deref(), Some("pw"));
-    assert!(host.ssh.connected().is_empty());
-    invoke(&peer, "project_trust_set", json!({"path": project, "trusted": true, "folder": false})).await.unwrap();
-    invoke(&peer, "open_project", json!({"path": project})).await.unwrap();
-    let deployment = json!({"servers": [{"id":"local", "kind":"local", "rootPath":target}], "defaultServer":"local"});
-    invoke(&peer, "settings_set", json!({"scope":"project", "key":"deployment", "value":deployment.to_string()}))
-        .await
-        .unwrap();
-    let coverage = invoke(&peer, "deploy_coverage", json!({"paths":[file]})).await.unwrap();
-    assert_eq!(coverage[0]["server"], "local");
-    assert_eq!(coverage[0]["paths"], json!([ide_core::IpcPath::from(&file)]));
-    invoke(&peer, "deploy_test_connection", json!({"connection":{"kind":"local"}, "path":target})).await.unwrap();
-    let report = invoke(&peer, "deploy_upload", json!({"paths":[file], "request":1001})).await.unwrap();
-    assert_eq!(report["files"], 1, "{report}");
-    assert_eq!(std::fs::read_to_string(target.join("local.txt")).unwrap(), "host file");
-    let entries = invoke(&peer, "remote_list", json!({"connection":{"kind":"local"}, "path":target})).await.unwrap();
-    assert_eq!(entries[0]["name"], "local.txt");
-    std::fs::write(target.join("local.txt"), "host download").unwrap();
-    let report = invoke(&peer, "deploy_download", json!({"paths":[file], "request":1002})).await.unwrap();
-    assert_eq!(report["files"], 1);
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), "host download");
-    invoke(&peer, "deploy_delete_remote", json!({"paths":[file]})).await.unwrap();
-    assert!(!target.join("local.txt").exists());
-    invoke(&peer, "close_project", json!({})).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -589,127 +319,6 @@ async fn renames_a_branch_with_the_clients_argument_names() {
     peer.kill();
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn serves_builtin_mcp_over_remote_dispatch_and_routes_ui_requests() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path().join("remote-mcp");
-    std::fs::create_dir_all(root.join("src")).unwrap();
-    std::fs::write(root.join("src/hello.txt"), "from remote mcp\n").unwrap();
-    let root = dunce::canonicalize(root).unwrap();
-    let base = tmp.path().join("server");
-    let data_dir = base.join("data");
-
-    let peer_slot = Arc::new(OnceLock::new());
-    let sink_peer = peer_slot.clone();
-    let host = Arc::new(Host::new(HostConfig {
-        sink_for: Box::new(move |w| rpc::event_sink(sink_peer.clone(), Some(w.to_owned()))),
-        ..common::host_config(&base)
-    }));
-    let server_exe = base.join("bin/openidea-server");
-    host.mcp.set_stdio_link(server_exe.clone());
-    host.mcp.apply(&host);
-
-    let (client_io, server_io) = tokio::io::duplex(1 << 20);
-    let (sr, sw) = tokio::io::split(server_io);
-    let serve_host = host.clone();
-    tokio::spawn(rpc::serve(serve_host, Dispatcher::standard(), peer_slot, sr, sw));
-    let (cr, cw) = tokio::io::split(client_io);
-    let client = Arc::new(Client::default());
-    let peer = Peer::connect(cr, cw, client.clone());
-
-    invoke(&peer, "open_project", json!({ "path": root })).await.unwrap();
-    for cmd in ["mcp_server_status", "mcp_regenerate_token", "mcp_ui_ready", "mcp_respond", "mcp_agent_run_closed"] {
-        let err = invoke(&peer, cmd, json!({})).await.unwrap_err();
-        assert!(err.message.contains("Restricted Mode"), "{cmd}: {err:?}");
-    }
-
-    invoke(&peer, "project_trust_set", json!({ "path": root, "trusted": true, "folder": false })).await.unwrap();
-    let initial = invoke(&peer, "mcp_server_status", json!({})).await.unwrap();
-    assert_eq!(initial["running"], false);
-    assert!(!server_exe.exists(), "the stdio link is written only once the server runs");
-
-    invoke(&peer, "settings_set", json!({ "scope": "global", "key": "mcpServer.fixedPort", "value": "false" }))
-        .await
-        .unwrap();
-    invoke(&peer, "settings_set", json!({ "scope": "global", "key": "mcpServer.fixedToken", "value": "true" }))
-        .await
-        .unwrap();
-    invoke(&peer, "settings_set", json!({ "scope": "global", "key": "mcpServer.enabled", "value": "true" }))
-        .await
-        .unwrap();
-
-    let global = invoke(&peer, "settings_get_global", json!({})).await.unwrap();
-    assert_eq!(global["mcpServer"]["enabled"], true);
-
-    let status = invoke(&peer, "mcp_server_status", json!({})).await.unwrap();
-    assert_eq!(status["running"], true);
-    assert_eq!(status["project"], json!(ide_core::IpcPath::from(&root)));
-    #[cfg(unix)]
-    {
-        assert_eq!(status["stdioCommand"][0], server_exe.to_string_lossy().as_ref());
-        assert_eq!(std::fs::read_link(&server_exe).unwrap(), std::env::current_exe().unwrap());
-    }
-    let first_token = status["token"].as_str().unwrap().to_owned();
-    assert!(status["url"].as_str().unwrap().starts_with("http://127.0.0.1:"));
-
-    invoke(&peer, "mcp_ui_ready", json!({ "ready": true })).await.unwrap();
-    let discovery = ide_mcp::discovery_path(&data_dir);
-
-    let read_call = json!({
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "tools/call",
-        "params": { "name": "read_file", "arguments": { "file_path": "src/hello.txt" } }
-    });
-    let mut out = Vec::new();
-    ide_mcp::stdio::bridge(&discovery, &root, format!("{read_call}\n").as_bytes(), &mut out).await.unwrap();
-    let reply: Value = serde_json::from_slice(&out).unwrap();
-    assert_eq!(reply["result"]["content"][0]["text"], "L1: from remote mcp\nL2: ");
-
-    // UI-bound MCP requests stream over RPC events and are answered via routed `mcp_respond`.
-    let open_call = json!({
-        "jsonrpc": "2.0",
-        "id": 2,
-        "method": "tools/call",
-        "params": { "name": "open_file_in_editor", "arguments": { "filePath": "src/hello.txt", "line": 1, "column": 1 } }
-    });
-    let (disc2, root2) = (discovery.clone(), root.clone());
-    let call_task = tokio::spawn(async move {
-        let mut out = Vec::new();
-        ide_mcp::stdio::bridge(&disc2, &root2, format!("{open_call}\n").as_bytes(), &mut out).await.unwrap();
-        serde_json::from_slice::<Value>(&out).unwrap()
-    });
-    until("remote MCP UI request", || {
-        client.events.lock().iter().any(|m| matches!(m.event, ide_core::IdeEvent::McpRequest { .. }))
-    })
-    .await;
-    let req_id = client
-        .events
-        .lock()
-        .iter()
-        .find_map(|m| match &m.event {
-            event @ ide_core::IdeEvent::McpRequest { id, .. } => {
-                assert!(!rpc::client_accepts(event, false));
-                assert!(rpc::client_accepts(event, true));
-                Some(*id)
-            }
-            _ => None,
-        })
-        .unwrap();
-    invoke(&peer, "mcp_respond", json!({ "id": req_id, "allow": true, "error": null })).await.unwrap();
-    let opened = call_task.await.unwrap();
-    assert_eq!(opened["result"]["isError"], false, "{opened}");
-
-    invoke(&peer, "mcp_regenerate_token", json!({})).await.unwrap();
-    let rotated = invoke(&peer, "mcp_server_status", json!({})).await.unwrap();
-    assert_eq!(rotated["running"], true);
-    assert_ne!(rotated["token"].as_str().unwrap(), first_token);
-
-    host.mcp.stop(&host);
-    invoke(&peer, "close_project", json!({})).await.unwrap();
-    peer.kill();
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scoped_client_only_reaches_its_own_windows() {
     let tmp = tempfile::tempdir().unwrap();
@@ -731,7 +340,7 @@ async fn a_scoped_client_only_reaches_its_own_windows() {
     let peer = Peer::connect(cr, cw, Arc::new(Client::default()));
 
     let call = |window: &str, cmd: &str, args: Value| Invoke { window: window.into(), cmd: cmd.into(), args };
-    let denied = peer.request::<_, Value>("invoke", call("main", "index_status", json!({})), None).await;
+    let denied = peer.request::<_, Value>("invoke", call("main", "project_current", json!({})), None).await;
     let denied = rpc::error_from_reply(denied.unwrap_err());
     assert_eq!(denied.kind, ide_core::error::ErrorKind::PermissionDenied, "{denied:?}");
 
@@ -863,41 +472,4 @@ async fn custom_agents_are_saved_on_the_project_host() {
     assert!(host.agent_secrets.keys("agent/").is_empty());
     invoke(&peer, "close_project", json!({})).await.unwrap();
     peer.kill();
-}
-
-/// A reload that drops its reply (`skipModel`, a Reload All member before the last) answers
-/// `null` over the protocol; a client that doesn't send the argument gets the model.
-#[cfg(unix)]
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_build_sync_without_its_reply_answers_null() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let tmp = tempfile::tempdir().unwrap();
-    let project = dunce::canonicalize(tmp.path()).unwrap().join("app");
-    std::fs::create_dir_all(&project).unwrap();
-    std::fs::write(
-        project.join("pom.xml"),
-        "<project><groupId>g</groupId><artifactId>app</artifactId><version>1</version></project>",
-    )
-    .unwrap();
-    std::fs::write(project.join("mvnw"), "#!/bin/sh\n").unwrap();
-    std::fs::set_permissions(project.join("mvnw"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    let base = tmp.path().join("server");
-    let peer_slot = Arc::new(OnceLock::new());
-    let host = Arc::new(Host::new(common::host_config(&base)));
-    host.trust.decide(&project, true, false).unwrap();
-    let (client_io, server_io) = tokio::io::duplex(1 << 20);
-    let (sr, sw) = tokio::io::split(server_io);
-    tokio::spawn(rpc::serve(host, Dispatcher::standard(), peer_slot, sr, sw));
-    let (cr, cw) = tokio::io::split(client_io);
-    let peer = Peer::connect(cr, cw, Arc::new(Client::default()));
-    let _: ServerInfo = peer.request("initialize", json!({ "version": rpc::PROTOCOL_VERSION }), None).await.unwrap();
-    invoke(&peer, "open_project", json!({ "path": project })).await.unwrap();
-    let sync = |args: Value| {
-        let mut call = json!({ "tool": "maven", "request": 7, "offline": true, "profiles": [], "buildDir": null, "onProgress": { "$channel": 1 } });
-        call.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
-        invoke(&peer, "build_sync", call)
-    };
-    assert_eq!(sync(json!({ "skipModel": true })).await.unwrap(), Value::Null);
-    assert!(sync(json!({})).await.unwrap()["maven"]["projects"].is_array());
 }

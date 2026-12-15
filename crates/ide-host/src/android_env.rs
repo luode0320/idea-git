@@ -172,13 +172,10 @@ fn apply_with(project: &Project, trust_sync: bool) -> bool {
 const SERVERS: [&str; 5] = ["kotlin-lsp", "kotlin-language-server", "kmp-lsp", "jdtls", "java-analyzer"];
 
 /// Restarts the running Kotlin / Java language servers: the SDK or the build variant changed.
-pub async fn restart_servers(project: &Project) {
-    for server in project.lsp.servers().into_iter().filter(|s| SERVERS.contains(&s.name.as_str())) {
-        if let Err(e) = project.lsp.restart(server.id).await {
-            tracing::warn!("restarting {} for the Android SDK / build variant: {e}", server.name);
-        }
-    }
+pub async fn restart_servers(_project: &Project) {
+    // Language servers are not part of this build: nothing to restart.
 }
+
 
 /// Whether a change of setting `key` may change the Android SDK: its own, or the linked Gradle
 /// builds that make the project an Android one.
@@ -618,33 +615,6 @@ mod tests {
         }
         #[cfg(windows)]
         assert!(same_dir(&sdk, &dir.path().join("SDK")));
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn linking_an_android_build_applies_its_sdk_also_outside_the_project() {
-        let dir = tempfile::tempdir().unwrap();
-        let base = dunce::canonicalize(dir.path()).unwrap();
-        let (root, outside) = (base.join("ws"), base.join("outside"));
-        std::fs::create_dir_all(&root).unwrap();
-        std::fs::create_dir_all(&outside).unwrap();
-        std::fs::write(root.join("build.gradle"), "plugins { id 'java' }").unwrap();
-        std::fs::write(outside.join("build.gradle"), "plugins { id 'com.android.application' }").unwrap();
-        std::fs::write(outside.join("local.properties"), "sdk.dir=sdk\n").unwrap();
-        let host = crate::Host::new(crate::HostConfig::for_test(&base));
-        host.trust.decide(&root, true, false).unwrap();
-        let project = host.open_project("main", &root).unwrap();
-        assert!(ide_core::project_env::android_vars(&root).is_empty(), "a JVM project");
-        let linked = |paths: Vec<String>| crate::ops::build::gradle_link_projects(&host, "main", paths);
-        let model = linked(vec!["../outside".into()]).await.unwrap();
-        // Compared as paths: the parts may be joined by either separator on Windows.
-        let sdk = outside.join("sdk");
-        let (var, home) = ide_core::project_env::android_vars(&root).swap_remove(0);
-        assert_eq!((var, PathBuf::from(home)), ("ANDROID_HOME", sdk.clone()));
-        let homes: Vec<_> = model.gradle.iter().filter_map(|g| g.env.get("ANDROID_HOME").map(PathBuf::from)).collect();
-        assert_eq!(homes, [sdk], "only the build outside needs it passed");
-        assert!(ide_core::project_env::for_dir(&outside).is_empty(), "no environment for the folder itself");
-        drop(project);
-        host.close_project("main");
     }
 
     #[tokio::test(flavor = "multi_thread")]

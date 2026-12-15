@@ -158,19 +158,6 @@ pub fn settings_removed_theme(host: &Host, window: &str) -> Option<String> {
 /// What a changed setting `key` starts or stops right away. Both `settings_set` commands (this
 /// crate's and the desktop's) call it after writing the value.
 pub fn apply_setting(host: &Arc<Host>, window: &str, key: &str) {
-    if key == "mcpServer" || key.starts_with("mcpServer.") {
-        host.mcp.apply(host);
-    }
-    if key == "agents" || key == "agents.automations" || key.starts_with("agents.automations.") {
-        let h = host.clone();
-        host.runtime.spawn_blocking(move || {
-            h.automations.sync_boot_service(&h);
-            h.automations.broadcast_changed(&h);
-        });
-    }
-    if key == "terminal" || key.starts_with("terminal.") {
-        super::term::apply_output_rate(host, window);
-    }
     if "languages.typescript.watchProblems".starts_with(key)
         && let Some(watch) = host.project(window).ok().and_then(|p| p.tsc_watch.clone())
     {
@@ -542,14 +529,6 @@ pub fn set_settings(
     if key == "vcs" || key == "vcs.git" || key == "vcs.git.executable" {
         host.apply_git_executable();
     }
-    if key == "vcs" || key == "vcs.github" || key.starts_with("vcs.github.") {
-        let affected = affected();
-        host.runtime.spawn_blocking(move || {
-            for project in affected {
-                crate::github_auth::apply_to_project(&project);
-            }
-        });
-    }
     if ["languages", "languages.swift", "languages.swift.xcode"].contains(&key) {
         // An untrusted project keeps no Xcode of its own (see `xcode_env`).
         for project in affected().into_iter().filter(|p| p.is_trusted()) {
@@ -575,24 +554,6 @@ pub fn set_settings(
     }
     if is_proxy {
         host.apply_proxy();
-    }
-    if key == "agents" || key == "agents.mcpServers" || key.starts_with("agents.mcpServers.") {
-        for project in affected() {
-            project.agents.notify_mcp_servers_changed();
-        }
-    }
-    // A skill, memory, or agent-plugin policy change re-resolves the modes; an idle session restarts to pick them up.
-    if key == "agents"
-        || key == "agents.skills"
-        || key.starts_with("agents.skills.")
-        || key == "agents.memory"
-        || key.starts_with("agents.memory.")
-        || key == "agents.plugins"
-        || key.starts_with("agents.plugins.")
-    {
-        for project in affected() {
-            project.agents.notify_mcp_servers_changed();
-        }
     }
     // A new interpreter / toolchain / server executable restarts the language servers it affects.
     // So do inspections that are compiler options (`ide-sdk` `configure_java_compiler`).
@@ -665,49 +626,6 @@ pub fn set_settings(
     })
 }
 
-/// Reads the GitHub CLI (`gh`) keyring accounts and which account applies to `window`'s project.
-#[command(trust = outside_restricted)]
-pub async fn gh_project_account_status(
-    host: &Arc<Host>,
-    window: &str,
-) -> IdeResult<crate::github_auth::GhProjectAccountStatus> {
-    host.require_trust_if_project(window)?;
-    let current = host.project(window).ok().filter(|p| !p.light);
-    let global_account = host.global_settings.effective().vcs.github.account;
-    host.blocking(move || match current {
-        Some(project) => Ok(crate::github_auth::project_status(&project)),
-        None => Ok(crate::github_auth::global_status(global_account)),
-    })
-    .await
-}
-
-/// Sets `vcs.github.account` for `window`'s project (or globally when no project is open),
-/// updates the project's `GH_TOKEN` environment immediately, and returns the updated status.
-#[command(trust = outside_restricted)]
-pub async fn gh_set_project_account(
-    host: &Arc<Host>,
-    window: &str,
-    account: String,
-) -> IdeResult<crate::github_auth::GhProjectAccountStatus> {
-    host.require_trust_if_project(window)?;
-    let trimmed = account.trim().to_owned();
-    if !trimmed.is_empty() && !crate::github_auth::is_valid_github_login(&trimmed) {
-        return Err(ide_core::IdeError::invalid(format!("invalid GitHub account login: {trimmed}")));
-    }
-    let current = host.project(window).ok().filter(|p| !p.light);
-    let scope = if current.is_some() { SettingsScope::Project } else { SettingsScope::Global };
-    let json = serde_json::to_string(&trimmed).map_err(|e| ide_core::IdeError::internal(e.to_string()))?;
-    set_settings(host, window, scope, "vcs.github.account", &json)?;
-    let sink = host.window_sink(window);
-    sink.emit(IdeEvent::SettingsChanged { key: "vcs.github.account".into() });
-    let global_account = host.global_settings.effective().vcs.github.account;
-    host.blocking(move || match current {
-        Some(project) => Ok(crate::github_auth::project_status(&project)),
-        None => Ok(crate::github_auth::global_status(global_account)),
-    })
-    .await
-}
-
 /// The projects in `folders` (Build tool files, solutions, Cargo / Go / Node manifests…), for the
 /// workspace dialog's Add Projects. On the host the window's commands run on, so a remote window
 /// lists the remote machine's folders. Cancel with `cancel_request(request)`.
@@ -763,8 +681,6 @@ ide_command::domain!(
     cancel_request,
     cancel_task,
     close_project,
-    gh_project_account_status,
-    gh_set_project_account,
     open_project,
     project_current,
     project_roots,

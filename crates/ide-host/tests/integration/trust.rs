@@ -45,53 +45,6 @@ async fn a_commands_trust_class_decides_where_it_runs() {
     host.shutdown().await;
 }
 
-#[tokio::test]
-async fn welcome_window_browses_selected_ssh_host_without_executing_commands() {
-    use ide_core::remote_settings::{SshAuth, SshConfiguration};
-    use ide_ssh::{FsConnection, SshFiles, SshManager};
-
-    let tmp = tempfile::tempdir().unwrap();
-    let server_root = tmp.path().join("server");
-    std::fs::create_dir_all(server_root.join("projects/demo")).unwrap();
-    std::fs::write(server_root.join("projects/README.md"), "remote file").unwrap();
-    let port = ide_ssh::testing::sshd(server_root, Arc::new(|cmd| panic!("unexpected SSH exec: {cmd}"))).await;
-    let ssh = Arc::new(SshManager::with_files(
-        tmp.path().join("secrets.json"),
-        SshFiles { known_hosts: tmp.path().join("known_hosts"), config: None },
-    ));
-    ssh.set_configs(vec![SshConfiguration {
-        id: "selected-host".into(),
-        host: "127.0.0.1".into(),
-        port: Some(port),
-        user: "dev".into(),
-        auth: SshAuth::Password,
-        ..Default::default()
-    }]);
-    ssh.set_secret("selected-host", Some("secret".into()), false).unwrap();
-    assert!(ssh.session("selected-host").await.is_err());
-    ssh.trust_host("selected-host").await.unwrap();
-
-    let mut host = host(&tmp.path().join("app"), false);
-    let state = Arc::get_mut(&mut host).unwrap();
-    state.ssh = ssh;
-    state.remote = Arc::new(ide_remote::RemoteService::new(state.ssh.clone(), tmp.path().join("cache")));
-    assert!(host.project("welcome").is_err());
-    let connection = FsConnection::Sftp { ssh: "selected-host".into() };
-    let entries = host.remote.list(&connection, "/projects").await.unwrap();
-    assert!(entries.iter().any(|e| e.path == "/projects/demo" && e.is_dir));
-    assert!(entries.iter().any(|e| e.name == "README.md" && !e.is_dir));
-    assert!(host.remote.list(&connection, "/projects/demo").await.unwrap().is_empty());
-    host.remote.test_connection(&connection, "/projects").await.unwrap();
-    let local = tmp.path().join("local-deployment");
-    std::fs::create_dir(&local).unwrap();
-    ide_host::ops::deploy::deploy_test_connection(&host, FsConnection::Local, local.to_str().unwrap().into(), None)
-        .await
-        .unwrap();
-    assert_eq!(std::fs::read_dir(local).unwrap().count(), 0, "write probe is cleaned up");
-    assert!(host.project("welcome").is_err());
-    host.shutdown().await;
-}
-
 #[test]
 fn persists_user_decisions_locations_revocation_and_one_time_migration() {
     let tmp = tempfile::tempdir().unwrap();
@@ -208,47 +161,6 @@ async fn malicious_project_stays_editable_then_starts_in_place_after_trust() {
     assert!(!project.is_trusted());
     assert!(sync().await.is_err());
     ops::doc::doc_save(&host, "main", doc.id).await.unwrap();
-    host.shutdown().await;
-}
-
-#[cfg(unix)]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn restricted_terminal_keeps_user_input_but_ignores_project_startup_commands() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = dunce::canonicalize(tmp.path()).unwrap().join("project");
-    std::fs::create_dir_all(&root).unwrap();
-    let host = host(&tmp.path().join("app"), false);
-    host.global_settings
-        .set(
-            ide_workspace::SettingsScope::Global,
-            "terminal.env",
-            serde_json::json!({"ZDOTDIR": root, "ENV": "/dev/null", "BASH_ENV": "/dev/null"}),
-        )
-        .unwrap();
-    host.open_project("main", &root).unwrap();
-    let terminal = ops::term::term_spawn(
-        &host,
-        "main",
-        ide_terminal::TerminalOptions {
-            cwd: root.clone().into(),
-            shell: Some("/bin/sh".into()),
-            args: vec!["-c".into(), "touch automatic.marker".into()],
-            env: Default::default(),
-            cols: 80,
-            rows: 24,
-            shell_integration: false,
-        },
-        ops::Channel::new(|_| {}),
-    )
-    .await
-    .unwrap();
-    host.terminals.write(terminal.id, "printf user > terminal.marker; exit\n").unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while !root.join("terminal.marker").exists() {
-        assert!(Instant::now() < deadline, "user terminal input must run");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    assert!(!root.join("automatic.marker").exists());
     host.shutdown().await;
 }
 
@@ -375,34 +287,6 @@ fn attached_member_trust_is_required_after_restart_and_revocation() {
     assert!(!trust.window_trusted(&root).unwrap());
     trust.decide(&other, true, false).unwrap();
     assert!(trust.window_trusted(&root).unwrap());
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_project_created_with_new_project_is_trusted() {
-    let tmp = tempfile::tempdir().unwrap();
-    let host = host(&tmp.path().join("app"), false);
-    let req: ide_scaffold::CreateRequest = serde_json::from_value(serde_json::json!({
-        "generator": "empty",
-        "location": tmp.path().join("projects").to_string_lossy(),
-        "name": "fresh",
-        "git": false,
-        "values": {},
-    }))
-    .unwrap();
-    let dir = ide_host::ops::scaffold::scaffold_create(
-        &host,
-        req,
-        ide_core::RequestId(902),
-        ide_host::ops::Channel::new(|_| {}),
-    )
-    .await
-    .unwrap();
-    let dir = std::path::PathBuf::from(dir);
-    assert!(host.trust.status(&dir).unwrap().trusted);
-    // Its siblings are not.
-    let sibling = tmp.path().join("projects/other");
-    std::fs::create_dir(&sibling).unwrap();
-    assert!(!host.trust.status(&sibling).unwrap().trusted);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

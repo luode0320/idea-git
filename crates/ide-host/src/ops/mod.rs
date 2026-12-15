@@ -1,18 +1,15 @@
-//! Command implementations shared by the desktop shell's IPC commands and the
-//! remote server ([`crate::rpc`]): each takes the [`Host`], the calling window
-//! and the command's arguments, and streams through [`Emit`] callbacks.
+//! Command implementations shared by the desktop shell's IPC commands: each takes the
+//! [`Host`], the calling window and the command's arguments, and streams through [`Emit`]
+//! callbacks.
 
-pub mod agent;
 pub mod assembly;
 pub mod bdd;
 pub mod bytes;
 pub mod dependencies;
-pub mod deploy;
 pub mod doc;
 pub mod env;
 pub(crate) mod file_mask;
 pub mod fs;
-pub mod github;
 pub mod history;
 pub mod host_metrics;
 pub mod http;
@@ -27,16 +24,13 @@ pub mod python_stubs;
 pub mod refactor;
 pub mod routes;
 pub mod rst;
-pub mod scaffold;
 pub mod sdk;
 pub mod settings_sync;
 pub mod ssh;
 pub mod svn;
 pub mod syntax;
-pub mod term;
 pub mod unity;
 pub mod vcs;
-pub mod web;
 pub mod workspace_edits;
 pub mod xcode_bsp;
 pub mod xcode_clean;
@@ -73,43 +67,28 @@ impl<T> Clone for Channel<T> {
 
 // Every module that declares `#[command]`s, by domain name.
 ide_command::domains!(
-    agent: crate::ops::agent,
     assembly: crate::ops::assembly,
     bytes: crate::ops::bytes,
     dependencies: crate::ops::dependencies,
-    deploy: crate::ops::deploy,
     doc: crate::ops::doc,
     doc_commands: crate::ops::doc::commands,
     env: crate::ops::env,
     fs: crate::ops::fs,
-    github: crate::ops::github,
     history: crate::ops::history,
     host_metrics: crate::ops::host_metrics,
     http: crate::ops::http,
     ios: crate::ops::ios,
-    mcp: crate::mcp::service,
-    mcp_reports: crate::mcp::reports,
     plots: crate::ops::plots,
-    plugins_commands: crate::plugins::commands,
-    plugins_commit: crate::plugins::commit,
-    plugins_run_targets: crate::plugins::run_targets,
-    plugins_search: crate::plugins::search,
-    plugins_views: crate::plugins::views,
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
-    scaffold: crate::ops::scaffold,
     sdk: crate::ops::sdk,
-    sdk_container_python: crate::ops::sdk::container_python,
     ssh: crate::ops::ssh,
     svn: crate::ops::svn,
     syntax: crate::ops::syntax,
-    term: crate::ops::term,
     unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,
-    vcs_p4: crate::ops::vcs::p4,
-    web: crate::ops::web,
     xcode_bsp: crate::ops::xcode_bsp,
     xcode_clean: crate::ops::xcode_clean,
     xcode_files: crate::ops::xcode_files,

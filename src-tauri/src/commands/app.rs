@@ -262,13 +262,6 @@ fn settings_set_now(
 ) -> IdeResult<Settings> {
     let applied = ide_host::ops::project::set_settings(&state.host, window, scope, key, value)?;
     ide_host::ops::project::apply_setting(&state.host, window, key);
-    if key == "toolDownloads" || key.starts_with("toolDownloads.") {
-        state.plugins.set_downloads(state.host.global_settings.effective().tool_downloads);
-    }
-    if key == "debugger" || key == "debugger.builtInServerPort" {
-        let port = state.host.global_settings.effective().debugger.built_in_server_port;
-        state.built_in_server.apply(state.app.clone(), state.host.clone(), port);
-    }
     if !applied.project_scope
         && (key == "general" || key == "general.openProjectIn")
         && state.host.global_settings.effective().general.open_project_in == "tab"
@@ -317,7 +310,6 @@ pub async fn settings_export(
     path: PathBuf,
     storage: std::collections::BTreeMap<String, String>,
 ) -> IdeResult<()> {
-    ide_host::ops::agent::move_user_mcp_values(&state.host);
     state.global_settings.export_bundle(&path, storage)
 }
 
@@ -343,15 +335,12 @@ pub async fn settings_import(window: Window, state: State<'_, AppState>, path: P
 /// After the global settings file was replaced: every window and service re-reads it. Returns
 /// the calling window's effective settings.
 fn global_settings_replaced(window: &Window, state: &AppState) -> Settings {
-    ide_host::ops::agent::move_user_mcp_values(&state.host);
     for project in state.projects() {
         let effective = project.settings.reload();
         project
             .documents
             .set_file_defaults(ide_workspace::FileDefaults::from_settings(&effective, Some(&project.root)));
     }
-    crate::commands::ssh::apply_ssh_settings(state);
-    state.host.mcp.apply(&state.host);
     state.host.apply_proxy();
     state.host.apply_git_executable();
     state.updates.wake.notify_one();
@@ -421,16 +410,6 @@ pub async fn settings_sync_test_connection(state: State<'_, AppState>) -> IdeRes
 #[specta::specta]
 pub async fn settings_read_jetbrains(path: PathBuf) -> IdeResult<ide_workspace::settings::JetBrainsSettings> {
     tauri::async_runtime::spawn_blocking(move || ide_workspace::settings::read_jetbrains_settings(&path))
-        .await
-        .map_err(|e| IdeError::internal(e.to_string()))?
-}
-
-/// The settings folders of the JetBrains IDEs installed for this user, to import from.
-#[desktop_command(trust = always)]
-#[tauri::command]
-#[specta::specta]
-pub async fn settings_list_jetbrains_ides() -> IdeResult<Vec<ide_host::plugins::intellij::InstalledIdeSettings>> {
-    tauri::async_runtime::spawn_blocking(|| Ok(ide_host::plugins::intellij::installed_ide_settings()))
         .await
         .map_err(|e| IdeError::internal(e.to_string()))?
 }
@@ -517,9 +496,6 @@ pub fn log_frontend(level: LogLevel, message: String) {
 pub(crate) async fn project_trust_set(window: Window, path: PathBuf, trusted: bool, folder: bool) -> IdeResult<()> {
     let state = window.state::<AppState>();
     state.host.set_project_trust(&path, trusted, folder).await?;
-    if !trusted {
-        state.plugins.restrict_project(&dunce::canonicalize(&path).unwrap_or(path));
-    }
     Ok(())
 }
 
@@ -534,11 +510,7 @@ pub async fn project_trust_add_location(state: State<'_, AppState>, path: PathBu
 pub(crate) async fn project_trust_remove_location(window: Window, path: PathBuf) -> IdeResult<()> {
     let state = window.state::<AppState>();
     state.trust.remove_location(&path)?;
-    state.host.refresh_project_trust().await?;
-    for project in state.host.projects().into_iter().filter(|p| !p.is_trusted()) {
-        state.plugins.restrict_project(&project.root);
-    }
-    Ok(())
+    state.host.refresh_project_trust().await
 }
 
 /// The active Xcode's app icon as a PNG `data:` URL (macOS), for the New Project wizard's Xcode
@@ -568,7 +540,6 @@ ide_command::desktop_domain!(
     settings_sync_now,
     settings_sync_has_local_changes,
     settings_sync_test_connection,
-    settings_list_jetbrains_ides,
     settings_read_jetbrains,
     xcode_app_icon,
 );

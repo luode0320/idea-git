@@ -160,7 +160,7 @@ fn apply_with(project: &Project, trust_sync: bool) -> bool {
     // drops its SDK the detected one applies again. Agent worktrees have no `.envrc` of their own:
     // they follow the root's, kept current through reloads, even when only the `.envrc` names an SDK.
     let worktrees = ide_core::project_env::set_android_sdk_following(
-        project.agents.worktrees_dir(),
+        &project.worktrees_dir,
         resolved.clone().map(to_sdk),
         android.then_some(project.root.as_path()),
     );
@@ -504,7 +504,7 @@ mod tests {
         let base = dunce::canonicalize(dir.path()).unwrap();
         let (host, project, _) = opened(&base);
         let root = project.root.clone();
-        let worktrees = project.agents.worktrees_dir().to_path_buf();
+        let worktrees = project.worktrees_dir.clone();
         let home = |dir: &Path| {
             let vars = project_env::android_vars(dir);
             assert!(vars.iter().all(|(_, v)| *v == vars[0].1), "{vars:?}");

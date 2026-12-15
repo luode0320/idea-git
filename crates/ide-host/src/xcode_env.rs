@@ -19,7 +19,7 @@ pub fn apply(project: &Project) -> bool {
     let trusted = project.is_trusted() && !project.light;
     let dir = developer_dir(trusted, &project.settings.effective().languages.swift).map(Into::into);
     let root = ide_core::project_env::set_developer_dir(&project.root, dir.clone());
-    let worktrees = ide_core::project_env::set_developer_dir(project.agents.worktrees_dir(), dir);
+    let worktrees = ide_core::project_env::set_developer_dir(&project.worktrees_dir, dir);
     root || worktrees
 }
 

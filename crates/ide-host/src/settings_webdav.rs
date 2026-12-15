@@ -18,6 +18,19 @@ use std::time::Duration;
 
 /// Longest a single request may take.
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Runtime for the blocking callers of the async WebDAV client.
+fn net_runtime() -> &'static tokio::runtime::Runtime {
+    static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
+    RUNTIME.get_or_init(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .thread_name("openidea-webdav")
+            .build()
+            .expect("WebDAV runtime")
+    })
+}
 const IDENTITY_FILE: &str = "identity.json";
 const BASE_DIR: &str = "base";
 /// The app's own folder beneath the configured URL, like Tampermonkey's `Tampermonkey/`.
@@ -131,7 +144,7 @@ impl WebdavStore {
     /// While the `openidea/` folder has none of them, settings an earlier version synced
     /// straight into the configured directory are read (and later written) there instead.
     pub fn fetch(&self, names: &[String]) -> IdeResult<WebdavRemote> {
-        crate::plugins::net_runtime().block_on(async {
+        net_runtime().block_on(async {
             let client = self.client()?;
             let mut out = WebdavRemote::default();
             self.read(&client, &mut out, names).await?;
@@ -162,7 +175,7 @@ impl WebdavStore {
     /// error, never an overwrite; the caller fetches and merges again. The `openidea/`
     /// collection is created first. On success the written files become the merge base.
     pub fn publish(&self, remote: &WebdavRemote, files: &BTreeMap<String, String>) -> IdeResult<()> {
-        crate::plugins::net_runtime().block_on(async {
+        net_runtime().block_on(async {
             let client = self.client()?;
             if !remote.legacy {
                 self.ensure_collection(&client).await?;
@@ -207,7 +220,7 @@ impl WebdavStore {
     /// Settings › Settings Sync › Test Connection: creates the `openidea/` collection, so a
     /// server that refuses the write (a read-only path) is reported here, not only on Sync Now.
     pub fn test_connection(&self) -> IdeResult<()> {
-        crate::plugins::net_runtime().block_on(async {
+        net_runtime().block_on(async {
             let client = self.client()?;
             self.ensure_collection(&client).await
         })

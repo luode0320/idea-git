@@ -1,5 +1,5 @@
 //! Projects without Android get the environment they would get without the Android SDK support,
-//! whatever names an SDK: what a terminal, a Gradle sync and a language server start with.
+//! whatever names an SDK: what a child process and a Gradle sync start with.
 //! Its own test process: it changes this process's `HOME`.
 #![cfg(unix)]
 
@@ -9,7 +9,7 @@ use ide_host::{Host, ops};
 use ide_workspace::settings::SettingsScope;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -41,22 +41,6 @@ async fn seen(dir: &Path, what: &str) -> Vec<String> {
     }
 }
 
-/// The `VARS` of a language server started in `root` as the IDE starts them.
-async fn language_server(program: &Path, root: &Path) -> Vec<String> {
-    let config: ide_language::LanguageServerConfig =
-        toml::from_str(&format!("name = \"dump\"\ncommand = {:?}", program.to_str().unwrap())).unwrap();
-    let launch_root = root.to_path_buf();
-    let peer = tokio::task::spawn_blocking(move || {
-        use ide_lsp::Launcher;
-        let handler = Arc::new(ide_jsonrpc::NoopHandler);
-        ide_lsp::ProcessLauncher.launch(&config, &launch_root, handler, Box::new(|_| {})).ok()
-    })
-    .await
-    .unwrap();
-    let vars = seen(root, "the language server").await;
-    drop(peer);
-    vars
-}
 
 #[test]
 fn projects_without_android_keep_their_environment() {
@@ -147,28 +131,14 @@ fn projects_without_android_keep_their_environment() {
                     let check = |what: &str, vars: Vec<String>| {
                         assert_eq!(vars == expected, same, "{what}: {name}\n{vars:#?}\nexpected {expected:#?}");
                     };
-                    let terminal = async || {
-                        let terminal = ops::term::term_spawn(
-                            &host,
-                            "main",
-                            ide_terminal::TerminalOptions {
-                                cwd: root.clone().into(),
-                                shell: Some(dump.to_string_lossy().into_owned()),
-                                args: vec![],
-                                env: Default::default(),
-                                cols: 80,
-                                rows: 24,
-                                shell_integration: false,
-                            },
-                            ops::Channel::new(|_| {}),
-                        )
-                        .await
-                        .unwrap();
-                        let vars = seen(&root, "the terminal").await;
-                        let _ = host.terminals.kill(terminal.id);
-                        vars
+                    let child = async || {
+                        let status = ide_core::process::prepare(Command::new(&dump).current_dir(&root))
+                            .status()
+                            .unwrap();
+                        assert!(status.success(), "the environment dump did not run");
+                        seen(&root, "the environment dump").await
                     };
-                    check("terminal", terminal().await);
+                    check("child process", child().await);
                     if gradle {
                         let progress = ops::Channel::new(|_: ide_build::SyncProgress| {});
                         let tool = ide_build::BuildTool::Gradle;
@@ -186,20 +156,9 @@ fn projects_without_android_keep_their_environment() {
                         .await
                         .unwrap();
                         check("Gradle sync", seen(&root, "gradlew").await);
-                        check("terminal after the sync", terminal().await);
+                        check("child process after the sync", child().await);
                     }
-                    // A server's `PATH` is put together by its launch: compare with one outside any project.
-                    let plain = base.join("plain");
-                    std::fs::create_dir_all(&plain).unwrap();
-                    let outside = language_server(&dump, &plain).await;
-                    let path = |vars: &[String]| vars.iter().find(|v| v.starts_with("PATH=")).cloned();
-                    let vars = language_server(&dump, &root).await;
-                    assert_eq!(path(&vars) == path(&outside), same, "language server PATH: {name}");
-                    let sdk = |vars: &[String]| -> Vec<String> {
-                        vars.iter().filter(|v| v.starts_with("ANDROID_")).cloned().collect()
-                    };
-                    assert_eq!(sdk(&vars) == sdk(&expected), same, "language server: {name}");
-                    let worktrees: PathBuf = project.agents.worktrees_dir().to_path_buf();
+                    let worktrees = project.worktrees_dir.clone();
                     let touched = !ide_core::project_env::for_dir(&worktrees).is_empty();
                     assert_eq!(touched, kind == "android", "agent worktrees: {name}");
                     host.close_project("main");

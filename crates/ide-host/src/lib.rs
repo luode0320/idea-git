@@ -1,48 +1,34 @@
-//! The IDE backend without a UI toolkit: open projects per window, terminals,
-//! processes, settings and the remote services. The desktop shell (`src-tauri`)
-//! wraps one [`Host`] and adds windows and menus; `openidea-server`
-//! runs one on a remote machine and serves it over JSON-RPC ([`rpc`]).
+//! The IDE backend without a UI toolkit: open projects per window, processes,
+//! settings and version control. The desktop shell (`src-tauri`) wraps one
+//! [`Host`] and adds windows and menus.
 
-pub mod agent_secrets;
 pub mod android_env;
-pub mod automations;
 mod build_problems;
 pub mod catalogue;
-pub mod clients;
 pub(crate) mod clone;
-#[cfg(unix)]
-pub mod daemon;
 pub mod data_dirs;
 pub mod devcontainer;
 pub mod diagnostics_store;
 mod direnv;
 pub mod environment;
-pub mod github_auth;
 mod java_runtime;
-pub mod mcp;
 pub mod menu;
 mod metals;
 pub mod ops;
-#[cfg(unix)]
-pub mod phones;
 mod phpstan;
-pub mod plugins;
 mod project;
 mod proxy;
-pub mod relay;
 mod requests;
 pub mod rpc;
 pub mod settings_webdav;
 pub mod shell_env;
 pub(crate) mod singleflight;
 pub mod svn;
-pub mod swarm_machines;
 mod swiftlint;
 pub mod trust;
 mod ts_code_style;
 mod tsc_watch;
 mod views;
-pub mod web_server;
 mod xcode_env;
 
 pub use project::{OpenedProject, Project, history_retention};
@@ -51,7 +37,6 @@ pub use views::ProjectViews;
 use ide_core::{CancellationToken, IdeError, IdeResult, RequestId, SharedSink};
 use ide_language::{LanguageRegistry, Syntax};
 use ide_run::ProcessManager;
-use ide_terminal::TerminalManager;
 use ide_workspace::SettingsStore;
 use parking_lot::{Mutex, RwLock};
 use std::collections::HashMap;
@@ -106,24 +91,13 @@ pub struct Host {
     pub(crate) vcs_providers: Vec<Arc<dyn ide_vcs::BackendProvider>>,
     /// Subversion is on ([`Host::with_subversion`]); `Some(true)` shows svn's prompts in dialogs.
     pub(crate) subversion: Option<bool>,
-    pub(crate) mcp_executable: Arc<RwLock<Option<PathBuf>>>,
-    pub mcp: mcp::McpService,
-    plugin_host: Arc<RwLock<std::sync::Weak<plugins::PluginHost>>>,
-    /// Every `Diagnostics` event the host ever emitted, per file and producer:
-    /// the snapshot plugins read (`problems`), independent of windows and reports.
+/// Every `Diagnostics` event the host ever emitted, per file and producer,
+/// independent of windows and reports.
     pub diagnostics: Arc<diagnostics_store::DiagnosticsStore>,
-    pub mcp_reports: mcp::Reports,
-    pub mcp_requests: mcp::Requests,
-    /// Dev containers a window is attached to; the MCP tools leave them alone.
+/// Dev containers a window is attached to.
     pub dev_containers_attached: Arc<devcontainer::AttachedContainers>,
     /// Projects the MCP server serves without a window.
-    pub mcp_background: mcp::BackgroundProjects,
-    /// Host-owned scheduled agent automations and in-session follow-up timers.
-    pub automations: Arc<automations::AutomationService>,
-    pub(crate) agent_catalogs: Arc<ide_agent::AgentCatalogs>,
     pub trust: std::sync::Arc<trust::TrustStore>,
-    pub(crate) mcp_approvals: Arc<trust::McpServerApprovals>,
-    pub(crate) plugin_approvals: Arc<trust::PluginCapabilityApprovals>,
     pub config_dir: PathBuf,
     /// Persistent user state, including credentials and recovery history.
     pub data_dir: PathBuf,
@@ -135,7 +109,6 @@ pub struct Host {
     pub global_settings: SettingsStore,
     pub dependency_versions: Arc<ide_workspace::dependencies::VersionCache>,
     pub pypi_names: Arc<ide_workspace::dependencies::pypi::NameCache>,
-    pub terminals: TerminalManager,
     pub processes: ProcessManager,
     pub(crate) rebase_editors: Arc<ops::vcs::RebaseEditors>,
     /// The IDE's Java build: resident javac processes shared by every window's launches.
@@ -143,13 +116,8 @@ pub struct Host {
     pub(crate) metrics_sampler: Mutex<ops::host_metrics::HostMetricsSampler>,
     /// SSH connections of Settings › SSH Configurations.
     pub ssh: Arc<ide_ssh::SshManager>,
-    /// SFTP deployment, remote file editing and runs on run targets.
-    pub remote: Arc<ide_remote::RemoteService>,
     /// What child processes get beyond this process's environment (Reload Environment, `remoteEnv`).
     pub environment: environment::Environment,
-    /// The built-in web server (Open In › Browser, the editor's browser bar). On a remote host the
-    /// client forwards its ports.
-    pub web: ide_web::WebServer,
     /// The HTTP proxy's saved password (see `proxy.rs`).
     proxy_password: ide_ssh::secrets::SecretFile,
     /// Settings Sync's WebDAV password (see `ops::settings_sync`).
@@ -160,8 +128,6 @@ pub struct Host {
     jupyter_tokens: ide_ssh::secrets::SecretFile,
     /// The proxy password when it could not be saved (no credential store).
     proxy_session_password: Mutex<Option<String>>,
-    /// Values of agents' and MCP servers' environment variables and headers (see `agent_secrets.rs`).
-    pub agent_secrets: Arc<agent_secrets::AgentSecrets>,
     pub(crate) sink_for: SinkFactory,
     /// A window's own sink, without the diagnostics recording [`Self::sink_for`] adds: a project
     /// records once for all its windows ([`ProjectViews`]).
@@ -177,8 +143,6 @@ pub struct Host {
     project_requests: RwLock<HashMap<String, Vec<RequestId>>>,
     /// Shutdowns of projects closed with [`Host::close_project_detached`].
     closing: parking_lot::Mutex<Vec<DetachedClose>>,
-    /// Why this host's agents are shutting down when [`Host::shutdown`] runs.
-    agent_shutdown_reason: parking_lot::Mutex<ide_agent::AgentShutdownReason>,
     /// One open at a time per window (see [`Host::opening`]).
     open_locks: parking_lot::Mutex<HashMap<String, Arc<parking_lot::Mutex<()>>>>,
 }
@@ -189,9 +153,6 @@ struct DetachedClose {
 }
 
 struct ShutdownWork {
-    agents: Vec<Arc<ide_agent::AgentManager>>,
-    agent_reason: ide_agent::AgentShutdownReason,
-    terminals: Option<ide_terminal::DetachedTerminals>,
     processes: Option<ide_run::DetachedProcessKills>,
     retired: Option<Arc<Project>>,
 }
@@ -222,7 +183,7 @@ impl Host {
     }
 
     fn is_project_window(key: &str) -> bool {
-        !Self::is_retained(key) && !mcp::BackgroundProjects::is_key(key)
+        !Self::is_retained(key)
     }
 
     /// Windows whose current project has this root. A project served without a window
@@ -300,43 +261,26 @@ impl Host {
         let migration = ssh.clone();
         runtime.spawn_blocking(move || migration.start_password_migration());
         ssh.set_configs(global_settings.effective().ssh.configs);
-        let boot_override = if cfg!(test) { Some(data_dir.join("boot-services-test")) } else { None };
-        let automations = automations::AutomationService::new(&data_dir, boot_override);
         let global_sink = (sink_for)("main");
         let host = Self {
-            plugin_host: Arc::default(),
             local_desktop: false,
             vcs_providers: Vec::new(),
             subversion: None,
-            mcp_executable: Arc::default(),
-            mcp: Default::default(),
             diagnostics,
-            mcp_reports: Default::default(),
-            mcp_requests: Default::default(),
             dev_containers_attached: Default::default(),
-            mcp_background: Default::default(),
-            automations,
-            agent_catalogs: Arc::default(),
             trust: std::sync::Arc::new(trust::TrustStore::load(&config_dir, &data_dir)),
-            mcp_approvals: Arc::new(trust::McpServerApprovals::load(&data_dir)),
-            plugin_approvals: Arc::new(trust::PluginCapabilityApprovals::load(&data_dir)),
             proxy_password: ide_ssh::secrets::SecretFile::new(data_dir.join("proxy-password.json")),
             settings_sync_password: ide_ssh::secrets::SecretFile::new(data_dir.join("settings-sync-password.json")),
             settings_sync_session_password: Mutex::default(),
             jupyter_tokens: ide_ssh::secrets::SecretFile::new(data_dir.join("jupyter-tokens.json")),
             proxy_session_password: Mutex::default(),
-            agent_secrets: Arc::new(agent_secrets::AgentSecrets::new(&data_dir)),
-            remote: Arc::new(ide_remote::RemoteService::new(ssh.clone(), data_dir.join("remote"))),
             ssh,
             environment: environment::Environment::new(project_environment, local_data_dir.clone()),
-            web: ide_web::WebServer::new(),
             global_settings,
             dependency_versions: Arc::new(ide_workspace::dependencies::VersionCache::new(
                 data_dir.join("cache/dependency-versions"),
             )),
             pypi_names: Arc::new(ide_workspace::dependencies::pypi::NameCache::new(data_dir.join("cache"))),
-            // Sessions, runs and terminals report to the window that started them (`window_sink`).
-            terminals: TerminalManager::new(),
             processes: ProcessManager::new(),
             rebase_editors: Default::default(),
             java_build: Default::default(),
@@ -357,7 +301,6 @@ impl Host {
             clone_tasks: Arc::new(clone::CloneTasks::new(global_sink)),
             project_requests: RwLock::default(),
             closing: Default::default(),
-            agent_shutdown_reason: parking_lot::Mutex::new(ide_agent::AgentShutdownReason::Quit),
             open_locks: Default::default(),
         };
         host.apply_proxy();
@@ -372,35 +315,12 @@ impl Host {
         if !unused.is_empty() {
             std::thread::spawn(move || ide_sdk::jdtls_workspaces::remove(unused));
         }
-        ops::agent::move_user_mcp_values(&host);
         host
     }
 
     /// The tree-sitter grammars (blocks only if start-up warm-up is still running).
     pub fn syntax(&self) -> Arc<Syntax> {
         self.syntax.get_or_init(|| Arc::new(Syntax::new())).clone()
-    }
-
-    /// Plugin languages or the servers they may start changed (they are part
-    /// of [`Self::languages`] and every project's fork): open documents are
-    /// detected again and language servers follow their new configuration.
-    pub fn plugin_languages_changed(&self) {
-        for project in self.projects() {
-            project.documents.redetect_languages();
-        }
-    }
-
-    /// Publishes the executable of the running built-in MCP service (`None` while it is off).
-    pub fn set_mcp_executable(&self, executable: Option<PathBuf>) {
-        *self.mcp_executable.write() = executable;
-    }
-
-    /// Associates the plugin runtime that executes this host's project operations.
-    pub fn set_plugin_host(&self, plugins: &Arc<plugins::PluginHost>) {
-        *self.plugin_host.write() = Arc::downgrade(plugins);
-    }
-    pub(crate) fn plugin_host(&self) -> Option<Arc<plugins::PluginHost>> {
-        self.plugin_host.read().upgrade()
     }
 
     /// Every open project (all windows), once each.
@@ -475,16 +395,7 @@ impl Host {
         (self.owner)(window)
     }
 
-    /// What `window`'s terminals are filed under: its project, which its other windows list
-    /// too, or the window itself without one.
-    pub fn terminal_key(&self, window: &str) -> String {
-        match self.project(window) {
-            Ok(p) => p.views.key().to_owned(),
-            Err(_) => self.owner_window(window).to_owned(),
-        }
-    }
-
-    /// Event sink for things `window` starts (debug sessions, runs, terminals): its
+    /// Event sink for things `window` starts (debug sessions, runs): its
     /// project's window-scoped sink, or a sink for that window when no project is open.
     pub fn window_sink(&self, window: &str) -> SharedSink {
         match self.project(window) {
@@ -493,18 +404,13 @@ impl Host {
         }
     }
 
-    /// Records the shutdown reason reported on interrupted agent turns when [`Self::shutdown`] runs.
-    pub fn set_agent_shutdown_reason(&self, reason: ide_agent::AgentShutdownReason) {
-        *self.agent_shutdown_reason.lock() = reason;
-    }
-
     /// Closes `window`'s project and waits until its language servers, kernels and
     /// debug sessions have shut down. Never call this on the UI event-loop thread:
     /// the shutdown runs on the async runtime, whose workers may themselves be
     /// waiting for the event loop (IPC responses, window queries). Use
     /// [`Self::close_project_detached`] there.
     pub fn close_project(&self, window: &str) {
-        if let Some(shutdown) = self.begin_close(window, ide_agent::AgentShutdownReason::WindowClose, None) {
+        if let Some(shutdown) = self.begin_close(window, None) {
             self.wait_blocking(shutdown.handle);
         }
     }
@@ -513,25 +419,15 @@ impl Host {
     /// the window; its workers finish shutting down in the background, and
     /// [`Self::shutdown_notebooks_on_exit`] waits for them before the process exits.
     pub fn close_project_detached(&self, window: &str) {
-        self.close_project_detached_with(window, ide_agent::AgentShutdownReason::WindowClose);
-    }
-
-    /// Like [`Self::close_project_detached`], recording `reason` on any interrupted agent turn.
-    pub fn close_project_detached_with(&self, window: &str, reason: ide_agent::AgentShutdownReason) {
-        self.close_project_in_background(window, reason, None);
+        self.close_project_in_background(window, None);
     }
 
     fn close_project_for_switch(&self, window: &str, carried: &mut project::UntitledBuffers) {
-        self.close_project_in_background(window, ide_agent::AgentShutdownReason::WindowClose, Some(carried));
+        self.close_project_in_background(window, Some(carried));
     }
 
-    fn close_project_in_background(
-        &self,
-        window: &str,
-        reason: ide_agent::AgentShutdownReason,
-        carried: Option<&mut project::UntitledBuffers>,
-    ) {
-        if let Some(shutdown) = self.begin_close(window, reason, carried) {
+    fn close_project_in_background(&self, window: &str, carried: Option<&mut project::UntitledBuffers>) {
+        if let Some(shutdown) = self.begin_close(window, carried) {
             let mut closing = self.closing.lock();
             closing.retain(|entry| !entry.handle.is_finished());
             closing.push(shutdown);
@@ -540,15 +436,12 @@ impl Host {
 
     /// Detaches the project from `window` synchronously so the caller (including the UI
     /// event-loop thread) never blocks on disk I/O or process shutdown, and returns the
-    /// background handle that stops its workers, agents, terminals and processes.
+    /// background handle that stops its workers and processes.
     fn begin_close(
         &self,
         window: &str,
-        agent_reason: ide_agent::AgentShutdownReason,
         carried: Option<&mut project::UntitledBuffers>,
     ) -> Option<DetachedClose> {
-        self.mcp_reports.forget_window(window);
-        self.mcp_requests.forget_window(window);
         self.external_logs.write().remove(self.owner_window(window));
         let owner = self.owner_window(window);
         let (project, requests) = {
@@ -571,36 +464,14 @@ impl Host {
             *carried = project.documents.untitled_buffers();
         }
         project.closed.cancel();
-        if let Some(plugins) = self.plugin_host() {
-            if self.windows_for_root(&project.root).is_empty() {
-                plugins.project_closed(&project.root, window);
-            } else {
-                plugins.forget_client(window);
-            }
-        }
-        project.files_events_active.store(false, std::sync::atomic::Ordering::Release);
-        project.plugin_diagnostics.close();
-        // A project served without a window shares its files with a window whose root lies
-        // around or below its own: their diagnostics stay.
-        let background = mcp::BackgroundProjects::is_key(window);
-        let shared = background
-            && self.projects.read().values().any(|other| {
-                !other.light && (other.root.starts_with(&project.root) || project.root.starts_with(&other.root))
-            });
         // The producers will re-report when a project reopens; until then the snapshot
         // must not answer for files whose project is gone.
-        if !shared {
-            self.diagnostics.forget_root(&project.root);
-        }
-        if let Some(plugins) = plugins::editor_plugin_host() {
-            plugins.set_active_file(window, None, None);
-        }
         if !project.light {
             self.environment.project_closed();
             if self.windows_for_root(&project.root).is_empty() {
                 self.environment.direnv_closed(&project.root);
                 crate::android_env::project_closed(&project);
-                crate::github_auth::clear_project_env(&project);
+                crate::project::clear_project_env(&project);
             }
         }
         if let Some(phpstan) = &project.phpstan {
@@ -613,26 +484,11 @@ impl Host {
             watch.stop();
         }
         project.documents.clear_workspace_edit_history();
-        // Detach runs and terminals synchronously so a new project opened in the same window
-        // never collides with them, then terminate them and shut down agents on the background thread.
+        // Detach runs synchronously so a new project opened in the same window
+        // never collides with them, then terminate them on the background thread.
         let processes = self.processes.detach_project_kills(&project.root);
-        let mut terminals = self.terminals.detach_key(project.views.key());
-        terminals.extend(self.terminals.detach_key(self.owner_window(window)));
         let root = (!project.light).then(|| project.root.clone());
-        let shutdown_agents = if !project.light
-            && self.automations.retain_on_window_close(self, &project.root, &project.agents, agent_reason)
-        {
-            // Keep internal automation watchers/peer bridges subscribed while dropping UI sinks.
-            project.agents.detach_ui_sinks();
-            Vec::new()
-        } else {
-            project.agents.detach_sinks();
-            vec![project.agents.clone()]
-        };
         let handle = self.spawn_project_shutdown(ShutdownWork {
-            agents: shutdown_agents,
-            agent_reason,
-            terminals: Some(terminals),
             processes: Some(processes),
             retired: Some(project),
         });
@@ -642,48 +498,17 @@ impl Host {
     /// `window` stops showing `project`, which stays open in its other windows: what the window
     /// watched stops reaching it, what it started keeps running.
     fn leave_project(&self, window: &str, project: &Project) {
-        if let Some(plugins) = self.plugin_host() {
-            plugins.forget_client(window);
-        }
-        if let Some(plugins) = plugins::editor_plugin_host() {
-            plugins.set_active_file(window, None, None);
-        }
-        self.terminals.drop_viewer(window);
-        // What the window started for itself (a plugin's PTYs) ends with its view.
-        let own = self.terminals.detach_key(window);
-        if !own.is_empty() {
-            std::thread::spawn(move || own.terminate());
-        }
-        // Its agent views (`ops::agent::subscriber_key`).
-        for subscriber in project.agents.subscribers() {
-            if subscriber == window || subscriber.strip_prefix(window).is_some_and(|rest| rest.starts_with('/')) {
-                self.automations.unsubscribe_window_extras(&subscriber);
-                project.agents.unsubscribe(&subscriber);
-            }
-        }
         tracing::info!(window, root = %project.root.display(), "window left a project open elsewhere");
     }
 
-    /// Project/window destruction must finish owned kernel and agent cleanup, not enqueue
-    /// work which can be lost as the desktop runtime exits: the returned thread is
-    /// joined by the closer or, for a detached close, before exit.
+    /// Project/window destruction must finish owned process cleanup, not enqueue work
+    /// which can be lost as the desktop runtime exits: the returned thread is joined by
+    /// the closer or, for a detached close, before exit.
     fn spawn_project_shutdown(&self, work: ShutdownWork) -> std::thread::JoinHandle<()> {
         std::thread::spawn(move || {
             if let Some(processes) = work.processes {
                 processes.kill();
             }
-            if let Some(terminals) = work.terminals {
-                terminals.terminate();
-            }
-            let agents = (!work.agents.is_empty()).then(|| {
-                let agents = work.agents;
-                let reason = work.agent_reason;
-                std::thread::spawn(move || {
-                    for manager in agents {
-                        manager.shutdown_with(reason);
-                    }
-                })
-            });
             // Dropping the project stops its file watcher and index worker, which first finish the
             // batch they are applying (many file events while a build writes its output), so it
             // isn't done on the closing caller's thread (the UI thread for a window close).
@@ -692,9 +517,6 @@ impl Host {
                     drop(project);
                 })
             });
-            if let Some(agents) = agents {
-                let _ = agents.join();
-            }
             if let Some(retired) = retired {
                 let _ = retired.join();
             }
@@ -756,26 +578,11 @@ impl Host {
     }
 
     /// Called before the desktop runtime exits, including update/restart exits, on
-    /// the event-loop thread: waits for detached closes and the open projects'
-    /// kernels and agents, but no longer than [`EXIT_SHUTDOWN_WAIT`], so a runtime worker
-    /// stuck on the event loop cannot keep the process from exiting.
+    /// the event-loop thread: waits for detached closes, but no longer than
+    /// [`EXIT_SHUTDOWN_WAIT`], so a runtime worker stuck on the event loop cannot keep
+    /// the process from exiting.
     pub fn shutdown_notebooks_on_exit(&self) {
-        self.shutdown_notebooks_on_exit_with(ide_agent::AgentShutdownReason::Quit);
-    }
-
-    pub fn shutdown_notebooks_on_exit_with(&self, agent_reason: ide_agent::AgentShutdownReason) {
-        self.automations.stop();
-        let projects = self.projects();
-        let mut pending: Vec<_> = self.closing.lock().drain(..).map(|entry| entry.handle).collect();
-        if !projects.is_empty() {
-            pending.push(self.spawn_project_shutdown(ShutdownWork {
-                agents: projects.iter().map(|project| project.agents.clone()).collect(),
-                agent_reason,
-                terminals: None,
-                processes: None,
-                retired: None,
-            }));
-        }
+        let pending: Vec<_> = self.closing.lock().drain(..).map(|entry| entry.handle).collect();
         let deadline = std::time::Instant::now() + EXIT_SHUTDOWN_WAIT;
         while pending.iter().any(|handle| !handle.is_finished()) {
             if std::time::Instant::now() >= deadline {
@@ -791,12 +598,11 @@ impl Host {
         }
     }
 
-    /// Called on desktop exit: kills the runs and terminal shells still alive. Closing a
+    /// Called on desktop exit: kills the runs still alive. Closing a
     /// window stops what it started, but a quit from the Dock, the app menu or a logout
     /// exits without closing the windows, and the process trees would outlive the app.
     pub fn stop_processes_on_exit(&self) {
         self.processes.kill_all();
-        self.terminals.kill_all();
         self.java_build.servers.shutdown();
     }
 
@@ -807,37 +613,9 @@ impl Host {
         }
     }
 
-    /// Clients of a persistent server left: `gone` names their windows, `connected` the windows
-    /// of clients still connected, and `last` says no client is left. Their windows stay open
-    /// for them to come back to; what they were shown is dropped, and a project no connected
-    /// client shows releases its clean documents (unsaved edits stay).
-    pub fn clients_left(&self, gone: &dyn Fn(&str) -> bool, connected: &dyn Fn(&str) -> bool, last: bool) {
-        let windows: Vec<String> = self.projects.read().keys().filter(|w| gone(w)).cloned().collect();
-        for window in &windows {
-            self.mcp_reports.forget_window(window);
-            self.mcp_requests.forget_window(window);
-            for request in self.project_requests.write().remove(self.owner_window(window)).unwrap_or_default() {
-                self.cancel_request(request);
-            }
-            self.terminals.drop_viewer(window);
-        }
-        if last {
-            self.terminals.detach_output();
-            self.processes.detach_output();
-        }
-        for project in self.projects() {
-            if !project.views.windows().iter().any(|w| connected(w)) {
-                project.documents.release_client_refs();
-            }
-        }
-    }
-
-    /// Stops what this host started: notebook kernels, language servers, agents,
-    /// runs and terminals.
-    /// For a process that exits without dropping the host (the remote server).
+    /// Stops what this host started: language servers and runs.
     pub async fn shutdown(&self) {
         self.environment.shutdown();
-        self.terminals.kill_all();
         self.java_build.servers.shutdown();
         let projects = unique(self.projects.write().drain().map(|(_, p)| p));
         for project in &projects {
@@ -845,7 +623,6 @@ impl Host {
             project.files_events_active.store(false, std::sync::atomic::Ordering::Release);
         }
         for project in &projects {
-            project.plugin_diagnostics.close();
             if let Some(phpstan) = &project.phpstan {
                 phpstan.stop();
             }
@@ -856,8 +633,6 @@ impl Host {
                 watch.stop();
             }
             project.documents.clear_workspace_edit_history();
-                let reason = *self.agent_shutdown_reason.lock();
-            project.agents.shutdown_with(reason);
         }
         self.processes.shutdown().await;
     }

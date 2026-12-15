@@ -4,24 +4,14 @@ mod common;
 #[cfg(unix)]
 mod android_problems;
 mod attached_excludes;
-mod binary_args;
-#[cfg(unix)]
-mod close_project;
 mod data_dirs;
-mod distribution;
 mod ij_svn_roots;
 #[cfg(windows)]
 mod network_images;
 mod open_project;
 mod properties;
-mod rpc;
 mod settings_sync;
 mod svn;
-// Runs the machine's commands with `sh`.
-#[cfg(unix)]
-mod swarm_machines;
-#[cfg(any(unix, windows))]
-mod terminal_images;
 mod trust;
 #[cfg(unix)]
 mod trust_git_binary;

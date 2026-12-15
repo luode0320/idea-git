@@ -29,7 +29,6 @@ specta.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 base64.workspace = true
-percent-encoding = "2"
 tokio.workspace = true
 reqwest.workspace = true
 parking_lot.workspace = true
@@ -50,8 +49,6 @@ ide-vcs.workspace = true
 ide-ssh.workspace = true
 ide-host.workspace = true
 ide-command.workspace = true
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
-whoami = { version = "2", default-features = false, features = ["std"] }
 
 # The RPM update package is written to a private temporary folder before `pkexec rpm` installs it.
 tempfile.workspace = true
@@ -62,8 +59,6 @@ semver = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
-# Plugin secrets in the login keychain.
-security-framework = "3.7"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSAnimationContext", "NSApplication", "NSBitmapImageRep", "NSButton", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSScreen", "NSTextCheckingClient", "NSTitlebarAccessoryViewController", "NSToolbar", "NSView", "NSViewController", "NSWindow", "NSWindowTabGroup", "NSWorkspace"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSGeometry", "NSLocale", "NSNotification", "NSOperation", "NSString"] }

@@ -144,20 +144,6 @@ pub async fn remote_idle_timeout_minutes(host: &Arc<Host>) -> IdeResult<u16> {
         .await
 }
 
-/// The removed built-in theme id a settings file of this window still names, if any:
-/// `settings_get` reports the built-in that stands in for it, so the notice about
-/// a theme that moved to a plugin can address the installs it concerns.
-#[command(trust = always, desktop_body = sync)]
-pub fn settings_removed_theme(host: &Host, window: &str) -> Option<String> {
-    match host.project(window) {
-        Ok(p) => p.settings.named_removed_theme().or_else(|| host.global_settings.named_removed_theme()),
-        Err(_) => host.global_settings.named_removed_theme(),
-    }
-}
-
-/// `value` is JSON text, e.g. `14` or `"dark"`. Every window (for a project
-/// value: that project's windows) is told (`IdeEvent::SettingsChanged`) so it
-/// re-reads its effective settings.
 #[command(trust = always, desktop_body = sync)]
 pub fn settings_set(
     host: &Arc<Host>,
@@ -282,20 +268,9 @@ pub fn project_trust_status(host: &Host, path: PathBuf) -> IdeResult<crate::trus
     host.trust.status(&path)
 }
 
-#[command(trust = always)]
-pub fn project_trust_list(host: &Host) -> IdeResult<crate::trust::TrustDecisions> {
-    host.trust.decisions()
-}
-
 #[command(trust = always, desktop_body = async)]
 pub async fn project_trust_set(host: &Host, path: PathBuf, trusted: bool, folder: bool) -> IdeResult<()> {
     host.set_project_trust(&path, trusted, folder).await
-}
-
-#[command(trust = always, desktop_body = async)]
-pub async fn project_trust_remove_location(host: &Host, path: PathBuf) -> IdeResult<()> {
-    host.trust.remove_location(&path)?;
-    host.refresh_project_trust().await
 }
 
 pub fn save_workspace(host: &Host, window: &str, name: &str, paths: Vec<std::path::PathBuf>) -> IdeResult<ProjectInfo> {
@@ -622,8 +597,6 @@ ide_command::domain!(
     project_current,
     project_roots,
     project_shared,
-    project_trust_list,
-    project_trust_remove_location,
     project_trust_set,
     project_trust_status,
     project_workspace_member_set,
@@ -631,7 +604,6 @@ ide_command::domain!(
     remote_idle_timeout_minutes,
     settings_get,
     settings_get_global,
-    settings_removed_theme,
     settings_set,
     workspace_attach,
     workspace_create,

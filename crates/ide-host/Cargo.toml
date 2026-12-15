@@ -6,19 +6,13 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-aho-corasick = "1"
 encoding_rs.workspace = true
 ide-command.workspace = true
 ide-core.workspace = true
-futures.workspace = true
-tokio-tungstenite.workspace = true
 ide-text.workspace = true
-similar = { version = "2.7", default-features = false }
 ide-vfs.workspace = true
-regex-syntax.workspace = true
 regex-lite = "0.1"
 ide-workspace.workspace = true
-blake3.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 ide-lsp.workspace = true
 ide-vcs.workspace = true
@@ -27,37 +21,29 @@ rustls.workspace = true
 rustls-platform-verifier.workspace = true
 ignore.workspace = true
 base64.workspace = true
-getrandom = "0.3"
 globset.workspace = true
 ide-ssh.workspace = true
-semver = "1"
 serde.workspace = true
-jsonschema = { version = "0.33", default-features = false }
 serde_json = { workspace = true, features = ["raw_value"] }
 toml.workspace = true
 specta.workspace = true
-specta-typescript.workspace = true
 bytes = "1"
-flate2.workspace = true
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "client-proxy", "client-proxy-system"] }
 tokio = { workspace = true, features = ["io-std", "net", "signal"] }
 tracing.workspace = true
 url = "2"
-tracing-subscriber.workspace = true
 parking_lot.workspace = true
 dunce.workspace = true
 dirs.workspace = true
 uuid.workspace = true
 tempfile.workspace = true
 zip.workspace = true
-quick-xml = "0.42"
 
 [dev-dependencies]
 ide-ssh = { workspace = true, features = ["testing"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", "test-util"] }
-criterion = { version = "0.5", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1.1", features = ["fs", "process", "system"] }

@@ -5,7 +5,7 @@ use ide_command::command;
 use ide_core::{DocId, IdeError, IdeEvent, IdeResult, OutlineItem};
 use ide_text::LineEnding;
 use ide_workspace::settings::SettingsScope;
-use ide_workspace::{DocumentEncoding, DocumentInfo, DocumentLanguage, FileDefaults, HistoryEntry};
+use ide_workspace::{DocumentEncoding, DocumentInfo, DocumentLanguage, FileDefaults};
 use std::path::{Path, PathBuf};
 
 /// Opens a read-only virtual document (a Git revision's blob) as an editor
@@ -137,18 +137,6 @@ pub async fn doc_flutter_outline(host: &Host, window: &str, doc: DocId) -> IdeRe
     Ok(None)
 }
 
-#[command(trust = always)]
-pub async fn history_list(host: &Host, window: &str, path: PathBuf) -> IdeResult<Vec<HistoryEntry>> {
-    let project = host.project(window)?;
-    blocking(move || project.history.list(&path)).await
-}
-
-#[command(trust = always)]
-pub async fn history_content(host: &Host, window: &str, id: String) -> IdeResult<String> {
-    let project = host.project(window)?;
-    blocking(move || project.history.content(&id)).await
-}
-
 ide_command::domain!(
     doc_commands:
     doc_flutter_outline,
@@ -158,6 +146,4 @@ ide_command::domain!(
     doc_set_bom,
     doc_set_encoding,
     doc_set_line_ending,
-    history_content,
-    history_list,
 );

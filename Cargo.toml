@@ -39,8 +39,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 tokio-util = { version = "0.7", features = ["rt"] }
 parking_lot = "0.12"
 rayon = "1"
-futures = "0.3"
-tokio-tungstenite = { version = "0.28", default-features = false, features = ["connect", "__rustls-tls"] }
 
 # errors & diagnostics
 thiserror = "2"
@@ -48,7 +46,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
 # text & fs
-ropey = "1.6"
 encoding_rs = "0.8"
 chardetng = "0.1"
 ignore = "0.4"
@@ -59,39 +56,19 @@ trash = "5"
 blake3 = "1"
 dunce = "1"
 dirs = "6"
-jiff = "0.2"
-memmap2 = "0.9"
 zip = { version = "9.2.3", default-features = false, features = ["deflate"] }
 flate2 = "1"
 tar = "0.4"
 
-# search, index, language
-grep-searcher = "0.1"
-grep-regex = "0.1"
-regex-syntax = "0.8"
-regex = "1"
-grep-matcher = "0.1"
-nucleo-matcher = "0.3"
-unicode-segmentation = "1"
+# storage
 redb = "4"
-tree-sitter = "0.25"
 
 # protocols & integrations
-jupyter-zmq-client = { version = "=2.0.0", default-features = false, features = ["tokio-runtime", "ring"] }
-jupyter-protocol = "=2.0.3"
-zeromq = { version = "0.6", default-features = false, features = ["tokio-runtime", "tcp-transport"] }
-lsp-types = "0.97"
 gix = { version = "0.90", default-features = false }
 portable-pty = "0.9"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "charset", "socks", "gzip", "deflate", "brotli"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-platform-verifier = "0.7"
-# Until SQLx releases its libsqlite3-sys 0.39 update (RUSTSEC-2026-0459).
-sqlx = { version = "0.9", git = "https://github.com/l0ng-ai/sqlx", rev = "9894985a1babc7e6bc0437da4fd43e3143184073", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "sqlite", "postgres", "mysql"] }
-tiberius = { version = "0.13", default-features = false, features = ["tds73", "rustls", "sql-browser-tokio"] }
-# Pure-Rust thin Oracle driver; pinned to the beta until it stabilizes.
-oracledb = "=26.0.0-beta.5"
-bb8 = "0.9"
 uuid = { version = "1", features = ["v4"] }
 # OS credential stores
 keyring = "4.2"
@@ -104,7 +81,6 @@ quote = "1"
 syn = { version = "2", features = ["full"] }
 
 # testing
-insta = { version = "1", features = ["yaml"] }
 proptest = "1"
 tempfile = "3"
 

@@ -4,8 +4,7 @@ use ide_host::OpenedProject;
 use ide_host::language::LanguageRegistry;
 use ide_workspace::RecentProjects;
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::sync::Arc;
 use tauri::AppHandle;
 
 pub use ide_host::{Host, Project};
@@ -15,7 +14,6 @@ pub use ide_host::{Host, Project};
 pub struct AppState {
     pub app: AppHandle,
     pub host: Arc<Host>,
-    pub startup: Startup,
     pub updates: crate::updates::Updates,
     pub recent: RecentProjects,
     /// Credential prompts of `ssh` / `git` child processes (`None` if it failed to start).
@@ -31,25 +29,8 @@ impl std::ops::Deref for AppState {
     }
 }
 
-/// Start-up timings (`app_metrics`).
-#[derive(Debug)]
-pub struct Startup {
-    /// Process start → `main` (exec, code-signature scan, dynamic loading).
-    pub process_to_main: Option<Duration>,
-    /// Process start → `AppState::new` (Tauri / WebView boot before our code).
-    pub process_to_setup: Option<Duration>,
-    /// Time spent in `AppState::new`.
-    pub setup: Duration,
-    /// Process start → first IPC call that reached [`AppState::note_ipc`].
-    pub first_ipc: OnceLock<Duration>,
-}
-
 impl AppState {
     pub fn new(app: AppHandle, local_data_dir: std::path::PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
-        ide_workspace::process::mark_start();
-        let process_to_main = ide_workspace::process::before_main();
-        let process_to_setup = ide_workspace::process::process_age();
-        let started = std::time::Instant::now();
         // `OPENIDEA_CONFIG_DIR` / `OPENIDEA_DATA_DIR` move these; an unusable value fails the start.
         let config_dir = ide_host::data_dirs::config_dir(&app.config().identifier)?;
         let data_dir = ide_host::data_dirs::data_dir(&app.config().identifier)?;
@@ -110,30 +91,8 @@ impl AppState {
             askpass,
             sink: global_sink,
             host,
-            startup: Startup {
-                process_to_main,
-                process_to_setup,
-                setup: started.elapsed(),
-                first_ipc: OnceLock::new(),
-            },
             app,
         })
-    }
-
-    /// Records the first IPC call for the start-up metric.
-    pub fn note_ipc(&self) {
-        self.startup.first_ipc.get_or_init(|| {
-            let age = ide_workspace::process::process_age().unwrap_or_else(ide_workspace::process::uptime);
-            let ms = |d: Option<Duration>| d.map_or(f64::NAN, |d| d.as_secs_f64() * 1000.0);
-            tracing::info!(
-                "startup: first IPC {:.0} ms after process start (main {:.0} ms, setup at {:.0} ms, took {:.1} ms)",
-                age.as_secs_f64() * 1000.0,
-                ms(self.startup.process_to_main),
-                ms(self.startup.process_to_setup),
-                self.startup.setup.as_secs_f64() * 1000.0
-            );
-            age
-        });
     }
 
     /// The window that owns what `window` starts: a settings window's parent, else `window`.

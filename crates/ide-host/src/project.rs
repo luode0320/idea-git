@@ -9,7 +9,6 @@ use ide_text::AppliedChange;
 use ide_vcs::{Backend, BackendProvider, FileStatus, Repo, Repos};
 use ide_vfs::Watcher;
 use ide_workspace::documents::DocumentObserver;
-use ide_workspace::unity::editor::UnityEditor;
 use ide_workspace::{Documents, FileMoves, LocalHistory, ProjectRoots, SettingsStore, SourceFolder};
 use parking_lot::{Mutex, RwLock};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -86,8 +85,6 @@ pub struct Project {
     pub(crate) kotlin_debug_notices: Mutex<HashSet<&'static str>>,
     /// What the last builds reported, for the next ones to replace.
     pub(crate) build_problems: Arc<crate::build_problems::BuildProblems>,
-    /// The connection to the Unity Editor; polled once the UI first asks for its state.
-    pub(crate) unity_editor: Arc<UnityEditor>,
     pub(crate) watcher: Arc<Watcher>,
     /// Watchers of the Project Structure content roots outside the project folder.
     pub(crate) content_watchers: Mutex<Vec<(PathBuf, Watcher)>>,
@@ -229,8 +226,6 @@ impl Host {
         let project_key = project_key(&root);
         documents.add_observer(Arc::new(HistoryObserver::new(history.clone())));
         let closed = CancellationToken::new();
-        let unity_editor = UnityEditor::new(root.clone(), sink.clone(), trusted.clone(), closed.clone());
-        documents.add_observer(Arc::new(UnityObserver { editor: unity_editor.clone(), settings: settings.clone() }));
 
         let repos = Arc::new(RwLock::new(Repos::enclosing(&root)?));
         let backends: Arc<RwLock<Vec<Arc<dyn Backend>>>> = Arc::default();
@@ -569,7 +564,6 @@ impl Host {
                 .join(&project_key)
         });
         let project = Arc::new(Project {
-            unity_editor,
             trusted,
             unwatched_sync: closed.child_token(),
             closed,
@@ -690,7 +684,6 @@ impl Host {
         let closed = CancellationToken::new();
         let trusted = Arc::new(AtomicBool::new(false));
         let project = Arc::new(Project {
-            unity_editor: UnityEditor::new(dir.clone(), sink.clone(), trusted.clone(), closed.clone()),
             trusted,
             unwatched_sync: closed.child_token(),
             closed,
@@ -2007,20 +2000,6 @@ pub(crate) fn project_key(root: &Path) -> String {
         h = h.wrapping_mul(0x100000001b3);
     }
     format!("{h:016x}")
-}
-
-/// Has the running Unity Editor import saved files (Settings › Languages & Frameworks › Unity).
-struct UnityObserver {
-    editor: Arc<UnityEditor>,
-    settings: Arc<SettingsStore>,
-}
-
-impl DocumentObserver for UnityObserver {
-    fn saved(&self, _doc: ide_core::DocId, path: &Path, _text: &str, _bytes: &[u8]) {
-        if self.editor.imports(path) && self.settings.effective().languages.unity.refresh_on_save {
-            self.editor.refresh_soon();
-        }
-    }
 }
 
 struct HistoryObserver {

@@ -2,25 +2,17 @@
 //! [`Host`], the calling window and the command's arguments, and streams through [`Emit`]
 //! callbacks.
 
-pub mod bdd;
 pub mod bytes;
 pub mod doc;
-pub mod env;
 pub(crate) mod file_mask;
 pub mod fs;
-pub mod history;
-pub mod host_metrics;
 pub(crate) mod moves;
 pub mod project;
-pub mod python_stubs;
 pub mod refactor;
-pub mod routes;
 pub mod rst;
 pub mod settings_sync;
-pub mod unity;
 pub mod vcs;
 pub mod workspace_edits;
-pub mod xcode_files;
 
 use crate::Host;
 use ide_core::{IdeError, IdeResult};
@@ -56,17 +48,12 @@ ide_command::domains!(
     bytes: crate::ops::bytes,
     doc: crate::ops::doc,
     doc_commands: crate::ops::doc::commands,
-    env: crate::ops::env,
     fs: crate::ops::fs,
-    history: crate::ops::history,
-    host_metrics: crate::ops::host_metrics,
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
-    unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,
-    xcode_files: crate::ops::xcode_files,
     workspace_edits: crate::ops::workspace_edits,
 );
 

@@ -101,7 +101,14 @@ fn direnv_runs_in_trusted_projects_and_reaches_their_children() {
 
     // Reload Environment loads it again.
     std::fs::write(project.join("out.json"), r#"{"OPENIDEA_DEVSHELL":"two"}"#).unwrap();
-    let reloaded = runtime.block_on(ide_host::ops::env::env_reload(&host, "main")).unwrap();
+    let reload = || {
+        let root = host.project("main").ok().map(|p| p.root.clone());
+        let sink = host.window_sink("main");
+        host.environment
+            .reload(root.as_deref(), &sink, || ide_core::project_env::host_changed())
+            .unwrap()
+    };
+    let reloaded = reload();
     assert!(reloaded.changed.iter().any(|c| c == "OPENIDEA_DEVSHELL"), "{:?}", reloaded.changed);
     assert_eq!(child_var(&project, "OPENIDEA_DEVSHELL"), "two");
 
@@ -110,7 +117,7 @@ fn direnv_runs_in_trusted_projects_and_reaches_their_children() {
         std::fs::create_dir_all(project.join(sdk)).unwrap();
         let out = format!(r#"{{"OPENIDEA_DEVSHELL":"two","ANDROID_HOME":"{}"}}"#, project.join(sdk).display());
         std::fs::write(project.join("out.json"), out).unwrap();
-        runtime.block_on(ide_host::ops::env::env_reload(&host, "main")).unwrap();
+        reload();
         events.0.lock().iter().filter(|e| matches!(e, IdeEvent::AndroidSdkChanged { .. })).count()
     };
     // Every reload asks an open page again, whether or not the SDK changed.
@@ -120,14 +127,14 @@ fn direnv_runs_in_trusted_projects_and_reaches_their_children() {
 
     // Blocked after an edit: said so, never allowed by the IDE, and the environment goes.
     std::fs::write(project.join("blocked"), "").unwrap();
-    runtime.block_on(ide_host::ops::env::env_reload(&host, "main")).unwrap();
+    reload();
     assert!(
         events.0.lock().iter().any(|e| matches!(e, IdeEvent::Direnv { status: DirenvStatus::Blocked, .. })),
         "a blocked notice"
     );
     assert_eq!(child_var(&project, "OPENIDEA_DEVSHELL"), "");
     std::fs::remove_file(project.join("blocked")).unwrap();
-    runtime.block_on(ide_host::ops::env::env_reload(&host, "main")).unwrap();
+    reload();
     assert_eq!(child_var(&project, "OPENIDEA_DEVSHELL"), "two");
 
     // Revoking trust drops it; so does closing the project.

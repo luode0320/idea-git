@@ -15,9 +15,7 @@ pub mod file_dialog;
 pub mod fonts;
 pub mod fs;
 pub mod hotkeys;
-pub mod nav;
 pub mod notification;
-pub mod perf;
 pub mod vcs;
 pub mod window;
 pub mod window_drag;
@@ -30,8 +28,8 @@ use std::sync::LazyLock;
 // Desktop bodies of project-host commands (`#[command(desktop_body = …)]`), which their derived
 // adapters call.
 use app::{
-    close_project, open_project, project_current, project_roots, project_trust_remove_location, project_trust_set,
-    project_workspace_member_set, project_workspace_members, settings_get, settings_removed_theme, settings_set,
+    close_project, open_project, project_current, project_roots, project_trust_set, project_workspace_member_set,
+    project_workspace_members, settings_get, settings_set,
 };
 use doc::doc_edit;
 use workspace::{workspace_attach, workspace_update};
@@ -183,9 +181,7 @@ fn catalogue() -> (tauri_specta::Commands<tauri::Wry>, Vec<Command>) {
         desktop fonts;
         desktop fs;
         desktop hotkeys;
-        desktop nav;
         desktop notification;
-        desktop perf;
         desktop vcs;
         desktop window;
         desktop window_drag;

@@ -46,7 +46,6 @@ pub use ide_host::ops::project::ProjectInfo;
 #[tauri::command]
 #[specta::specta]
 pub fn app_info(state: State<'_, AppState>) -> AppInfo {
-    state.note_ipc();
     AppInfo {
         version: env!("CARGO_PKG_VERSION").into(),
         platform: std::env::consts::OS.into(),
@@ -73,7 +72,6 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
 #[specta::specta]
 pub async fn recent_projects(app: tauri::AppHandle) -> Vec<RecentProject> {
     let state = app.state::<AppState>();
-    state.note_ipc();
     let items = state.recent.list();
     // Reading every project's `.git/HEAD` may touch slow disks: off the async runtime.
     match tauri::async_runtime::spawn_blocking(move || ide_workspace::recent::with_live_branches(items)).await {
@@ -216,21 +214,13 @@ pub(crate) fn close_project(window: Window) {
 #[tauri::command]
 #[specta::specta]
 pub fn languages(state: State<'_, AppState>) -> Vec<LanguageInfo> {
-    state.note_ipc();
     // Includes plugin languages (built-in definitions win on id clashes).
     state.languages.all().iter().map(LanguageInfo::from).collect()
 }
 
 pub(crate) fn settings_get(window: Window) -> Settings {
     let state = window.state::<AppState>();
-    state.note_ipc();
     ide_host::ops::project::settings_get(&state.host, window.label())
-}
-
-pub(crate) fn settings_removed_theme(window: Window) -> Option<String> {
-    let state = window.state::<AppState>();
-    state.note_ipc();
-    ide_host::ops::project::settings_removed_theme(&state.host, window.label())
 }
 
 /// `value` is JSON text, e.g. `14` or `"dark"`. Every window (for a project
@@ -451,7 +441,6 @@ pub(crate) fn project_current(window: Window) -> Option<ProjectInfo> {
 // Off the IPC thread: Gradle source roots may walk the project for builds, slow on a network share.
 pub(crate) fn project_roots(window: Window) -> IdeResult<ide_workspace::ProjectRoots> {
     let state = window.state::<AppState>();
-    state.note_ipc();
     ide_host::ops::project::project_roots(&state.host, window.label())
 }
 
@@ -460,13 +449,11 @@ pub(crate) fn project_roots(window: Window) -> IdeResult<ide_workspace::ProjectR
 // recursion can overflow from the WebView2 callback (see the `settings_set` note above).
 pub(crate) fn project_workspace_members(window: Window) -> IdeResult<Vec<ide_host::ops::project::WorkspaceMember>> {
     let state = window.state::<AppState>();
-    state.note_ipc();
     ide_host::ops::project::project_workspace_members(&state.host, window.label())
 }
 
 pub(crate) fn project_workspace_member_set(window: Window, root: PathBuf, key: String, value: String) -> IdeResult<()> {
     let state = window.state::<AppState>();
-    state.note_ipc();
     ide_host::ops::project::project_workspace_member_set(&state.host, window.label(), root, key, value)
 }
 
@@ -498,20 +485,6 @@ pub(crate) async fn project_trust_set(window: Window, path: PathBuf, trusted: bo
     Ok(())
 }
 
-#[desktop_command(trust = always)]
-#[tauri::command]
-#[specta::specta]
-pub async fn project_trust_add_location(state: State<'_, AppState>, path: PathBuf) -> IdeResult<()> {
-    state.trust.add_location(&path)?;
-    state.host.refresh_project_trust().await
-}
-
-pub(crate) async fn project_trust_remove_location(window: Window, path: PathBuf) -> IdeResult<()> {
-    let state = window.state::<AppState>();
-    state.trust.remove_location(&path)?;
-    state.host.refresh_project_trust().await
-}
-
 /// The active Xcode's app icon as a PNG `data:` URL (macOS), for the New Project wizard's Xcode
 /// Project entry; `None` without Xcode or elsewhere, and the wizard draws its own glyph.
 #[desktop_command(trust = always)]
@@ -528,7 +501,6 @@ ide_command::desktop_domain!(
     light_edit_open_untitled,
     log_frontend,
     project_rename,
-    project_trust_add_location,
     recent_import_jetbrains,
     recent_project_groups,
     recent_projects,

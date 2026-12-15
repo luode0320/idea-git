@@ -4,8 +4,7 @@ import clsx from "clsx";
 import { executeAction, useActions } from "@/platform/actions";
 import { shortcutLabel } from "@/platform/keymap";
 import { useProject } from "@/platform/project";
-import { useRemoteProgress } from "@/platform/remote";
-import { stageLabel } from "@/features/remote-dev/model";
+import { remoteStageLabel, useRemoteProgress } from "@/platform/remote";
 import {
   Button,
   HighlightedText,
@@ -271,7 +270,8 @@ function ProjectRow({
   // Opening a remote project: which stage of connecting it is at.
   const progress = useRemoteProgress((s) => (opening ? s.progress : null));
   const stage = progress
-    ? tx(stageLabel(progress.stage)) + (progress.fraction == null ? "" : ` ${Math.round(progress.fraction * 100)}%`)
+    ? tx(remoteStageLabel(progress.stage)) +
+      (progress.fraction == null ? "" : ` ${Math.round(progress.fraction * 100)}%`)
     : null;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

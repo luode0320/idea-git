@@ -338,13 +338,11 @@ export function installPerfProbe(): () => void {
       });
       return { first: paths[0] ?? "", last: paths.at(-1) ?? "" };
     },
-    async openConsoleSession(mode) {
-      const { openSampleConsoleSession } = await import("@/features/run/store");
-      return openSampleConsoleSession(mode);
+    async openConsoleSession(_mode) {
+      throw new Error("Run console sessions are not available in this build");
     },
-    async streamConsoleOutput(options) {
-      const { startSampleConsoleOutput } = await import("@/features/run/store");
-      return startSampleConsoleOutput(options);
+    async streamConsoleOutput(_options) {
+      throw new Error("Run console output is not available in this build");
     },
     editorText: (from = 0, to) => activeEditor()?.view.state.doc.sliceString(from, to) ?? null,
     insertAfter(after, text) {

@@ -1,6 +1,6 @@
 /**
  * Import Settings… with a JetBrains `settings.zip`: maps the archive's colour
- * schemes, keymaps, fonts, tabs and indents, live templates, inspection profiles, plugins, and the editor /
+ * schemes, keymaps, fonts, tabs and indents, inspection profiles, plugins, and the editor /
  * general options OpenIDEA has to settings writes, after a confirmation listing
  * them. Only keys present in the archive are written (JetBrains leaves defaults
  * out). The rest is listed as not imported.
@@ -26,8 +26,6 @@ import { useProject } from "@/platform/project";
 import { maybeDatabaseService, notifications } from "@/workbench/contributions";
 import { ask } from "@/workbench/messages";
 import { loadRecent } from "@/features/welcome/recent";
-import { parseJetBrainsTemplates, type JetBrainsTemplateImport } from "@/features/templates/live/jetbrains";
-import { saveImportedTemplates } from "@/features/templates/live/store";
 import styles from "./app.module.css";
 import { parseJetBrainsInspections } from "./jetbrainsInspections";
 import {
@@ -65,8 +63,6 @@ export interface JetBrainsImportPlan {
   plugins?: JetBrainsPluginsImport;
   /** The Database tool's data sources, added app-wide once after confirmation. */
   dataSources?: DataSource[];
-  /** Custom live templates are committed once after confirmation, not through settings writes. */
-  liveTemplates?: JetBrainsTemplateImport;
 }
 
 /** The settings the import builds on (`settingsGetGlobal`). */
@@ -220,7 +216,7 @@ export async function planJetBrainsImport(
   bundle: JetBrainsSettings,
   current: CurrentSettings,
   fontHeight: FontHeight = measuredFontHeight,
-  languages?: readonly LanguageInfo[],
+  _languages?: readonly LanguageInfo[],
   jdkAt: JdkAt = jdkHome,
 ): Promise<JetBrainsImportPlan> {
   const { editor } = current;
@@ -485,21 +481,6 @@ export async function planJetBrainsImport(
   );
   add("languages.java.gradle.userHome", gradleUserHome || undefined, tx("Gradle user home"));
 
-  const templateFiles = Object.fromEntries(
-    Object.entries(bundle.files).filter(([file]) => /^templates\/[^/]+\.xml$/.test(file)),
-  );
-  if (Object.keys(templateFiles).length) {
-    const catalog = languages ?? (await commands.languages().catch(() => []));
-    const parsed = parseJetBrainsTemplates(templateFiles, catalog);
-    if (parsed.templates.length || parsed.skipped.length || parsed.invalid.length) {
-      plan.liveTemplates = parsed;
-      const imported = parsed.templates.length;
-      const skipped = parsed.skipped.length + parsed.invalid.length;
-      plan.rows.push({ label: tx("Live templates"), value: tx`${imported} imported, ${skipped} skipped` });
-      for (const file of parsed.invalid) if (!plan.invalid.includes(file)) plan.invalid.push(file);
-    }
-  }
-
   const inspectionFiles = Object.fromEntries(
     Object.entries(bundle.files).filter(([file]) => /^inspection\/[^/]+\.xml$/.test(file)),
   );
@@ -563,9 +544,8 @@ function useSuggestions(pending: Promise<PluginSuggestions | null> | undefined) 
 }
 
 function Summary({ plan, pending }: { plan: JetBrainsImportPlan; pending?: Promise<PluginSuggestions | null> }) {
-  const left = [...plan.skipped, ...(plan.liveTemplates?.skipped ?? []), ...plan.invalid];
+  const left = [...plan.skipped, ...plan.invalid];
   const unknown = plan.unknownActions;
-  const unsupported = plan.liveTemplates?.unsupported.join(", ") ?? "";
   const unmapped = plan.unmappedInspections;
   const suggestions = useSuggestions(pending);
   const plugins = [...(plan.plugins?.unmapped ?? []), ...(suggestions?.unavailable ?? [])];
@@ -592,7 +572,6 @@ function Summary({ plan, pending }: { plan: JetBrainsImportPlan; pending?: Promi
       {plugins.length > 0 && (
         <div>{tx`Plugins without a counterpart in OpenIDEA (${plugins.length}): ${plugins.join(", ")}.`}</div>
       )}
-      {unsupported && <div>{tx`Unsupported template expressions (kept as text, not evaluated): ${unsupported}.`}</div>}
       {pending && (
         <div>
           {suggestions === undefined
@@ -634,15 +613,8 @@ export async function importJetBrainsSettings(path: string) {
         .then((market) => suggestPlugins(plugins.candidates, market))
         .catch(() => null)
     : undefined;
-  if (
-    !plan.writes.length &&
-    !plan.liveTemplates?.templates.length &&
-    !pending &&
-    !plugins?.vim &&
-    !hasRecent &&
-    !plan.dataSources?.length
-  ) {
-    const details = [...plan.invalid, ...(plan.liveTemplates?.skipped ?? [])].join(", ");
+  if (!plan.writes.length && !pending && !plugins?.vim && !hasRecent && !plan.dataSources?.length) {
+    const details = plan.invalid.join(", ");
     notifications().notify({
       level: "warning",
       title: "No settings OpenIDEA can import were found",
@@ -662,7 +634,6 @@ export async function importJetBrainsSettings(path: string) {
   for (const [key, value] of plan.writes)
     // oxlint-disable-next-line no-await-in-loop -- each write updates the settings value stored once at the end
     settings = await call(commands.settingsSet("global", key, JSON.stringify(value)));
-  if (plan.liveTemplates?.templates.length) saveImportedTemplates(plan.liveTemplates.templates);
   useProject.setState({ settings });
   const dataSources = plan.dataSources?.length ? await call(commands.dbImportGlobalSources(plan.dataSources)) : null;
   if (plugins?.vim && !actionToggled(getAction("vim.toggle"))) void executeAction("vim.toggle");

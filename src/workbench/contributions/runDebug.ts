@@ -6,8 +6,8 @@ import { create } from "zustand";
 
 // ---------------------------------------------------------------------------
 // Run executors beside Run and Debug (IDEA's "Run with Coverage", "Profile"),
-// contributed by features and offered by features/run: the run widget's ⋮
-// menu, the gutter ▶ popup and the context menus' "More Run/Debug".
+// contributed by features and offered where a configuration is started: the
+// run widget's ⋮ menu, the gutter ▶ popup and the context menus' "More Run/Debug".
 
 /** What an executor launches for a configuration, and what happens once it exits. */
 export interface ExecutorLaunch {
@@ -67,8 +67,8 @@ export function runExecutors(map = useRunExecutors.getState().executors): RunExe
 
 // ---------------------------------------------------------------------------
 // Run configuration types (IDEA's "Add New Configuration" list), contributed by
-// features and edited by features/run. A type is declarative: its form fields
-// write `RunConfig.params`, and `commandLine` turns them into what is launched.
+// features. A type is declarative: its form fields write `RunConfig.params`, and
+// `commandLine` turns them into what is launched.
 
 export interface RunConfigTypeField {
   /** Key in `RunConfig.params`. */

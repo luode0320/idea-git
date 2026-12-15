@@ -119,7 +119,7 @@ export default defineConfig(() => ({
         "**/src-tauri/**",
         "**/crates/**",
         "**/target/**",
-        // The packages' sources and builds (not `src/features/plugins`).
+        // The packages' sources and builds.
         `${fileURLToPath(new URL("./plugins", import.meta.url))}/**`,
       ],
     },

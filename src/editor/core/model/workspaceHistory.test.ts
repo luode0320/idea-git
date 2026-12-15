@@ -2,13 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { redo, redoDepth, undo, undoDepth, history } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { _provideOpenEditorPaths, workspaceEditHistory } from "@/editor/api";
-import { installWorkspaceEditUndo } from "@/features/code-insight/workspaceUndo";
-import {
-  provideEditorService,
-  provideNotificationService,
-  type EditorService,
-  type NotificationService,
-} from "@/workbench/contributions";
+import { provideEditorService, type EditorService } from "@/workbench/contributions";
 import { emitLocalIdeEvent } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { createMemoryBackend, type MemoryBackend } from "../backend";
@@ -165,32 +159,6 @@ it.each(["closed file", "new split"])("can redo after a %s opens following Undo"
   await vi.waitFor(() => expect(next.currentState().doc.toString()).toBe("new"));
   expect(undoDepth(next.currentState())).toBe(1);
   expect(notify).not.toHaveBeenCalled();
-});
-
-it("keeps the refactoring notification in sync with editor Undo and Redo", async () => {
-  const notices: Parameters<NotificationService["notify"]>[0][] = [];
-  provideNotificationService({
-    notify: (n) => {
-      notices.push(n);
-    },
-  });
-  const stop = installWorkspaceEditUndo();
-  try {
-    const a = await open("/p/A.java");
-    await rename();
-    expect(notices.at(-1)?.actions?.[0]?.label).toBe("Undo");
-    historyStep(a);
-    await vi.waitFor(() => expect(notices.at(-1)?.actions?.[0]?.label).toBe("Redo"));
-    historyStep(a, true);
-    await vi.waitFor(() => expect(notices.at(-1)?.actions?.[0]?.label).toBe("Undo"));
-    await notices.at(-1)!.actions![0]!.run();
-    expect(notices.at(-1)?.actions?.[0]?.label).toBe("Redo");
-    await notices.at(-1)!.actions![0]!.run();
-    expect(a.currentState().doc.toString()).toBe("new");
-    expect(notices.at(-1)?.actions?.[0]?.label).toBe("Undo");
-  } finally {
-    stop();
-  }
 });
 
 it("rebuilds multiple redo markers in order when a closed file opens", async () => {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { solutionFolders, solutionPaths, jsonOutput, dotnetTestArgs, globalRunner, type DotnetProject } from "./dotnet";
-import { dotnetTestType } from "@/features/run/dotnetTypes";
-import { DotnetReports } from "@/features/run/testing/dotnet";
 
 const project: DotnetProject = {
   path: "C:/My Repo/Tests.csproj",
@@ -22,23 +20,6 @@ describe(".NET workspace formats and runners", () => {
         '{ // comment\n "test": { "runner": "Microsoft.Testing.Platform", }, "unused": "https://example.com/,}", }',
       ),
     ).toBe("mtp");
-  });
-  it("keeps SDK options before the legacy MTP argument boundary", () => {
-    const line = dotnetTestType.commandLine({
-      project: project.path,
-      runner: "mtp-legacy",
-      programArgs: "--no-build --filter Name=One",
-      testMethods: '["A.Tests.Two"]',
-    })!;
-    expect(line.args.indexOf("--no-build")).toBeLessThan(line.args.indexOf("--"));
-    expect(line.args.slice(line.args.indexOf("--") + 1)).toEqual(["--filter", "FullyQualifiedName=A.Tests.Two"]);
-  });
-  it.each([
-    ["vstest", ["--cov", "--", "A=1"]],
-    ["mtp", ["--", "A=1", "--cov"]],
-  ])("places %s coverage arguments", (runner, tail) => {
-    const p = { project: project.path, runner, programArgs: "-- A=1", coverageArgs: '["--cov"]' };
-    expect(dotnetTestType.commandLine(p)!.args.slice(-3)).toEqual(tail);
   });
   it("resolves solution projects, XML entities and external references", () => {
     expect(
@@ -79,10 +60,11 @@ describe(".NET workspace formats and runners", () => {
       ),
     ).toEqual([{ path: ["web"], files: [], projects: ["/repo/client/client.esproj"] }]);
   });
-  it("reads JSON despite SDK banners", () =>
+  it("reads JSON despite SDK banners", () => {
     expect(jsonOutput('Welcome\n{"Properties":{"TargetFramework":"net9.0"}}\n')).toEqual({
       Properties: { TargetFramework: "net9.0" },
-    }));
+    });
+  });
   it.each(["vstest", "mtp", "mtp-legacy"] as const)(
     "keeps %s discovery arguments in the correct command layer",
     (runner) => {
@@ -92,30 +74,4 @@ describe(".NET workspace formats and runners", () => {
       expect(args.at(-1)).toBe("--list-tests");
     },
   );
-  it.each(["mtp", "mtp-legacy"])("launches %s with TRX and adapter-native selectors", (runner) => {
-    const p = {
-      project: project.path,
-      framework: "net9.0",
-      runner,
-      adapter: "xunit",
-      testMethods: JSON.stringify(["A.Tests.One", "A.Tests.Two"]),
-    };
-    const line = dotnetTestType.commandLine(p)!;
-    expect(line.args).toContain("--filter-method");
-    expect(line.args).not.toContain("--filter");
-    const reporting = new DotnetReports().launch({
-      id: "test",
-      name: "test",
-      kind: "dotnet-test",
-      ...line,
-      params: p,
-      cwd: null,
-      env: {},
-      isTest: true,
-      detected: true,
-      debugAdapter: null,
-    });
-    expect(reporting.args).toContain("--report-trx");
-    expect(reporting.args).not.toContain("--logger");
-  });
 });

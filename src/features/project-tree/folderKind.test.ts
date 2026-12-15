@@ -3,7 +3,6 @@ import { folderKind, outputFolderKind } from "./folderKind";
 import { validateProjectStructure, type RootFolder } from "@/platform/languageSettings";
 import { directoryIconName } from "@/ui/folderPresentation";
 import { setFileIconTheme, type IconName } from "@/ui/icons";
-import { iconResolver } from "@/features/plugins/iconThemeResolver";
 const build = {
   modules: new Map([
     ["", "maven"],
@@ -139,13 +138,16 @@ describe("icon theme names for folders with a role", () => {
     folderNames: Record<string, string> = NAMES,
     overrides: Record<string, string> = {},
   ) =>
-    setFileIconTheme(
-      iconResolver(
-        { file: "file", folder: "folder", fileExtensions: {}, fileNames: {}, folderNames, roleFolderNames, overrides },
-        themed,
-        () => true,
-      ),
-    );
+    setFileIconTheme({
+      file: () => null,
+      folder: (name, _expanded, _holdsOpen, _path, role) => {
+        if (role && !roleFolderNames?.includes(role)) return null;
+        const icon = folderNames[name];
+        if (icon) return themed(icon);
+        if (role && overrides[role]) return null;
+        return themed("folder");
+      },
+    });
   const icon = (path: string, excluded = false) =>
     directoryIconName({ path: `/p/${path}`, root: "/p", roots, build, excluded });
   const ROLE_FOLDERS: Array<[string, string, boolean, IconName, string]> = [

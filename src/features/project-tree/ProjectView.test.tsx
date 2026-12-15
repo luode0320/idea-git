@@ -34,7 +34,6 @@ import { executeAction, getAction, registerAction } from "@/platform/actions";
 import { useProject } from "@/platform/project";
 import { useRemote } from "@/platform/remote";
 import { useBuildPresentation } from "@/platform/projectPresentation";
-import { iconResolver } from "@/features/plugins/iconThemeResolver";
 import { FILES_DRAG, registerDropTarget, setFileIconTheme, type MenuItem } from "@/ui";
 import { loadOutline } from "./store";
 import { setTreeStickyScroll } from "@/ui/treeStickyScroll";
@@ -2308,22 +2307,23 @@ it("marks file and folder symlinks with the link arrow, leaving real folders and
 describe("icon theme names for folders with a role", () => {
   const source = `${ROOT}/src/main/java`;
   const themed = (icon: string) => `ext:t/${icon}`;
+  const folderNames: Record<string, string> = {
+    java: "folder-java",
+    example: "folder-example",
+    build: "folder-build",
+    app: "folder-app",
+  };
   const useTheme = (roleFolderNames?: string[], overrides: Record<string, string> = {}) =>
-    setFileIconTheme(
-      iconResolver(
-        {
-          file: "file",
-          folder: "folder",
-          fileExtensions: {},
-          fileNames: {},
-          folderNames: { java: "folder-java", example: "folder-example", build: "folder-build", app: "folder-app" },
-          roleFolderNames,
-          overrides,
-        },
-        themed,
-        () => true,
-      ),
-    );
+    setFileIconTheme({
+      file: () => null,
+      folder: (name, _expanded, _holdsOpen, _path, role) => {
+        if (role && !roleFolderNames?.includes(role)) return null;
+        const icon = folderNames[name];
+        if (icon) return themed(icon);
+        if (role && overrides[role]) return null;
+        return themed("folder");
+      },
+    });
   const iconAt = (path: string) =>
     document.querySelector(`[data-project-path="${path}"]`)?.getAttribute("data-project-icon");
 

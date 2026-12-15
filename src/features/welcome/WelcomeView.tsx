@@ -5,8 +5,7 @@ import { executeAction } from "@/platform/actions";
 import { useT, useTx } from "@/platform/i18n";
 import { isTauri } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
-import { useRemoteProgress } from "@/platform/remote";
-import { stageLabel, useConnectDialog } from "@/features/remote-dev/model";
+import { remoteStageLabel, useRemoteProgress } from "@/platform/remote";
 import { Icon, IconButton, Menu, ProgressBar, Spinner, type MenuItem, Button, T } from "@/ui";
 import { useSettingsPages } from "@/workbench/contributions";
 import { ErrorBoundary, Slot } from "@/workbench/ErrorBoundary";
@@ -125,8 +124,8 @@ function Reopening({ location }: { location: string }) {
       </div>
       {progress && (
         <div className={styles.reopeningStage}>
-          <span>{tx(stageLabel(progress.stage)) + percent}</span>
-          <ProgressBar value={progress.fraction} aria-label={tx(stageLabel(progress.stage))} />
+          <span>{tx(remoteStageLabel(progress.stage)) + percent}</span>
+          <ProgressBar value={progress.fraction} aria-label={tx(remoteStageLabel(progress.stage))} />
         </div>
       )}
       <Button size="small" onClick={cancelReopen}>
@@ -143,7 +142,6 @@ export function WelcomeView() {
   const reopening = useSession((s) => s.reopening);
   // A remote project connecting with no dialog or list row to show it (a new window's).
   const connecting = useRemoteProgress((s) => s.location);
-  const connectDialog = useConnectDialog((s) => s.open || s.inWindow);
   const listOpening = useRecent((s) => s.opening);
   const opening = useProject((s) => s.opening);
   const Plugins = useSettingsPages((s) => s.pages.get(PLUGINS_PAGE)?.component);
@@ -156,7 +154,7 @@ export function WelcomeView() {
   }, []);
 
   if (reopening) return <Reopening location={reopening} />;
-  if (connecting && !connectDialog && !listOpening) return <Reopening location={connecting} />;
+  if (connecting && !listOpening) return <Reopening location={connecting} />;
 
   return (
     <div className={styles.welcome}>

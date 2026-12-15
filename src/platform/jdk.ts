@@ -1,7 +1,6 @@
 /**
  * Download JDK (`jdk_download*` commands), shared by the JDK pickers in Settings
  * and the "Download JDK N" fixes offered where a launch or sync lacks a JDK.
- * The one-click fix is the `java.downloadJdk` action (features/tools).
  */
 import { Channel } from "@tauri-apps/api/core";
 import { executeAction, getAction } from "./actions";

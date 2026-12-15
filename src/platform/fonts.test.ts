@@ -163,25 +163,6 @@ describe("discovered Nerd Font fallbacks (#3723)", () => {
     expect(faces).toHaveLength(11);
   });
 
-  it("lets terminalFont pick up discovered families once they land", async () => {
-    const { terminalFont } = await import("../features/terminal/theme");
-    const t = {
-      useEditorFont: true,
-      fontFamily: "JetBrains Mono",
-      fontSize: 10,
-      lineHeight: 1,
-      fallbackFontFamily: "",
-      columnWidth: 1,
-    };
-    const BASE = '"JetBrains Mono Variable", monospace';
-    expect(terminalFont(t, { fontFamily: "JetBrains Mono", fontSize: 10 }, BASE).family).not.toContain("Maple");
-    const fonts = await import("./fonts");
-    fonts.discoverNerdFonts(["Maple Mono NF CN"]);
-    const { family } = terminalFont(t, { fontFamily: "JetBrains Mono", fontSize: 10 }, BASE);
-    expect(family.indexOf('"Maple Mono NF CN"')).toBeGreaterThan(family.indexOf('"Symbols Nerd Font"'));
-    expect(family.endsWith(", monospace")).toBe(true);
-  });
-
   it("uiIconFaces falls back to a discovered family, proportional faces first", async () => {
     const fonts = await import("./fonts");
     expect(fonts.uiIconFaces(["Inter", "Maple Mono NF CN", "Maple Mono NF Propo"])).toEqual(['"Maple Mono NF Propo"']);

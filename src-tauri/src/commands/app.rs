@@ -2,7 +2,7 @@ use crate::state::AppState;
 use ide_command::desktop_command;
 use ide_core::settings::Settings;
 use ide_core::{EventSink, IdeError, IdeResult};
-use ide_language::LanguageInfo;
+use ide_host::language::LanguageInfo;
 use ide_workspace::settings::SettingsScope;
 use ide_workspace::{RecentProject, RecentProjectGroup};
 use serde::{Deserialize, Serialize};
@@ -261,7 +261,6 @@ fn settings_set_now(
     value: &str,
 ) -> IdeResult<Settings> {
     let applied = ide_host::ops::project::set_settings(&state.host, window, scope, key, value)?;
-    ide_host::ops::project::apply_setting(&state.host, window, key);
     if !applied.project_scope
         && (key == "general" || key == "general.openProjectIn")
         && state.host.global_settings.effective().general.open_project_in == "tab"

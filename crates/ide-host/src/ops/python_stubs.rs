@@ -174,13 +174,6 @@ fn walk(items: &[OutlineItem], prefix: &str, f: &mut impl FnMut(String, &Outline
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ide_core::LanguageId;
-    use ide_language::Syntax;
-
-    fn outline(text: &str) -> Vec<OutlineItem> {
-        Syntax::new().outline(&LanguageId::new("python"), text)
-    }
-
     #[test]
     fn candidates_cover_siblings_stub_packages_and_typings() {
         let typings = Path::new("/p/typings");
@@ -229,16 +222,6 @@ mod tests {
         assert_eq!(stub_path(dir.path()), dir.path().join("stubs"));
         std::fs::write(dir.path().join("pyrightconfig.json"), r#"{"stubPath": "types"}"#).unwrap();
         assert_eq!(stub_path(dir.path()), dir.path().join("types"));
-    }
-
-    #[test]
-    fn declarations_match_by_qualified_name() {
-        let py = "def f(a):\n    def inner(): pass\n    return a\n\nclass C:\n    def __init__(self): pass\n    def m(self): pass\n    def extra(self): pass\n\ndef g(): pass\nX = 1\n";
-        let pyi = "from typing import overload\n@overload\ndef f(a: int) -> int: ...\n@overload\ndef f(a: str) -> str: ...\nclass C:\n    def __init__(self) -> None: ...\n    def m(self) -> None: ...\ndef inner() -> None: ...\nX: int\n";
-        let links = match_declarations(&outline(py), &outline(pyi));
-        let names: Vec<(&str, u32, u32)> =
-            links.iter().map(|l| (l.name.as_str(), l.range.start.line, l.target.start.line)).collect();
-        assert_eq!(names, [("f", 0, 2), ("C", 4, 5), ("C.__init__", 5, 6), ("C.m", 6, 7)]);
     }
 
     #[test]

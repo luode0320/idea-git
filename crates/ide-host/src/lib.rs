@@ -10,6 +10,7 @@ pub mod diagnostics_store;
 mod direnv;
 pub mod environment;
 pub mod http_client;
+pub mod language;
 pub mod menu;
 pub mod ops;
 #[cfg(target_os = "macos")]
@@ -22,20 +23,19 @@ pub mod settings_webdav;
 pub mod shell_env;
 pub(crate) mod singleflight;
 pub mod trust;
-mod tsc_watch;
 mod views;
 mod xcode_env;
 
 pub use project::{OpenedProject, Project, history_retention};
 pub use views::ProjectViews;
 
+use crate::language::LanguageRegistry;
 use ide_core::{CancellationToken, IdeError, IdeResult, RequestId, SharedSink};
-use ide_language::{LanguageRegistry, Syntax};
 use ide_workspace::SettingsStore;
 use parking_lot::{Mutex, RwLock};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 /// Event sink for one window (by label).
 pub type SinkFactory = Box<dyn Fn(&str) -> SharedSink + Send + Sync>;
@@ -47,8 +47,6 @@ pub struct HostConfig {
     /// Machine-local tools and rebuildable caches.
     pub local_data_dir: PathBuf,
     pub languages: Arc<LanguageRegistry>,
-    /// Grammars, possibly still being built on another thread.
-    pub syntax: Arc<OnceLock<Arc<Syntax>>>,
     pub sink_for: SinkFactory,
     /// The window that owns what `window` starts (e.g. a settings window's parent).
     pub owner: fn(&str) -> &str,
@@ -61,7 +59,7 @@ pub struct HostConfig {
 #[cfg(test)]
 impl HostConfig {
     /// A host under `base` for unit tests: `config`, `data` and `data` again for the machine-local
-    /// directory, built-in languages, no grammars, a sink that drops events, the window as its own
+    /// directory, built-in languages, a sink that drops events, the window as its own
     /// owner, the current tokio runtime and no project environment. Override fields with
     /// `HostConfig { sink_for: .., ..HostConfig::for_test(base) }`. Call it inside a runtime.
     pub(crate) fn for_test(base: &Path) -> Self {
@@ -70,7 +68,6 @@ impl HostConfig {
             data_dir: base.join("data"),
             local_data_dir: base.join("data"),
             languages: Arc::new(LanguageRegistry::load(None).unwrap()),
-            syntax: Arc::default(),
             sink_for: Box::new(|_| Arc::new(ide_core::NullSink)),
             owner: |w| w,
             runtime: tokio::runtime::Handle::current(),
@@ -95,13 +92,10 @@ pub struct Host {
     pub local_data_dir: PathBuf,
     home_dir: Option<PathBuf>,
     pub languages: Arc<LanguageRegistry>,
-    syntax: Arc<OnceLock<Arc<Syntax>>>,
     pub global_settings: SettingsStore,
     pub dependency_versions: Arc<ide_workspace::dependencies::VersionCache>,
     pub pypi_names: Arc<ide_workspace::dependencies::pypi::NameCache>,
     pub(crate) rebase_editors: Arc<ops::vcs::RebaseEditors>,
-    /// The IDE's Java build: resident javac processes shared by every window's launches.
-    pub(crate) java_build: Arc<ide_build::jbuild::JavaBuildService>,
     pub(crate) metrics_sampler: Mutex<ops::host_metrics::HostMetricsSampler>,
     /// What child processes get beyond this process's environment (Reload Environment, `remoteEnv`).
     pub environment: environment::Environment,
@@ -221,7 +215,6 @@ impl Host {
             data_dir,
             local_data_dir,
             languages,
-            syntax,
             sink_for,
             owner,
             runtime,
@@ -253,10 +246,8 @@ impl Host {
             )),
             pypi_names: Arc::new(ide_workspace::dependencies::pypi::NameCache::new(data_dir.join("cache"))),
             rebase_editors: Default::default(),
-            java_build: Default::default(),
             metrics_sampler: Default::default(),
             languages,
-            syntax,
             config_dir,
             data_dir,
             local_data_dir,
@@ -276,11 +267,6 @@ impl Host {
         host.apply_proxy();
         host.apply_git_executable();
         host
-    }
-
-    /// The tree-sitter grammars (blocks only if start-up warm-up is still running).
-    pub fn syntax(&self) -> Arc<Syntax> {
-        self.syntax.get_or_init(|| Arc::new(Syntax::new())).clone()
     }
 
     /// Every open project (all windows), once each.
@@ -433,9 +419,6 @@ impl Host {
                 crate::project::clear_project_env(&project);
             }
         }
-        if let Some(watch) = &project.tsc_watch {
-            watch.stop();
-        }
         project.documents.clear_workspace_edit_history();
         let root = (!project.light).then(|| project.root.clone());
         let handle = self.spawn_project_shutdown(ShutdownWork { retired: Some(project) });
@@ -542,11 +525,6 @@ impl Host {
         }
     }
 
-    /// Called on desktop exit: stops the Java build servers still alive.
-    pub fn stop_processes_on_exit(&self) {
-        self.java_build.servers.shutdown();
-    }
-
     /// Called before desktop exit, which may bypass document destructors.
     pub fn clear_workspace_edit_history_on_exit(&self) {
         for project in self.projects() {
@@ -557,16 +535,12 @@ impl Host {
     /// Stops what this host started: language servers and runs.
     pub async fn shutdown(&self) {
         self.environment.shutdown();
-        self.java_build.servers.shutdown();
         let projects = unique(self.projects.write().drain().map(|(_, p)| p));
         for project in &projects {
             project.closed.cancel();
             project.files_events_active.store(false, std::sync::atomic::Ordering::Release);
         }
         for project in &projects {
-            if let Some(watch) = &project.tsc_watch {
-                watch.stop();
-            }
             project.documents.clear_workspace_edit_history();
         }
     }

@@ -2,13 +2,11 @@ use crate::Host;
 use crate::ops::blocking;
 use crate::project::Project;
 use ide_command::command;
-use ide_core::{DocId, IdeError, IdeEvent, IdeResult, OutlineItem, Range, TextEdit};
-use ide_language::{FoldRange, SyntaxHighlights};
+use ide_core::{DocId, IdeError, IdeEvent, IdeResult, OutlineItem};
 use ide_text::LineEnding;
 use ide_workspace::settings::SettingsScope;
 use ide_workspace::{DocumentEncoding, DocumentInfo, DocumentLanguage, FileDefaults, HistoryEntry};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 /// Opens a read-only virtual document (a Git revision's blob) as an editor
 /// buffer, so syntax features work in it.
@@ -130,104 +128,13 @@ pub async fn doc_set_line_ending(host: &Host, window: &str, doc: DocId, line_end
     blocking(move || project.documents.set_line_ending(doc, line_ending)).await
 }
 
-/// Structure view from the syntax tree: the document's declarations with their kinds.
-/// Normal files reuse the per-document tree cache. Large Markdown files use the syntax
-/// parser's size limit for heading outlines.
-#[command(trust = always)]
-pub async fn doc_outline(host: &Host, window: &str, doc: DocId) -> IdeResult<Vec<OutlineItem>> {
-    let project = host.project(window)?;
-    blocking(move || {
-        let snap = project.documents.text_snapshot(doc)?;
-        if snap.large && !matches!(snap.language.as_str(), "markdown" | "mdx") {
-            return Ok(Vec::new());
-        }
-        Ok(Arc::unwrap_or_clone(project.syntax.outline(doc, &snap.language, snap.version, &snap.text)))
-    })
-    .await
-}
-
 /// Structure view of a Flutter file: its declarations with the widgets they build. `None`
-/// when the Dart server published no widgets for it; `doc_outline` then applies.
+/// when the Dart server published no widgets for it.
 #[command(trust = always)]
 pub async fn doc_flutter_outline(host: &Host, window: &str, doc: DocId) -> IdeResult<Option<Vec<OutlineItem>>> {
     // The Dart language server is not part of this build, so no widgets are reported.
     let _ = (host, window, doc);
     Ok(None)
-}
-
-#[command(trust = always)]
-pub async fn doc_folding(host: &Host, window: &str, doc: DocId) -> IdeResult<Vec<FoldRange>> {
-    let project = host.project(window)?;
-    blocking(move || {
-        let snap = project.documents.text_snapshot(doc)?;
-        if snap.large {
-            return Ok(Vec::new());
-        }
-        let folds = Arc::unwrap_or_clone(project.syntax.folding(doc, &snap.language, snap.version, &snap.text));
-        Ok(folds)
-    })
-    .await
-}
-
-/// Tree-sitter highlighting for languages the UI has no CodeMirror mode for;
-/// empty when the grammar has no highlights query or the document is large.
-#[command(trust = always)]
-pub async fn doc_highlights(host: &Host, window: &str, doc: DocId) -> IdeResult<SyntaxHighlights> {
-    let project = host.project(window)?;
-    blocking(move || {
-        let snap = project.documents.text_snapshot(doc)?;
-        if snap.large {
-            return Ok(SyntaxHighlights::default());
-        }
-        Ok(project.syntax.highlights(doc, &snap.language, snap.version, &snap.text))
-    })
-    .await
-}
-
-/// Python class facts for the inheritance inspections: tree-sitter, no language server.
-#[command(trust = always)]
-pub async fn doc_python_facts(host: &Host, window: &str, doc: DocId) -> IdeResult<ide_language::PythonFacts> {
-    // Base names as written, a method's parameters, decorator semantics and its body shape.
-    let project = host.project(window)?;
-    let syntax = host.syntax();
-    let snap = project.documents.text_snapshot(doc)?;
-    blocking(move || Ok(syntax.python_facts(&snap.language, &snap.text))).await
-}
-
-/// Rearrange Code: the edits that put the document's class members in arrangement order (Python,
-/// TypeScript and JavaScript); none when they already are or the language has no arrangement.
-#[command(trust = always)]
-pub async fn doc_rearrange(host: &Host, window: &str, doc: DocId) -> IdeResult<Vec<TextEdit>> {
-    let project = host.project(window)?;
-    let syntax = host.syntax();
-    let snap = project.documents.text_snapshot(doc)?;
-    blocking(move || {
-        let Some(rearranged) = syntax.rearranged(&snap.language, &snap.text) else { return Ok(Vec::new()) };
-        let text = ide_text::Document::new(&snap.text);
-        Ok(text
-            .diff(&rearranged)
-            .changes
-            .into_iter()
-            .map(|c| TextEdit {
-                range: Range::new(text.offset_to_pos(c.from), text.offset_to_pos(c.to)),
-                new_text: c.insert,
-            })
-            .collect())
-    })
-    .await
-}
-
-/// Extend Selection (⌥↑): syntax ranges around `offset`, innermost first.
-/// Large documents fall back to word / line / document ranges.
-#[command(trust = always)]
-pub async fn doc_selection_ranges(host: &Host, window: &str, doc: DocId, offset: u32) -> IdeResult<Vec<Range>> {
-    let project = host.project(window)?;
-    blocking(move || {
-        let snap = project.documents.text_snapshot(doc)?;
-        let language = if snap.large { ide_core::LanguageId::plain_text() } else { snap.language };
-        Ok(project.syntax.selection_ranges(doc, &language, snap.version, &snap.text, offset))
-    })
-    .await
 }
 
 #[command(trust = always)]
@@ -245,15 +152,9 @@ pub async fn history_content(host: &Host, window: &str, id: String) -> IdeResult
 ide_command::domain!(
     doc_commands:
     doc_flutter_outline,
-    doc_folding,
-    doc_highlights,
     doc_language,
     doc_open_virtual,
-    doc_outline,
-    doc_python_facts,
-    doc_rearrange,
     doc_remember_encoding,
-    doc_selection_ranges,
     doc_set_bom,
     doc_set_encoding,
     doc_set_line_ending,

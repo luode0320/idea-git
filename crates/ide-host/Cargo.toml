@@ -18,12 +18,10 @@ ide-vfs.workspace = true
 regex-syntax.workspace = true
 regex-lite = "0.1"
 ide-workspace.workspace = true
-ide-language.workspace = true
 blake3.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 ide-lsp.workspace = true
 ide-vcs.workspace = true
-ide-build.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
 rustls-platform-verifier.workspace = true
@@ -32,7 +30,6 @@ base64.workspace = true
 getrandom = "0.3"
 globset.workspace = true
 ide-ssh.workspace = true
-ide-extension.workspace = true
 semver = "1"
 serde.workspace = true
 jsonschema = { version = "0.33", default-features = false }

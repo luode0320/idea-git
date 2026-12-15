@@ -283,7 +283,7 @@ impl crate::Host {
             if previous == trusted {
                 continue;
             }
-            // Maven reactor modules outside the project are content roots of a trusted project only.
+            // Content roots outside the project are added for a trusted project only.
             if project.content_roots() != roots {
                 project.refresh_index_scope();
                 let p = project.clone();
@@ -293,9 +293,6 @@ impl crate::Host {
                 // Non-Git working copies are found in a trusted project only: they show up (or go) now.
                 let p = project.clone();
                 tokio::task::spawn_blocking(move || p.refresh_backends());
-            }
-            if let Some(watch) = &project.tsc_watch {
-                watch.apply(&self.runtime);
             }
             // Before anything runs `git` (a `/usr/bin` shim that follows `DEVELOPER_DIR`): set or cleared.
             crate::xcode_env::apply(&project);

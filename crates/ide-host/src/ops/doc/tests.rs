@@ -323,36 +323,6 @@ async fn synchronization_only_changes_the_calling_windows_documents() {
     assert_eq!(other.documents.snapshot(other_doc.id).unwrap().text, other_doc.text);
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn rearrange_returns_utf16_edits_that_put_methods_in_order() {
-    let f = Fixture::new();
-    let path = f.project.root.join("board.py");
-    let text = "class Board:\n    def 移动(self):\n        return '→'\n\n    def __init__(self):\n        self.名前 = 1  # 初始化\n";
-    std::fs::write(&path, text).unwrap();
-    let doc = f.open(&path).await.id;
-    let edits = doc_rearrange(&f.host, "main", doc).await.unwrap();
-    let mut rearranged = ide_text::Document::new(text);
-    rearranged.apply_edits(&edits).unwrap();
-    assert_eq!(
-        rearranged.text(),
-        "class Board:\n    def __init__(self):\n        self.名前 = 1  # 初始化\n\n    def 移动(self):\n        return '→'\n"
-    );
-    // Already in order, or broken: nothing to do.
-    // The reordered text has the original's length: move the mtime, or a scan that lands in the
-    // same timestamp tick (common on Windows) keeps the old buffer.
-    let write_later = |text: &str, secs: u64| {
-        std::fs::write(&path, text).unwrap();
-        let file = std::fs::File::options().write(true).open(&path).unwrap();
-        file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(secs)).unwrap();
-    };
-    write_later(&rearranged.text(), 2);
-    f.sync().await;
-    assert!(doc_rearrange(&f.host, "main", doc).await.unwrap().is_empty());
-    write_later("class A:\n    def b(self\n    def __init__(self): ...\n", 4);
-    f.sync().await;
-    assert!(doc_rearrange(&f.host, "main", doc).await.unwrap().is_empty());
-}
-
 const MAPPINGS_CHANGED: &str = "editor.encodings.mappings";
 
 impl Fixture {

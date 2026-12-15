@@ -1,7 +1,7 @@
 use crate::events::{TauriSink, coalescing_sink};
 use ide_core::{EventSink, IdeEvent, IdeResult, SharedSink};
 use ide_host::OpenedProject;
-use ide_language::{LanguageRegistry, Syntax};
+use ide_host::language::LanguageRegistry;
 use ide_workspace::RecentProjects;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
@@ -50,14 +50,6 @@ impl AppState {
         let process_to_main = ide_workspace::process::before_main();
         let process_to_setup = ide_workspace::process::process_age();
         let started = std::time::Instant::now();
-        // Grammar set-up is not needed for the first paint: build it off the main thread.
-        let syntax: Arc<OnceLock<Arc<Syntax>>> = Arc::default();
-        {
-            let syntax = syntax.clone();
-            std::thread::Builder::new().name("openidea-syntax-init".into()).spawn(move || {
-                syntax.get_or_init(|| Arc::new(Syntax::new()));
-            })?;
-        }
         // `OPENIDEA_CONFIG_DIR` / `OPENIDEA_DATA_DIR` move these; an unusable value fails the start.
         let config_dir = ide_host::data_dirs::config_dir(&app.config().identifier)?;
         let data_dir = ide_host::data_dirs::data_dir(&app.config().identifier)?;
@@ -98,7 +90,6 @@ impl AppState {
                 data_dir: data_dir.clone(),
                 local_data_dir,
                 languages: languages.clone(),
-                syntax,
                 sink_for: Box::new(move |window| {
                     coalescing_sink(
                         Arc::new(TauriSink { app: sink_app.clone(), window: Some(window.to_owned()) }),

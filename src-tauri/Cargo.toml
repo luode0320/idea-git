@@ -46,14 +46,12 @@ ide-drag-out.workspace = true
 ide-fonts.workspace = true
 ide-vfs.workspace = true
 ide-workspace.workspace = true
-ide-language.workspace = true
 ide-vcs.workspace = true
 ide-ssh.workspace = true
 ide-host.workspace = true
 ide-command.workspace = true
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 whoami = { version = "2", default-features = false, features = ["std"] }
-ide-extension = { path = "../crates/ide-extension" }
 
 # The RPM update package is written to a private temporary folder before `pkexec rpm` installs it.
 tempfile.workspace = true

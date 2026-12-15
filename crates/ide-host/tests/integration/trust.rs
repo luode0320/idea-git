@@ -106,8 +106,6 @@ async fn malicious_project_stays_editable_then_starts_in_place_after_trust() {
     std::fs::create_dir_all(root.join(".openidea")).unwrap();
     script(&root, "hook", "hook.marker");
     script(&root, "server", "lsp.marker");
-    script(&root, "gradlew", "build.marker");
-    std::fs::write(root.join("build.gradle"), "plugins { id 'java' }").unwrap();
     std::fs::write(root.join("main.py"), "print('safe')\n").unwrap();
     std::fs::write(root.join(".devcontainer.json"), r#"{"postStartCommand":["./hook"]}"#).unwrap();
     std::fs::write(root.join(".openidea/settings.toml"), format!(
@@ -118,40 +116,21 @@ async fn malicious_project_stays_editable_then_starts_in_place_after_trust() {
     assert!(!project.is_trusted());
     let doc = ops::doc::doc_open(&host, "main", root.join("main.py")).await.unwrap();
     ops::doc::doc_save(&host, "main", doc.id).await.unwrap();
-    assert!(project.index.wait_idle(Duration::from_secs(10)));
-    assert!(project.index.status().files > 0);
-    let sync = || {
-        ops::build::build_sync(
-            &host,
-            "main",
-            ide_build::BuildTool::Gradle,
-            ide_core::RequestId(472),
-            false,
-            vec![],
-            None,
-            ops::Channel::new(|_| {}),
-            false,
-        )
-    };
-    assert!(sync().await.is_err(), "restricted build marker: {}", root.join("build.marker").exists());
     assert!(host.authorize("main", TrustClass::Trusted).is_err());
     tokio::time::sleep(Duration::from_millis(200)).await;
-    for marker in ["hook.marker", "lsp.marker", "build.marker"] {
+    for marker in ["hook.marker", "lsp.marker"] {
         assert!(!root.join(marker).exists(), "{marker}");
     }
     host.set_project_trust(&root, true, false).await.unwrap();
     assert!(Arc::ptr_eq(&project, &host.project("main").unwrap()));
     assert_eq!(project.documents.snapshot(doc.id).unwrap().text, doc.text);
-    sync().await.unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
     while !root.join("hook.marker").exists() || !root.join("lsp.marker").exists() {
         assert!(Instant::now() < deadline, "trusted services must start");
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    assert!(root.join("build.marker").exists());
     host.set_project_trust(&root, false, false).await.unwrap();
     assert!(!project.is_trusted());
-    assert!(sync().await.is_err());
     ops::doc::doc_save(&host, "main", doc.id).await.unwrap();
     host.shutdown().await;
 }

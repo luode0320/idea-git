@@ -4,8 +4,8 @@ use crate::state::AppState;
 use ide_command::desktop_command;
 use ide_core::IdeResult;
 use ide_core::event::ServerStatus;
+use ide_host::language::SyntaxCacheStats;
 use ide_host::ops::blocking;
-use ide_language::SyntaxCacheStats;
 use ide_workspace::memory::{self, CpuSampler, MemoryCategory, MemoryRoot, ProcessMemory, ProcessTable};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -85,14 +85,7 @@ pub async fn app_metrics(app: AppHandle, state: State<'_, AppState>) -> IdeResul
     for p in state.projects() {
         m.projects += 1;
         m.open_documents += p.documents.open_documents().len() as u32;
-        // The index and language servers are not part of this build.
-        let s = p.syntax.stats();
-        m.syntax.documents += s.documents;
-        m.syntax.trees += s.trees;
-        m.syntax.tree_text_bytes += s.tree_text_bytes;
-        m.syntax.hits += s.hits;
-        m.syntax.incremental_parses += s.incremental_parses;
-        m.syntax.full_parses += s.full_parses;
+        // The index, syntax trees and language servers are not part of this build.
     }
     m.memory = blocking(move || {
         let table = ProcessTable::snapshot();
@@ -191,13 +184,13 @@ async fn webview_processes(_app: &AppHandle, _state: &AppState) -> Vec<MemoryRoo
 #[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ClearCachesResult {
-    /// Syntax trees dropped (they are rebuilt on demand).
+    /// Syntax trees dropped (always 0: syntax trees are not part of this build).
     pub syntax_trees: u32,
     pub rss_before_bytes: Option<u64>,
     pub rss_after_bytes: Option<u64>,
 }
 
-/// "Clear caches": drops syntax trees and EditorConfig files of the window's
+/// "Clear caches": drops EditorConfig files of the window's
 /// project, shrinks the in-memory index and compacts its on-disk cache.
 /// Ends a process OpenIDEA started (a row of the memory breakdown) and its
 /// children; its owner (language server, run, terminal) sees it exit. Returns
@@ -216,9 +209,8 @@ pub async fn clear_caches(window: Window, state: State<'_, AppState>) -> IdeResu
     let project = state.project(window.label()).ok();
     blocking(move || {
         let rss_before_bytes = own_footprint();
-        let mut syntax_trees = 0;
+        let syntax_trees = 0;
         if let Some(p) = project {
-            syntax_trees = p.syntax.clear() as u32;
             p.documents.editorconfig().clear();
         }
         Ok(ClearCachesResult { syntax_trees, rss_before_bytes, rss_after_bytes: own_footprint() })

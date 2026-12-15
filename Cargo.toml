@@ -15,18 +15,15 @@ authors = ["OpenIDEA contributors"]
 ide-core = { path = "crates/ide-core" }
 ide-vfs = { path = "crates/ide-vfs" }
 ide-text = { path = "crates/ide-text" }
-ide-language = { path = "crates/ide-language" }
 ide-lsp = { path = "crates/ide-lsp" }
 ide-vcs = { path = "crates/ide-vcs" }
 ide-workspace = { path = "crates/ide-workspace" }
-ide-build = { path = "crates/ide-build" }
 ide-clipboard = { path = "crates/ide-clipboard" }
 ide-drag-out = { path = "crates/ide-drag-out" }
 ide-fonts = { path = "crates/ide-fonts" }
 ide-ssh = { path = "crates/ide-ssh" }
 ide-host = { path = "crates/ide-host" }
 ide-command = { path = "crates/ide-command" }
-ide-extension = { path = "crates/ide-extension" }
 ide-cli = { path = "crates/ide-cli" }
 
 # serialization & IPC typing

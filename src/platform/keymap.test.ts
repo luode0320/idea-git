@@ -190,7 +190,7 @@ describe("keymap", () => {
         expect(keys("view.jumpToSource")).toEqual([]);
         expect(keys("debug.memory.jumpToSource")).toEqual([]);
         expect(keys("project.open")).toEqual(preset === "vscode-macos" ? ["Meta+Down"] : common);
-        for (const id of ["debug.jumpToSource", "diff.jumpToSource", "find.popup.openResult"]) {
+        for (const id of ["diff.jumpToSource", "find.popup.openResult"]) {
           expect(keys(id), id).toEqual(common);
         }
         expect(keys("docker.jumpToSource")).toEqual([]);
@@ -239,12 +239,10 @@ describe("keymap", () => {
       const parent = vi.fn();
       const project = vi.fn();
       const diff = vi.fn();
-      const breakpoint = vi.fn();
       const dispose = [
         registerAction({ id: "view.jumpToSource", title: "Parent", run: parent }),
         registerAction({ id: "project.open", title: "Project", when: "projectViewFocus", run: project }),
         registerAction({ id: "diff.jumpToSource", title: "Diff", when: "diffEditorFocus", run: diff }),
-        registerAction({ id: "debug.toggleBreakpoint", title: "Breakpoint", keyWhen: "!popupOpen", run: breakpoint }),
       ];
       const overrides = { "view.jumpToSource": ["Ctrl+F8", "Ctrl+K Ctrl+I", "Alt+Button2"] };
       const press = (code: string) =>
@@ -257,16 +255,15 @@ describe("keymap", () => {
         setContext("projectViewFocus", true);
         press("F8");
         expect(project).toHaveBeenCalledOnce();
-        expect(breakpoint).not.toHaveBeenCalled();
         clearContext("projectViewFocus");
         setContext("diffEditorFocus", true);
         press("KeyK");
         press("KeyI");
         expect(diff).toHaveBeenCalledOnce();
         useKeymap.setState({ overrides: { ...overrides, "diff.jumpToSource": [] } });
+        // A detached child leaves the stroke unused instead of falling back to the parent.
         press("F8");
         expect(diff).toHaveBeenCalledOnce();
-        expect(breakpoint).toHaveBeenCalledOnce();
         expect(parent).not.toHaveBeenCalled();
       } finally {
         clearContext("projectViewFocus");
@@ -392,7 +389,6 @@ describe("keymap", () => {
       "navigate.toggleBookmark",
       "navigate.toggleBookmark3",
       "navigate.toggleBookmarkWithMnemonic",
-      "toolwindow.terminal",
       "toolwindow.closeContent",
     ])("does not run %s from a key a plugin frame without ide.commands passes on", async (id) => {
       expect(FORWARDABLE_ACTIONS.has(id)).toBe(false);
@@ -468,9 +464,13 @@ describe("keymap", () => {
       const text = sources.map((p) => readFileSync(p, "utf8")).join("\n");
       // Ids registered from a template, e.g. `navigate.gotoBookmark${d}`; a bare `prefix.${…}` proves nothing.
       const templated = [...text.matchAll(/`([a-z]+\.[A-Za-z]+)\$\{/g)].map((m) => m[1]!);
+      // A tool window’s action comes from its own registration, e.g. `registerToolWindow({ id: "git" })`.
+      const windows = [...text.matchAll(/registerToolWindow\(\{\s*id:\s*"([^"]+)"/g)].map((m) => `toolwindow.${m[1]}`);
       const unregistered = [...FORWARDABLE_ACTIONS].filter(
         (id) =>
-          !text.includes(`"${id}"`) && !templated.some((prefix) => new RegExp(`^${prefix}[A-Za-z0-9]+$`).test(id)),
+          !text.includes(`"${id}"`) &&
+          !windows.includes(id) &&
+          !templated.some((prefix) => new RegExp(`^${prefix}[A-Za-z0-9]+$`).test(id)),
       );
       expect(sources.length).toBeGreaterThan(100);
       expect(unregistered).toEqual([]);

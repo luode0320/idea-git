@@ -14,7 +14,6 @@ describe("IntelliJ IDEA Classic (macOS)", () => {
     expect(classic["navigate.declaration"]).toContain("Meta+B");
     expect(classic["code.deleteLine"]).toEqual(["Meta+Y"]);
     expect(classic["code.extendSelection"]).toEqual(["Meta+W"]);
-    expect(classic["run.run"]).toEqual(["Shift+F10"]);
   });
 
   it("keeps the macOS keys of everything else", () => {

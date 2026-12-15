@@ -30,7 +30,6 @@ describe("IDEA keymap parity", () => {
     // ChangesView.AddUnversioned; on Windows the diff viewer's Apply Right Side wins while a diff is focused.
     ["vcs.addToVcs", ["Meta+Alt+A"], ["Ctrl+Alt+A"]],
     ["refactor.inline", ["Meta+Alt+N"], ["Ctrl+Alt+N"]],
-    ["debug.resume", ["Meta+Alt+R", "F9"], ["F9"]],
     ["code.quickDefinition", ["Alt+Space", "Meta+Y"], ["Ctrl+Shift+I"]],
     ["editor.copyPathReference", ["Meta+Shift+C"], ["Ctrl+Shift+C"]],
     ["project.open", ["F4", "Meta+Down"], ["F4"]],
@@ -46,13 +45,7 @@ describe("IDEA keymap parity", () => {
     ["project.reloadFromDisk", ["Meta+Alt+Y"], ["Ctrl+Alt+Y"]],
     ["project.expandAll", ["Meta+="], ["Ctrl+="]],
     ["project.collapseAll", ["Meta+-"], ["Ctrl+-"]],
-    ["run.expandAllTests", ["Meta+="], ["Ctrl+="]],
-    ["run.collapseAllTests", ["Meta+-"], ["Ctrl+-"]],
     ["navigate.searchText", ["Meta+Alt+Shift+E"], ["Ctrl+Alt+Shift+E"]],
-    ["db.showDiagram", ["Meta+Alt+Shift+U"], ["Ctrl+Alt+Shift+U"]],
-    // ShowUmlDiagramPopup shares Unshelve Silently's shortcut, which needs the Shelf to have focus.
-    ["db.showDiagramPopup", ["Meta+Alt+U"], ["Ctrl+Alt+U"]],
-    ["python.console.executeSelection", ["Alt+Shift+E"], ["Alt+Shift+E"]],
     ["window.next", ["Meta+Alt+`"], ["Ctrl+Alt+]"]],
     ["window.previous", ["Meta+Alt+Shift+`"], ["Ctrl+Alt+["]],
     ["code.commentBlock", ["Meta+Alt+/", "Ctrl+Shift+/"], ["Ctrl+Shift+/"]],
@@ -125,11 +118,8 @@ describe("IDEA keymap parity", () => {
     ["view.toggleZenMode", [], []],
     ["navigate.nextOccurrence", ["Meta+Alt+Down"], ["Ctrl+Alt+Down"]],
     ["navigate.prevOccurrence", ["Meta+Alt+Up"], ["Ctrl+Alt+Up"]],
-    // Rerun in the Find / Find Usages tool windows uses the Rerun shortcut.
+    // Rerun in the Find tool window uses the Rerun shortcut.
     ["find.rerun", ["Meta+R"], ["Ctrl+F5"]],
-    ["usages.rerun", ["Meta+R"], ["Ctrl+F5"]],
-    // ShowRecentFindUsagesGroup has no shortcut.
-    ["find.recentUsages", [], []],
     // Vcs.Log.GoToRef: Find in the Git Log table.
     ["vcs.log.goToRef", ["Meta+F"], ["Ctrl+F"]],
     ["vcs.log.maximizeCommitMessage", [], []],
@@ -174,15 +164,10 @@ describe("IDEA keymap parity", () => {
     ["code.showErrorDescription", ["Meta+F1"], ["Ctrl+F1"]],
     ["code.moveElementLeft", ["Meta+Alt+Shift+Left"], ["Ctrl+Alt+Shift+Left"]],
     ["code.moveElementRight", ["Meta+Alt+Shift+Right"], ["Ctrl+Alt+Shift+Right"]],
-    ["code.surroundWithLiveTemplate", ["Meta+Alt+J"], ["Ctrl+Alt+J"]],
-    ["code.saveAsLiveTemplate", [], []],
     ["navigate.customRegion", ["Meta+Alt+."], ["Ctrl+Alt+."]],
     ["navigate.showFilePath", ["Meta+Alt+F12"], ["Ctrl+Alt+F12"]],
     ["navigate.nextHighlightedUsage", ["Ctrl+Alt+Down"], ["Ctrl+Alt+Down"]],
-    ["analyze.inspectFile", ["Alt+Shift+I"], ["Alt+Shift+I"]],
     ["project.copyElement", ["F5"], ["F5"]],
-    ["debug.quickEvaluate", ["Meta+Alt+F8", "Alt+Button1"], ["Ctrl+Alt+F8", "Alt+Button1"]],
-    ["run.chooseDebugConfig", ["Ctrl+Alt+D"], ["Alt+Shift+F9"]],
     ["editor.nextSplitter", ["Alt+Tab"], ["Alt+Tab"]],
     ["toolwindow.resizeLeft", ["Ctrl+Alt+Left"], ["Ctrl+Alt+Shift+Left"]],
     ["toolwindow.closeContent", ["Meta+W", "Ctrl+Shift+F4"], ["Ctrl+F4", "Ctrl+Shift+F4"]],
@@ -193,8 +178,6 @@ describe("IDEA keymap parity", () => {
     ["file.saveAs", ["Meta+Shift+S"], ["Ctrl+Shift+S"]],
     ["settings.copyPath", [], []],
     ["file.projectStructure", ["Meta+;"], ["Ctrl+Alt+Shift+S"]],
-    ["build.compileFile", ["Meta+Shift+F9"], ["Ctrl+Shift+F9"]],
-    ["build.buildModule", [], []],
   ])("%s", (id, mac, win) => {
     expect(intellijMacos[id]).toEqual(mac);
     expect(intellijWindows[id]).toEqual(win);
@@ -207,22 +190,16 @@ describe("IDEA keymap parity", () => {
   };
 
   it.each([intellijMacos, intellijWindows])("lets scoped actions win shared keys", (km) => {
-    order(km, "code.splitLine", "http.runRequest");
-    order(km, "code.splitLine", "db.execute");
     order(km, "editor.copyPathReference", "project.copyAbsolutePath");
     order(km, "file.reloadFromDisk", "project.reloadFromDisk");
     order(km, "code.unfold", "project.expandAll");
     order(km, "code.fold", "project.collapseAll");
-    order(km, "code.unfold", "run.expandAllTests");
-    order(km, "code.fold", "run.collapseAllTests");
     order(km, "navigate.nextError", "vcs.changelist.edit");
-    order(km, "debug.setValue", "vcs.changelist.edit");
     order(km, "find.replaceInFile", "find.rerun");
     order(km, "navigate.nextOccurrence", "navigate.nextHighlightedUsage");
     order(km, "code.moveElementLeft", "toolwindow.resizeLeft");
     order(km, "find.inFile", "vcs.log.goToRef");
     order(km, "find.next", "vcs.log.focusTextFilter");
-    order(km, "vcs.log.focusTextFilter", "agents.focusInput");
     order(km, "editor.scrollToCenter", "vcs.log.focusTextFilter");
     // Inline (text editor only) wins over New Branch.
     order(km, "vcs.newBranch", "refactor.inline");

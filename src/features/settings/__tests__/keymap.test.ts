@@ -134,14 +134,11 @@ describe("action shortcut inheritance", () => {
     const actions = [
       { id: docker, title: "Docker", when: "projectOpen", sharedKeyWhen: "servicesViewFocus" },
       { id: "navigate.typeHierarchy", title: "Type Hierarchy" },
-      { id: "db.editData", title: "Edit Data" },
     ];
     for (const preset of ["eclipse-macos", "eclipse-windows"]) {
       const defaults = { preset, overrides: {} };
       expect(resolveBindings(defaults, docker)).toEqual([]);
-      expect(findConflicts(defaults, "F4", "navigate.typeHierarchy", actions).map((c) => c.actionId)).toEqual([
-        "db.editData",
-      ]);
+      expect(findConflicts(defaults, "F4", "navigate.typeHierarchy", actions)).toEqual([]);
     }
     const detached = withBindings(draft, docker, resolveBindings(draft, docker));
     expect(detached[docker]).toEqual(draft.overrides[parent]);

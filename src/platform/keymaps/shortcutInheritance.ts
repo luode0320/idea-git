@@ -4,14 +4,7 @@ import type { Keymap } from "../keymap";
 export const shortcutFamilies: ReadonlyMap<string, readonly string[]> = new Map([
   [
     "view.jumpToSource",
-    [
-      "project.open",
-      "debug.jumpToSource",
-      "debug.memory.jumpToSource",
-      "diff.jumpToSource",
-      "docker.jumpToSource",
-      "find.popup.openResult",
-    ],
+    ["project.open", "debug.memory.jumpToSource", "diff.jumpToSource", "docker.jumpToSource", "find.popup.openResult"],
   ],
 ]);
 

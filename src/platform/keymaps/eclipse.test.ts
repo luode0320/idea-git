@@ -31,65 +31,24 @@ const owners = (km: Record<string, string[]>, key: string) =>
 // Shared shortcuts are intentional only on these separate focused surfaces. Existing
 // parent collisions are not introduced by this preset; new pairs must be reviewed here.
 const shared = [
-  ["navigate.gotoClass", "terminal.new"],
-  ["navigate.gotoLine", "agents.focusInput", "vcs.log.focusTextFilter"],
-  [
-    "navigate.recentLocations",
-    "view.jumpToSource",
-    "project.open",
-    "debug.jumpToSource",
-    "diff.jumpToSource",
-    "find.popup.openResult",
-  ],
-  [
-    "navigate.declaration",
-    "db.goToDdl",
-    "view.jumpToSource",
-    "project.open",
-    "debug.jumpToSource",
-    "diff.jumpToSource",
-    "find.popup.openResult",
-  ],
-  ["navigate.typeHierarchy", "db.editData"],
-  ["navigate.fileStructure", "db.goToColumn"],
-  ["find.replaceInFile", "agents.findInConversation", "vcs.log.goToRef"],
+  ["navigate.gotoLine", "vcs.log.focusTextFilter"],
+  ["navigate.recentLocations", "view.jumpToSource", "project.open", "diff.jumpToSource", "find.popup.openResult"],
+  ["navigate.declaration", "view.jumpToSource", "project.open", "diff.jumpToSource", "find.popup.openResult"],
+  ["find.replaceInFile", "vcs.log.goToRef"],
   ["find.next", "find.popup.nextResult"],
   ["navigate.toggleBookmark", "vcs.log.toggleBookmark"],
   ["navigate.toggleBookmarkWithMnemonic", "vcs.log.toggleBookmarkWithMnemonic"],
   ["find.previous", "find.popup.previousResult"],
   ["find.usages", "project.findUsages"],
-  ["code.quickDocumentation", "db.quickDoc", "debug.setValue", "vcs.changelist.edit", "vcs.shelf.rename"],
-  ["code.reformat", "project.reformatCode", "db.reformatValue", "vcs.reformatCommitMessage"],
+  ["code.quickDocumentation", "vcs.changelist.edit", "vcs.shelf.rename"],
+  ["code.reformat", "project.reformatCode", "vcs.reformatCommitMessage"],
   ["code.optimizeImports", "project.optimizeImports"],
-  ["code.deleteLine", "db.duplicateSource", "project.compareWith", "vcs.showDiff", "vcs.log.changes.showDiff"],
+  ["code.deleteLine", "project.compareWith", "vcs.showDiff", "vcs.log.changes.showDiff"],
   ["code.moveStatementDown", "find.field.recentSearches", "find.popup.recentSearches"],
-  ["code.foldAll", "project.collapseAll", "run.collapseAllTests"],
-  ["project.expandAll", "run.expandAllTests"],
-  ["refactor.rename", "project.rename", "db.rename", "vcs.changelist.edit", "vcs.log.editMessage", "vcs.shelf.rename"],
-  ["refactor.changeSignature", "db.modifyTable"],
+  ["code.foldAll", "project.collapseAll"],
+  ["refactor.rename", "project.rename", "vcs.changelist.edit", "vcs.log.editMessage", "vcs.shelf.rename"],
   ["refactor.move", "project.move"],
   ["editor.closeTab", "toolwindow.closeContent"],
-  ["editor.nextTab", "db.nextResultTab"],
-  ["editor.prevTab", "db.previousResultTab"],
-  ["run.rerun", "debug.rerun", "find.rerun", "usages.rerun"],
-  [
-    "debug.smartStepInto",
-    "db.refresh",
-    "github.refresh",
-    "github.issue.refresh",
-    "github.pullRequest.refresh",
-    "github.pullRequest.timeline.refresh",
-    "vcs.log.refresh",
-  ],
-  [
-    "debug.runToCursor",
-    "db.refresh",
-    "github.refresh",
-    "github.issue.refresh",
-    "github.pullRequest.refresh",
-    "github.pullRequest.timeline.refresh",
-    "vcs.log.refresh",
-  ],
   ["editor.increaseFontSize", "image.zoomIn"],
   ["editor.decreaseFontSize", "image.zoomOut"],
 ];
@@ -195,14 +154,10 @@ describe.each(presets)("%s", (preset, title, km, parent, mod) => {
   });
 });
 
-it("uses the bundled Run / Debug choices rather than assuming Ctrl becomes Cmd", () => {
-  expect(normalized(eclipseWindows["run.debug"]!)).toEqual(normalized(["Alt+Shift+D", "Shift+F9"]));
-  expect(normalized(eclipseWindows["run.run"]!)).toEqual(normalized(["Alt+Shift+X", "Shift+F10"]));
-  expect(eclipseWindows["run.rerun"]).toEqual(["Ctrl+F11"]);
-  expect(owners(eclipseWindows, "F11")).toEqual([]);
-  expect(eclipseMacos["run.debug"]).toEqual(["Meta+F11"]);
-  expect(eclipseMacos["run.run"]).toEqual(["Meta+Shift+F11"]);
-  expect(eclipseMacos["run.rerun"]).toEqual([]);
+it("keeps the bundled Windows bindings and never assumes Ctrl becomes Cmd", () => {
+  expect(normalized(eclipseWindows["navigate.declaration"]!)).toEqual(normalized(["F3"]));
+  expect(normalized(eclipseWindows["editor.nextTab"]!)).toContain(normalizeBinding("Ctrl+PageDown"));
+  expect(eclipseWindows["navigate.navigationBar"]).toEqual(["Alt+Home"]);
   expect(eclipseMacos["navigate.navigationBar"]).toEqual(["Alt+Meta+B"]);
   expect(
     Object.values(eclipseWindows)
@@ -237,7 +192,6 @@ it("renames in the project view although the preset shares Alt+Shift+R with the 
   const shelfRename = vi.fn();
   const editChangelist = vi.fn();
   const quickDoc = vi.fn();
-  const dbRename = vi.fn();
   const refactorRename = vi.fn();
   // The claimants as they ship: `when` + `keyWhen` exactly as registered.
   const EDITOR = "textEditorActive && (editorFocus || !toolWindowFocus)";
@@ -271,13 +225,6 @@ it("renames in the project view although the preset shares Alt+Shift+R with the 
       run: editChangelist,
     }),
     registerAction({ id: "code.quickDocumentation", title: "Quick Documentation", when: EDITOR, run: quickDoc }),
-    registerAction({
-      id: "db.rename",
-      title: "Rename…",
-      when: "projectOpen",
-      keyWhen: "databaseViewFocus",
-      run: dbRename,
-    }),
     registerAction({ id: "refactor.rename", title: "Rename…", when: EDITOR, run: refactorRename }),
   ];
   setContext("projectOpen", true);
@@ -296,7 +243,6 @@ it("renames in the project view although the preset shares Alt+Shift+R with the 
     expect(shelfRename).not.toHaveBeenCalled();
     expect(editChangelist).not.toHaveBeenCalled();
     expect(quickDoc).not.toHaveBeenCalled();
-    expect(dbRename).not.toHaveBeenCalled();
     expect(refactorRename).not.toHaveBeenCalled();
   } finally {
     uninstall();

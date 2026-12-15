@@ -174,34 +174,22 @@ describe("t / locales", () => {
     expect(txTemplate("Push failed")).toBe("Push failed");
     await setLocale("zh");
     expect(txTemplate("ruff is not installed")).toBe("ruff 未安装");
-    expect(txTemplate("Language server 'gopls' is not installed")).toBe("语言服务器 'gopls' 未安装");
+    expect(txTemplate("Branch 'origin/main' is no longer available")).toBe("分支 'origin/main' 已不存在");
     expect(txTemplate("Retry failed")).toBe(`${tx("Retry")}失败`);
     expect(txTemplate("Sync with OS")).toBe("与操作系统同步");
     expect(txTemplate("Something else entirely")).toBe("Something else entirely");
-    expect(txTemplate("Laravel Pint: configuration file /work/shop/build/pint.json does not exist")).toBe(
-      "Laravel Pint：配置文件 /work/shop/build/pint.json 不存在",
+    expect(txTemplate("Deleted branch feature/x in 2 of 3 repositories")).toBe(
+      "已在 3 个仓库中的 2 个仓库里删除分支 feature/x",
     );
-    expect(txTemplate("Laravel Pint: PHP is not installed")).toBe("Laravel Pint：未安装 PHP");
-    expect(
-      txTemplate(
-        "Laravel Pint is selected to reformat PHP files, but the project has no vendor/bin/pint or no pint.json",
-      ),
-    ).toBe("已选择 Laravel Pint 重新格式化 PHP 文件，但项目中没有 vendor/bin/pint 或 pint.json");
-    expect(
-      txTemplate(
-        "The PHP language server can't rename this symbol; renaming only the plugin's indexed names would leave it half renamed",
-      ),
-    ).toBe("语言服务器无法重命名此符号（PHP）；仅重命名插件索引的名称会导致重命名不完整");
-    expect(
-      txTemplate(
-        "The Ruby language server can't rename this symbol; renaming only the plugin's indexed names would leave it half renamed",
-      ),
-    ).toBe("语言服务器无法重命名此符号（Ruby 语言）；仅重命名插件索引的名称会导致重命名不完整");
+    expect(txTemplate("Git LFS is not installed.")).toBe("未安装 Git LFS。");
+    expect(txTemplate("Checkout and Rebase onto 'origin/main'")).toBe("签出并变基到 'origin/main'");
+    expect(txTemplate("Merge 'feature/x' into 'main'")).toBe("将 'feature/x' 合并到 'main'");
+    expect(txTemplate("'abc1234' was not found in the log")).toBe("在日志中找不到 'abc1234'");
   });
 
   it("matches a count placeholder only with a number", async () => {
     await setLocale("zh");
-    expect(txTemplate("12 found")).toBe("找到 12 项");
+    expect(txTemplate("12 commits")).toBe("12 个提交");
     expect(txTemplate("Nothing like this found")).toBe("Nothing like this found");
     expect(txTemplate("No implementations found")).toBe("未找到实现");
   });
@@ -222,26 +210,26 @@ describe("t / locales", () => {
   it("translates text built by the tx tag, again after the locale changes", async () => {
     await setLocale("en");
     const name = "orders";
-    const built = tx`Run '${name}'`;
-    expect(built).toBe("Run 'orders'");
+    const built = tx`Branch '${name}' is no longer available`;
+    expect(built).toBe("Branch 'orders' is no longer available");
     expect(tx`Unknown ${name} text`).toBe("Unknown orders text");
     await setLocale("zh");
     // Built before the catalog loaded: primitives passing it through `tx` translate it.
-    expect(tx(built)).toBe("运行 'orders'");
-    expect(txTemplate(built)).toBe("运行 'orders'");
-    const zh = tx`Run '${name}'`;
-    expect(zh).toBe("运行 'orders'");
+    expect(tx(built)).toBe("分支 'orders' 已不存在");
+    expect(txTemplate(built)).toBe("分支 'orders' 已不存在");
+    const zh = tx`Branch '${name}' is no longer available`;
+    expect(zh).toBe("分支 'orders' 已不存在");
     // Values are inserted as written, even when the catalog has an entry for them…
     expect(tx`Rename directory '${"tasks"}' and its usages to:`).toBe("将目录“tasks”及其用法重命名为：");
-    expect(tx`Run '${"Retry"}'`).toBe("运行 'Retry'");
+    expect(tx`Branch '${"main"}' is no longer available`).toBe("分支 'main' 已不存在");
     // …unless they are marked as UI text, which is translated again after a locale change.
-    const marked = tx`Run '${txPart("Retry")}'`;
-    expect(marked).toBe(`运行 '${tx("Retry")}'`);
+    const marked = tx`Branch '${txPart("Retry")}' is no longer available`;
+    expect(marked).toBe(`分支 '${tx("Retry")}' 已不存在`);
     // Values are inserted as they are, braces included.
     expect(tx`Drop ${"stash@{0}"}? This cannot be undone.`).toBe("是否丢弃 stash@{0}？此操作无法撤消。");
     await setLocale("en");
-    expect(tx(zh)).toBe("Run 'orders'");
-    expect(tx(marked)).toBe("Run 'Retry'");
+    expect(tx(zh)).toBe("Branch 'orders' is no longer available");
+    expect(tx(marked)).toBe("Branch 'Retry' is no longer available");
   });
 
   it("loads the Portuguese catalogs", async () => {
@@ -258,7 +246,7 @@ describe("t / locales", () => {
     expect(t("common.cancel")).toBe("Annuler");
     expect(t("app.keymap.count", { count: 0 })).toBe("0 raccourci");
     expect(tx("Sync with OS")).toBe("Synchroniser avec le système");
-    expect(tx`Run '${"orders"}'`).toBe("Exécuter 'orders'");
+    expect(tx`Merge '${"orders"}' into '${"main"}'`).toBe("Fusionner 'orders' dans 'main'");
     expect(txTemplate("ruff is not installed")).toBe("ruff n'est pas installé");
   });
 

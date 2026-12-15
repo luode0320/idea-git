@@ -23,15 +23,12 @@ describe("Visual Studio and ReSharper keymaps", () => {
     expect(PRESET_TITLES["resharper-windows"]).toBe("ReSharper");
   });
 
-  it("use Visual Studio's debugger and navigation keys", () => {
-    expect(visualStudioWindows["debug.resume"]).toEqual(["F5"]);
-    expect(visualStudioWindows["debug.stepOver"]).toEqual(["F10"]);
-    expect(visualStudioWindows["debug.stepInto"]).toEqual(["F11"]);
-    expect(visualStudioWindows["build.buildProject"]).toEqual(["F7"]);
+  it("use Visual Studio's navigation keys", () => {
     expect(visualStudioWindows["navigate.declaration"]).toEqual(["F12"]);
     expect(visualStudioWindows["find.usages"]).toEqual(["Shift+F12"]);
-    // F9 toggles a breakpoint; Resume moved to F5 instead of keeping IDEA's F9.
-    expect(owners(visualStudioWindows, "F9")).toEqual(["debug.toggleBreakpoint"]);
+    expect(visualStudioWindows["navigate.navigationBar"]).toEqual(["Ctrl+F2"]);
+    // F9 and F10 are free: the debugger actions are trimmed away.
+    expect(owners(visualStudioWindows, "F9")).toEqual([]);
   });
 
   it("layer ReSharper's keys over Visual Studio's", () => {
@@ -39,8 +36,6 @@ describe("Visual Studio and ReSharper keymaps", () => {
     expect(resharperWindows["refactor.rename"]).toEqual(["F2"]);
     expect(resharperWindows["code.showIntentions"]).toContain("Alt+Enter");
     expect(resharperWindows["navigate.declaration"]).toEqual(["Ctrl+B"]);
-    // Inherited from Visual Studio.
-    expect(resharperWindows["debug.stepOver"]).toEqual(["F10"]);
   });
 
   it("take a key from an inherited action that has no context of its own", () => {
@@ -48,7 +43,6 @@ describe("Visual Studio and ReSharper keymaps", () => {
     expect(owners(visualStudioWindows, "Ctrl+.")).toEqual(["code.showIntentions"]);
     // Ctrl+Shift+H is Replace in Files, not Shelve Silently.
     expect(owners(resharperWindows, "Ctrl+Shift+H")).toEqual(["find.replaceInPath"]);
-    expect(owners(visualStudioMacos, "F10")).toEqual(["debug.stepOver"]);
   });
 
   it("keep the trackpad swipes for history on macOS", () => {
@@ -73,9 +67,8 @@ describe("Visual Studio and ReSharper keymaps", () => {
     // Alt+Shift+L is otherwise free on these presets.
     expect(owners(resharperWindows, "Alt+Shift+L")).toEqual(["project.selectOpenedFile"]);
     expect(owners(visualStudioWindows, "Alt+Shift+L")).toEqual(["project.selectOpenedFile"]);
-    // Ctrl+Alt+Shift+B is also Generate DDL to Query Console, which only runs
-    // while the Database tree has focus (keyWhen: databaseViewFocus).
-    expect(owners(resharperWindows, "Ctrl+Alt+Shift+B")).toEqual(["db.ddlToConsole", "navigate.implementation"]);
-    expect(owners(visualStudioWindows, "Ctrl+Alt+Shift+B")).toEqual(["db.ddlToConsole", "navigate.implementation"]);
+    // Ctrl+Alt+Shift+B belongs to Go to Implementation alone now.
+    expect(owners(resharperWindows, "Ctrl+Alt+Shift+B")).toEqual(["navigate.implementation"]);
+    expect(owners(visualStudioWindows, "Ctrl+Alt+Shift+B")).toEqual(["navigate.implementation"]);
   });
 });

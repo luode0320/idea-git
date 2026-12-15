@@ -122,3 +122,5 @@ The plugin API is still a preview.
 2026-12-15 23:58:05 refactor: [前端裁剪] 删除被裁功能目录并收敛 feature 注册表
 
 2026-12-16 00:54:29 refactor: [窗口与菜单收敛] 删除已裁窗口与菜单项并保留 Git 相关入口
+
+2026-12-16 01:44:37 refactor: [keymap 与文本目录收敛] 删除已裁动作绑定与死文案 key 并保持双语一致

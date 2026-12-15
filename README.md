@@ -98,3 +98,7 @@ The plugin API is still a preview.
 [Apache 2.0](LICENSE). Bundled third-party assets are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
 <sub>Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o.</sub>
+
+## 改动日志
+
+2026-12-15 02:56:41 chore: [建立裁剪门禁与基线] 新增 check:trim 残留门禁与 Git 运行态验证清单

@@ -94,11 +94,6 @@ pub async fn app_metrics(app: AppHandle, state: State<'_, AppState>) -> IdeResul
         m.syntax.incremental_parses += s.incremental_parses;
         m.syntax.full_parses += s.full_parses;
     }
-    for r in state.processes.list().into_iter().filter(|r| r.running) {
-        if let Some(pid) = r.pid {
-            roots.push(process_root(pid, r.name, "Run"));
-        }
-    }
     m.memory = blocking(move || {
         let table = ProcessTable::snapshot();
         let me = std::process::id();
@@ -124,10 +119,6 @@ fn own_footprint() -> Option<u64> {
 
 fn project_name(root: &std::path::Path) -> String {
     root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| root.display().to_string())
-}
-
-fn process_root(pid: u32, label: String, kind: &str) -> MemoryRoot {
-    MemoryRoot { pid, category: MemoryCategory::Process, label, detail: Some(kind.into()), with_children: true }
 }
 
 fn openidea_root(pid: u32, label: String, detail: Option<String>) -> MemoryRoot {

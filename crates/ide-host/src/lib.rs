@@ -1,5 +1,5 @@
-//! The IDE backend without a UI toolkit: open projects per window, processes,
-//! settings and version control. The desktop shell (`src-tauri`) wraps one
+//! The IDE backend without a UI toolkit: open projects per window, settings
+//! and version control. The desktop shell (`src-tauri`) wraps one
 //! [`Host`] and adds windows and menus.
 
 mod build_problems;
@@ -9,8 +9,11 @@ pub mod data_dirs;
 pub mod diagnostics_store;
 mod direnv;
 pub mod environment;
+pub mod http_client;
 pub mod menu;
 pub mod ops;
+#[cfg(target_os = "macos")]
+mod pac;
 mod project;
 mod proxy;
 mod requests;
@@ -28,7 +31,6 @@ pub use views::ProjectViews;
 
 use ide_core::{CancellationToken, IdeError, IdeResult, RequestId, SharedSink};
 use ide_language::{LanguageRegistry, Syntax};
-use ide_run::ProcessManager;
 use ide_workspace::SettingsStore;
 use parking_lot::{Mutex, RwLock};
 use std::collections::HashMap;
@@ -97,7 +99,6 @@ pub struct Host {
     pub global_settings: SettingsStore,
     pub dependency_versions: Arc<ide_workspace::dependencies::VersionCache>,
     pub pypi_names: Arc<ide_workspace::dependencies::pypi::NameCache>,
-    pub processes: ProcessManager,
     pub(crate) rebase_editors: Arc<ops::vcs::RebaseEditors>,
     /// The IDE's Java build: resident javac processes shared by every window's launches.
     pub(crate) java_build: Arc<ide_build::jbuild::JavaBuildService>,
@@ -139,7 +140,6 @@ struct DetachedClose {
 }
 
 struct ShutdownWork {
-    processes: Option<ide_run::DetachedProcessKills>,
     retired: Option<Arc<Project>>,
 }
 
@@ -252,7 +252,6 @@ impl Host {
                 data_dir.join("cache/dependency-versions"),
             )),
             pypi_names: Arc::new(ide_workspace::dependencies::pypi::NameCache::new(data_dir.join("cache"))),
-            processes: ProcessManager::new(),
             rebase_editors: Default::default(),
             java_build: Default::default(),
             metrics_sampler: Default::default(),
@@ -438,14 +437,8 @@ impl Host {
             watch.stop();
         }
         project.documents.clear_workspace_edit_history();
-        // Detach runs synchronously so a new project opened in the same window
-        // never collides with them, then terminate them on the background thread.
-        let processes = self.processes.detach_project_kills(&project.root);
         let root = (!project.light).then(|| project.root.clone());
-        let handle = self.spawn_project_shutdown(ShutdownWork {
-            processes: Some(processes),
-            retired: Some(project),
-        });
+        let handle = self.spawn_project_shutdown(ShutdownWork { retired: Some(project) });
         Some(DetachedClose { root, handle })
     }
 
@@ -460,9 +453,6 @@ impl Host {
     /// the closer or, for a detached close, before exit.
     fn spawn_project_shutdown(&self, work: ShutdownWork) -> std::thread::JoinHandle<()> {
         std::thread::spawn(move || {
-            if let Some(processes) = work.processes {
-                processes.kill();
-            }
             // Dropping the project stops its file watcher and index worker, which first finish the
             // batch they are applying (many file events while a build writes its output), so it
             // isn't done on the closing caller's thread (the UI thread for a window close).
@@ -552,11 +542,8 @@ impl Host {
         }
     }
 
-    /// Called on desktop exit: kills the runs still alive. Closing a
-    /// window stops what it started, but a quit from the Dock, the app menu or a logout
-    /// exits without closing the windows, and the process trees would outlive the app.
+    /// Called on desktop exit: stops the Java build servers still alive.
     pub fn stop_processes_on_exit(&self) {
-        self.processes.kill_all();
         self.java_build.servers.shutdown();
     }
 
@@ -582,7 +569,6 @@ impl Host {
             }
             project.documents.clear_workspace_edit_history();
         }
-        self.processes.shutdown().await;
     }
 
     // ---- cancellable requests: the UI allocates ids, `cancel_request` cancels ----

@@ -110,3 +110,5 @@ The plugin API is still a preview.
 2026-12-15 18:28:48 refactor: [裁剪协作插件与远端终端域] 删除 agent/plugin/github/p4/remote/terminal/pair/web/scaffold 与 mobile
 
 2026-12-15 19:18:00 refactor: [裁剪波次二与 SVN 宿主域] 删除 11 个 crate 并最小化 ide-ssh
+
+2026-12-15 20:05:00 refactor: [裁剪波次三] 删除 ide-http、ide-jvm-inspect 与 ide-run 及宿主对应域

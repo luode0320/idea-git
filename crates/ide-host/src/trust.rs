@@ -316,7 +316,6 @@ impl crate::Host {
                 self.environment.project_closed();
                 self.environment.direnv_closed(&project.root);
                 crate::project::clear_project_env(&project);
-                self.processes.kill_project(&project.root);
                 let windows: Vec<_> = self
                     .projects
                     .read()

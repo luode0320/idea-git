@@ -18,7 +18,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-type RunConfigsFlight = crate::singleflight::Singleflight<u64, IdeResult<Vec<ide_run::RunConfig>>>;
 type VcsStatusFlight = crate::singleflight::Singleflight<crate::ops::vcs::VcsStatusKey, IdeResult<Vec<FileStatus>>>;
 
 /// [`Project::excluded_dirs`] and what it was computed from.
@@ -94,10 +93,6 @@ pub struct Project {
     pub(crate) kotlin_debug_notices: Mutex<HashSet<&'static str>>,
     /// What the last builds reported, for the next ones to replace.
     pub(crate) build_problems: Arc<crate::build_problems::BuildProblems>,
-    /// HTTP Client responses (IDEA's `.idea/httpRequests`), in the app data dir.
-    pub http_history: Arc<ide_http::History>,
-    /// Session variables from `client.global.set` in `.http` response handlers.
-    pub http_globals: Arc<Mutex<std::collections::HashMap<String, String>>>,
     /// The connection to the Unity Editor; polled once the UI first asks for its state.
     pub(crate) unity_editor: Arc<UnityEditor>,
     pub(crate) tsc_watch: Option<Arc<crate::tsc_watch::TscWatch>>,
@@ -107,10 +102,6 @@ pub struct Project {
     pub(crate) _scratch_watcher: Option<Watcher>,
     /// Git metadata of repositories whose git directory lies outside the project folder.
     pub(crate) git_metadata: Option<Arc<ide_vcs::MetadataWatch>>,
-    /// The Plots tool window's folder watch, started by the first Python run ([`crate::ops::plots`]).
-    pub(crate) plots_watch: Mutex<Option<notify::RecommendedWatcher>>,
-    /// Coalesces overlapping `run_configs` detections for this project.
-    pub(crate) run_configs_flight: Arc<RunConfigsFlight>,
     /// Coalesces overlapping full `vcs_status` walks for this project.
     pub(crate) vcs_status_flight: Arc<VcsStatusFlight>,
     /// [`Self::exclude_globs`] last compiled for library scans, with the inputs it came from.
@@ -286,11 +277,9 @@ impl Host {
         // synchronous startup walk and a later batch can both observe it.
         let notify_watch_exhausted = Arc::new(AtomicBool::new(false));
         let files_events_active = Arc::new(AtomicBool::new(true));
-        let run_configs_flight: Arc<RunConfigsFlight> = Arc::default();
         let vcs_status_flight: Arc<VcsStatusFlight> = Arc::default();
         let exclusions_epoch: Arc<std::sync::atomic::AtomicU64> = Arc::default();
         let watcher = {
-            let run_configs_flight = run_configs_flight.clone();
             let vcs_status_flight = vcs_status_flight.clone();
             let exclusions_epoch = exclusions_epoch.clone();
             let repos = repos.clone();
@@ -323,7 +312,6 @@ impl Host {
                         || !batch.ignore_rules.is_empty()
                         || !batch.excluded_dirs.is_empty()
                     {
-                        run_configs_flight.invalidate();
                         vcs_status_flight.invalidate();
                     }
                     let (ignored, _ignored_gone) = ignored_changes(batch);
@@ -622,7 +610,6 @@ impl Host {
                 .join("worktrees")
                 .join(&project_key)
         });
-        let http_history = self.project_services(&project_key);
         let project = Arc::new(Project {
             unity_editor,
             trusted,
@@ -651,16 +638,12 @@ impl Host {
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
             kotlin_debug_notices: Mutex::default(),
             build_problems: Arc::default(),
-            http_history,
             worktrees_dir,
-            http_globals: Arc::default(),
             tsc_watch: Some(tsc_watch),
             watcher,
             content_watchers: Mutex::new(content_watchers),
             _scratch_watcher: scratch_watcher,
             git_metadata,
-            plots_watch: Mutex::default(),
-            run_configs_flight,
             vcs_status_flight,
             excluded_dirs: Mutex::default(),
             exclusions_epoch,
@@ -680,12 +663,6 @@ impl Host {
         }
         Ok(OpenedProject { project, carried_untitled })
     }
-
-    /// HTTP Client history of the project at `root`.
-    pub(crate) fn project_services(&self, project_key: &str) -> Arc<ide_http::History> {
-        Arc::new(ide_http::History::new(self.data_dir.join("http-history").join(project_key)))
-    }
-
 }
 
 impl Host {
@@ -760,7 +737,6 @@ impl Host {
                 .join("worktrees")
                 .join(&project_key)
         });
-        let http_history = self.project_services(&project_key);
         let closed = CancellationToken::new();
         let trusted = Arc::new(AtomicBool::new(false));
         let project = Arc::new(Project {
@@ -790,16 +766,12 @@ impl Host {
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
             kotlin_debug_notices: Mutex::default(),
             build_problems: Arc::default(),
-            http_history,
             worktrees_dir,
-            http_globals: Arc::default(),
             tsc_watch: None,
             watcher: Arc::new(watcher),
             content_watchers: Mutex::new(Vec::new()),
             _scratch_watcher: None,
             git_metadata: None,
-            plots_watch: Mutex::default(),
-            run_configs_flight: Arc::default(),
             vcs_status_flight: Arc::default(),
             excluded_dirs: Mutex::default(),
             exclusions_epoch: Arc::default(),
@@ -892,7 +864,6 @@ impl Project {
     /// in-flight scan started before a settings, workspace, or repository change.
     pub(crate) fn invalidate_scans(&self) {
         self.exclusions_epoch.fetch_add(1, Ordering::AcqRel);
-        self.run_configs_flight.invalidate();
         self.vcs_status_flight.invalidate();
     }
 

@@ -4,7 +4,7 @@
 use crate::Host;
 use ide_command::command;
 use ide_core::IdeResult;
-use ide_workspace::memory::{self, CpuSampler, MemoryCategory, MemoryRoot, ProcessMemory, ProcessTable};
+use ide_workspace::memory::{self, CpuSampler, MemoryRoot, ProcessMemory, ProcessTable};
 use ide_workspace::system::SystemSampler;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -71,10 +71,6 @@ fn project_name(root: &Path) -> String {
     root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| root.display().to_string())
 }
 
-fn process_root(pid: u32, label: String, kind: &str) -> MemoryRoot {
-    MemoryRoot { pid, category: MemoryCategory::Process, label, detail: Some(kind.into()), with_children: true }
-}
-
 fn volume_path(host: &Host, window: &str) -> PathBuf {
     if let Ok(p) = host.project(window) {
         return p.root.clone();
@@ -118,16 +114,6 @@ pub(crate) fn disk_space(path: &Path) -> Option<(u64, u64)> {
     }
 }
 
-fn collect_roots(host: &Host) -> Vec<MemoryRoot> {
-    let mut roots = Vec::new();
-    for r in host.processes.list().into_iter().filter(|r| r.running) {
-        if let Some(pid) = r.pid {
-            roots.push(process_root(pid, r.name, "Run"));
-        }
-    }
-    roots
-}
-
 fn resource_share(p: &HostProcess, cores: u32, total_memory: Option<u64>) -> f64 {
     let cpu_share = p.cpu_percent.map(|c| c as f64 / (cores.max(1) as f64 * 100.0)).unwrap_or(0.0);
     let mem_share = match (p.memory_bytes, total_memory.filter(|&t| t > 0)) {
@@ -142,7 +128,7 @@ fn resource_share(p: &HostProcess, cores: u32, total_memory: Option<u64>) -> f64
 #[command(trust = always)]
 pub async fn host_metrics(host: &Arc<Host>, window: &str, include_processes: bool) -> IdeResult<HostMetrics> {
     let disk_target = volume_path(host, window);
-    let roots = if include_processes { collect_roots(host) } else { Vec::new() };
+    let roots: Vec<MemoryRoot> = Vec::new();
     let h = host.clone();
     host.blocking(move || {
         let table = include_processes.then(ProcessTable::snapshot);

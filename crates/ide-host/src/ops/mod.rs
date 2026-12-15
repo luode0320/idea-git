@@ -10,11 +10,8 @@ pub(crate) mod file_mask;
 pub mod fs;
 pub mod history;
 pub mod host_metrics;
-pub mod http;
-pub mod ios;
 pub mod maven_placeholder;
 pub(crate) mod moves;
-pub mod plots;
 pub mod project;
 pub mod python_stubs;
 pub mod refactor;
@@ -24,8 +21,6 @@ pub mod settings_sync;
 pub mod unity;
 pub mod vcs;
 pub mod workspace_edits;
-pub mod xcode_bsp;
-pub mod xcode_clean;
 pub mod xcode_files;
 
 use crate::Host;
@@ -66,17 +61,12 @@ ide_command::domains!(
     fs: crate::ops::fs,
     history: crate::ops::history,
     host_metrics: crate::ops::host_metrics,
-    http: crate::ops::http,
-    ios: crate::ops::ios,
-    plots: crate::ops::plots,
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
     unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,
-    xcode_bsp: crate::ops::xcode_bsp,
-    xcode_clean: crate::ops::xcode_clean,
     xcode_files: crate::ops::xcode_files,
     workspace_edits: crate::ops::workspace_edits,
 );

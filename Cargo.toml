@@ -18,10 +18,8 @@ ide-text = { path = "crates/ide-text" }
 ide-language = { path = "crates/ide-language" }
 ide-lsp = { path = "crates/ide-lsp" }
 ide-vcs = { path = "crates/ide-vcs" }
-ide-run = { path = "crates/ide-run" }
 ide-workspace = { path = "crates/ide-workspace" }
 ide-build = { path = "crates/ide-build" }
-ide-http = { path = "crates/ide-http" }
 ide-clipboard = { path = "crates/ide-clipboard" }
 ide-drag-out = { path = "crates/ide-drag-out" }
 ide-fonts = { path = "crates/ide-fonts" }
@@ -30,7 +28,6 @@ ide-host = { path = "crates/ide-host" }
 ide-command = { path = "crates/ide-command" }
 ide-extension = { path = "crates/ide-extension" }
 ide-cli = { path = "crates/ide-cli" }
-ide-jvm-inspect = { path = "crates/ide-jvm-inspect" }
 
 # serialization & IPC typing
 serde = { version = "1", features = ["derive"] }

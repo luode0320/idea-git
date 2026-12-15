@@ -224,7 +224,7 @@ async fn fetch_script(pac: &str) -> Option<String> {
         return tokio::fs::read_to_string(url.to_file_path().ok()?).await.ok();
     }
     // The PAC host is reached directly: the script is what says which proxy to use.
-    let client = crate::client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).ok()?;
+    let client = crate::http_client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).ok()?;
     client.get(pac).timeout(PAC_FETCH_TIMEOUT).send().await.ok()?.error_for_status().ok()?.text().await.ok()
 }
 
@@ -654,7 +654,7 @@ mod tests {
         let pac_url = format!("http://127.0.0.1:{pac_port}/shared.pac");
 
         // 1. Disabled PAC leaves the builder untouched and triggers no PAC fetch.
-        let disabled = crate::client::build_with_builder(|b| {
+        let disabled = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&pac_url, false)), "", ScriptSlot::shared)
         })
         .unwrap();
@@ -665,7 +665,7 @@ mod tests {
         assert_eq!(pac_hits.load(Ordering::SeqCst), 0);
 
         // 2. Active *_PROXY env var also skips PAC.
-        let env_override = crate::client::build_with_builder(|b| {
+        let env_override = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, true, || Some(settings_with_pac_url(&pac_url, true)), "", ScriptSlot::shared)
         })
         .unwrap();
@@ -676,7 +676,7 @@ mod tests {
         assert_eq!(pac_hits.load(Ordering::SeqCst), 0);
 
         // 3. Enabled PAC wires the shared ScriptSlot; a second client reuses the loaded slot immediately.
-        let client_a = crate::client::build_with_builder(|b| {
+        let client_a = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&pac_url, true)), "", ScriptSlot::shared)
         })
         .unwrap();
@@ -684,7 +684,7 @@ mod tests {
         wait_for_script(&shared_slot).await;
         assert_eq!(client_a.get("http://wired.invalid/one").send().await.unwrap().status(), reqwest::StatusCode::OK);
 
-        let client_b = crate::client::build_with_builder(|b| {
+        let client_b = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&pac_url, true)), "", ScriptSlot::shared)
         })
         .unwrap();
@@ -714,7 +714,7 @@ mod tests {
         let pac_url = format!("http://127.0.0.1:{pac_port}/proxy.pac");
 
         let slot = ScriptSlot::new(pac_url.clone(), SCRIPT_TTL, RETRY_BACKOFF, ROUTE_TTL);
-        let client = crate::client::build_with_builder(|b| {
+        let client = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&pac_url, true)), "", |_| Arc::clone(&slot))
         })
         .unwrap();
@@ -753,7 +753,7 @@ mod tests {
         .unwrap();
         let file_url = reqwest::Url::from_file_path(&file_pac).unwrap().to_string();
         let file_slot = ScriptSlot::new(file_url.clone(), SCRIPT_TTL, RETRY_BACKOFF, ROUTE_TTL);
-        let file_client = crate::client::build_with_builder(|b| {
+        let file_client = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&file_url, true)), "", |_| Arc::clone(&file_slot))
         })
         .unwrap();
@@ -855,7 +855,7 @@ mod tests {
             assert_eq!(resolver.resolve(&reqwest::Url::parse(url).unwrap()), main_route(url), "DIRECT {url}");
         }
 
-        let client = crate::client::build_with_builder(|b| {
+        let client = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(make_settings(&pac_url)), no_proxy, |_| Arc::clone(&slot))
         })
         .unwrap();
@@ -931,7 +931,7 @@ mod tests {
         let pac_url = format!("http://127.0.0.1:{pac_port}/proxy.pac");
         let ttl = Duration::from_millis(60);
         let slot = ScriptSlot::new(pac_url.clone(), ttl, Duration::from_secs(30), ROUTE_TTL);
-        let client = crate::client::build_with_builder(|b| {
+        let client = crate::http_client::build_with_builder(|b| {
             with_pac_from(b, false, || Some(settings_with_pac_url(&pac_url, true)), "", |_| Arc::clone(&slot))
         })
         .unwrap();
@@ -1082,7 +1082,7 @@ mod tests {
 
         // Baseline: no PAC (main behaviour).
         let t0 = Instant::now();
-        let baseline = crate::client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).unwrap();
+        let baseline = crate::http_client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).unwrap();
         let baseline_build = t0.elapsed();
         let t1 = Instant::now();
         assert_eq!(baseline.get(&target).send().await.unwrap().status(), reqwest::StatusCode::OK);
@@ -1092,7 +1092,7 @@ mod tests {
         let closed_port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let closed_url = format!("http://127.0.0.1:{closed_port}/proxy.pac");
         let t2 = Instant::now();
-        let closed_client = crate::client::build_with_builder(|b| {
+        let closed_client = crate::http_client::build_with_builder(|b| {
             with_pac_from(
                 b,
                 false,
@@ -1117,7 +1117,7 @@ mod tests {
         });
         let stalled_url = format!("http://127.0.0.1:{stalled_port}/proxy.pac");
         let t4 = Instant::now();
-        let stalled_client = crate::client::build_with_builder(|b| {
+        let stalled_client = crate::http_client::build_with_builder(|b| {
             with_pac_from(
                 b,
                 false,

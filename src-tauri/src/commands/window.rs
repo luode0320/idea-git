@@ -659,7 +659,7 @@ fn configure_updater_client(
     builder: reqwest::ClientBuilder,
     proxy: &ide_core::proxy_settings::ProxySettings,
 ) -> reqwest::ClientBuilder {
-    ide_http::client::with_proxy(builder, proxy).connect_timeout(UPDATER_CONNECT_TIMEOUT)
+    ide_host::http_client::with_proxy(builder, proxy).connect_timeout(UPDATER_CONNECT_TIMEOUT)
 }
 
 pub(crate) fn updater(app: &AppHandle, source: UpdateSource) -> IdeResult<Option<tauri_plugin_updater::Updater>> {
@@ -703,7 +703,7 @@ pub(crate) async fn check_update(app: &AppHandle, source: UpdateSource) -> IdeRe
     let update = tokio::time::timeout(std::time::Duration::from_secs(60), updater.check())
         .await
         .map_err(|e| IdeError::unavailable(e.to_string()))?
-        .map_err(|e| IdeError::unavailable(ide_http::client::describe(&e)))?;
+        .map_err(|e| IdeError::unavailable(ide_host::http_client::describe(&e)))?;
     Ok(UpdateCheck {
         enabled: true,
         update: update.map(|u| UpdateInfo {
@@ -870,7 +870,7 @@ pub async fn app_release_notes(
     source: UpdateSource,
 ) -> IdeResult<Option<BTreeMap<String, String>>> {
     let endpoints = update_endpoints(&app, source);
-    let client = ide_http::client::shared()?;
+    let client = ide_host::http_client::shared()?;
     for endpoint in endpoints {
         // A hanging endpoint must not leave the page on "Fetching release notes…".
         let fetched = tokio::time::timeout(std::time::Duration::from_secs(15), async {

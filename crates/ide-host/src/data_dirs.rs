@@ -349,9 +349,8 @@ fn copy_profile(source: &Path, target: &Path) -> io::Result<()> {
 }
 
 /// Entries of a local-data tree that move to a newly chosen directory.
-/// Non-relocatable tool installs (virtual environments with absolute interpreter
-/// paths) stay behind and are reinstalled on demand, as in `migrate_entries`;
-/// so do registry agents, whose saved commands are absolute paths into `agents/tools`.
+/// Registry agents stay behind, because their saved commands are absolute paths
+/// into `agents/tools`; legacy tool installs stay behind as in `migrate_entries`.
 fn custom_entries(root: &Path) -> Vec<PathBuf> {
     let mut entries = local_entries(root);
     let logs = PathBuf::from("logs");
@@ -460,7 +459,6 @@ pub fn migrate(data: &Path, local: &Path) {
     if cfg!(target_os = "windows") {
         relative_tool_shims(&local.join("tools"));
     }
-    ide_tools::drop_moved_venvs(&local.join("tools"));
 }
 
 /// Wrappers written before they named their tool relative to themselves hold its absolute
@@ -479,8 +477,9 @@ fn migrate_entries(data: &Path, local: &Path) {
 }
 
 /// The rebuildable entries of the legacy roaming tree that move to Local.
-fn local_entries(data: &Path) -> Vec<PathBuf> {
-    let mut entries: Vec<PathBuf> = [
+/// Legacy `tools` installs stay behind: tool management is no longer part of the IDE.
+fn local_entries(_data: &Path) -> Vec<PathBuf> {
+    let entries: Vec<PathBuf> = [
         "language-server-runtimes",
         "index",
         "cache",
@@ -494,33 +493,6 @@ fn local_entries(data: &Path) -> Vec<PathBuf> {
     .into_iter()
     .map(PathBuf::from)
     .collect();
-    // Virtual environments contain absolute interpreter paths. Keep the old copy
-    // intact; these tools are installed afresh in Local when requested. Registry
-    // agents also have absolute commands in user config, so leave legacy installs.
-    match fs::read_dir(data.join("tools")) {
-        Ok(tools) => {
-            for entry in tools {
-                let entry = match entry {
-                    Ok(entry) => entry,
-                    Err(error) => {
-                        tracing::warn!(%error, "cannot enumerate legacy tool; keeping old data, using Local");
-                        continue;
-                    }
-                };
-                let name = entry.file_name();
-                let venv = ide_tools::registry::TOOLS.iter().any(|tool| {
-                    name == tool.name && matches!(tool.method, ide_tools::registry::Method::PipVenv { .. })
-                });
-                if venv {
-                    tracing::info!(?name, "leaving non-relocatable legacy tool; reinstall into Local when needed");
-                } else {
-                    entries.push(Path::new("tools").join(name));
-                }
-            }
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => tracing::warn!(%error, "cannot enumerate legacy tools; keeping old data, using Local"),
-    }
     entries
 }
 
@@ -957,16 +929,15 @@ mod tests {
         let old = tmp.path().join("old");
         let new = tmp.path().join("new");
         fs::create_dir_all(old.join("tools/demo/bin")).unwrap();
-        let wrapper = format!("@echo off\r\n\"{}/payload.exe\" %*\r\n", old.join("tools/demo").display());
-        fs::write(old.join("tools/demo/bin/demo.cmd"), wrapper).unwrap();
-        fs::create_dir_all(old.join("tools/ty/venv")).unwrap();
+        fs::write(old.join("tools/demo/bin/demo.cmd"), "payload").unwrap();
         fs::write(old.join("git-credentials.json"), "secret").unwrap();
         fs::create_dir_all(old.join("index")).unwrap();
+        fs::write(old.join("index/one"), "index").unwrap();
         migrate_entries(&old, &new);
-        assert!(!old.join("tools/demo").exists());
-        assert!(old.join("tools/ty/venv").exists());
+        // Legacy tool installs are no longer managed by the IDE and stay behind.
+        assert!(old.join("tools/demo/bin/demo.cmd").exists());
         assert!(old.join("git-credentials.json").exists());
-        assert!(fs::read_to_string(new.join("tools/demo/bin/demo.cmd")).unwrap().contains("%~dp0.."));
+        assert_eq!(fs::read_to_string(new.join("index/one")).unwrap(), "index");
         fs::create_dir_all(old.join("index")).unwrap();
         fs::write(old.join("index/legacy"), "old").unwrap();
         migrate_entries(&old, &new);
@@ -1150,7 +1121,8 @@ mod tests {
         assert!(!marker.exists());
         assert_eq!(fs::read_to_string(to.join("index/p1/symbols")).unwrap(), "index");
         assert_eq!(fs::read_to_string(to.join("cache/p1/build")).unwrap(), "cache");
-        assert!(to.join("tools/demo/bin/demo.cmd").exists());
+        assert!(from.join("tools/demo/bin/demo.cmd").exists());
+        assert!(!to.join("tools").exists());
         assert!(!from.join("index").exists());
         // Roaming content is not local data and stays behind.
         assert_eq!(fs::read_to_string(from.join("history")).unwrap(), "roaming stays");

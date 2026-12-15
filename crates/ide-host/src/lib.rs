@@ -2,20 +2,15 @@
 //! settings and version control. The desktop shell (`src-tauri`) wraps one
 //! [`Host`] and adds windows and menus.
 
-pub mod android_env;
 mod build_problems;
 pub mod catalogue;
 pub(crate) mod clone;
 pub mod data_dirs;
-pub mod devcontainer;
 pub mod diagnostics_store;
 mod direnv;
 pub mod environment;
-mod java_runtime;
 pub mod menu;
-mod metals;
 pub mod ops;
-mod phpstan;
 mod project;
 mod proxy;
 mod requests;
@@ -23,10 +18,7 @@ pub mod rpc;
 pub mod settings_webdav;
 pub mod shell_env;
 pub(crate) mod singleflight;
-pub mod svn;
-mod swiftlint;
 pub mod trust;
-mod ts_code_style;
 mod tsc_watch;
 mod views;
 mod xcode_env;
@@ -89,13 +81,9 @@ pub struct Host {
     pub(crate) local_desktop: bool,
     /// Finders of non-Git working copies ([`Host::with_vcs_provider`]); Git is built in.
     pub(crate) vcs_providers: Vec<Arc<dyn ide_vcs::BackendProvider>>,
-    /// Subversion is on ([`Host::with_subversion`]); `Some(true)` shows svn's prompts in dialogs.
-    pub(crate) subversion: Option<bool>,
 /// Every `Diagnostics` event the host ever emitted, per file and producer,
 /// independent of windows and reports.
     pub diagnostics: Arc<diagnostics_store::DiagnosticsStore>,
-/// Dev containers a window is attached to.
-    pub dev_containers_attached: Arc<devcontainer::AttachedContainers>,
     /// Projects the MCP server serves without a window.
     pub trust: std::sync::Arc<trust::TrustStore>,
     pub config_dir: PathBuf,
@@ -114,8 +102,6 @@ pub struct Host {
     /// The IDE's Java build: resident javac processes shared by every window's launches.
     pub(crate) java_build: Arc<ide_build::jbuild::JavaBuildService>,
     pub(crate) metrics_sampler: Mutex<ops::host_metrics::HostMetricsSampler>,
-    /// SSH connections of Settings › SSH Configurations.
-    pub ssh: Arc<ide_ssh::SshManager>,
     /// What child processes get beyond this process's environment (Reload Environment, `remoteEnv`).
     pub environment: environment::Environment,
     /// The HTTP proxy's saved password (see `proxy.rs`).
@@ -213,14 +199,6 @@ impl Host {
         self
     }
 
-    /// Adds Subversion: every project gets its own svn settings ([`svn`]) and finds its
-    /// working copies. `prompts` routes svn's login and certificate prompts to the project's
-    /// window (the desktop app, which answers them with `ssh_askpass_answer`).
-    pub fn with_subversion(mut self, prompts: bool) -> Self {
-        self.subversion = Some(prompts);
-        self
-    }
-
     /// Sets the global event sink used for app-wide background task updates.
     pub fn with_global_sink(self, sink: SharedSink) -> Self {
         self.clone_tasks.set_sink(sink);
@@ -257,25 +235,18 @@ impl Host {
             Box::new(move |window| window_sink_for(window))
         });
         let global_settings = SettingsStore::load(&config_dir, None);
-        let ssh = Arc::new(ide_ssh::SshManager::new(data_dir.join("ssh-passwords.json")));
-        let migration = ssh.clone();
-        runtime.spawn_blocking(move || migration.start_password_migration());
-        ssh.set_configs(global_settings.effective().ssh.configs);
         let global_sink = (sink_for)("main");
         let host = Self {
             local_desktop: false,
             vcs_providers: Vec::new(),
-            subversion: None,
             diagnostics,
-            dev_containers_attached: Default::default(),
             trust: std::sync::Arc::new(trust::TrustStore::load(&config_dir, &data_dir)),
             proxy_password: ide_ssh::secrets::SecretFile::new(data_dir.join("proxy-password.json")),
             settings_sync_password: ide_ssh::secrets::SecretFile::new(data_dir.join("settings-sync-password.json")),
             settings_sync_session_password: Mutex::default(),
             jupyter_tokens: ide_ssh::secrets::SecretFile::new(data_dir.join("jupyter-tokens.json")),
             proxy_session_password: Mutex::default(),
-            ssh,
-            environment: environment::Environment::new(project_environment, local_data_dir.clone()),
+            environment: environment::Environment::new(project_environment),
             global_settings,
             dependency_versions: Arc::new(ide_workspace::dependencies::VersionCache::new(
                 data_dir.join("cache/dependency-versions"),
@@ -304,17 +275,7 @@ impl Host {
             open_locks: Default::default(),
         };
         host.apply_proxy();
-        host.apply_added_jdks();
         host.apply_git_executable();
-        // Before any project starts jdtls; the deleting itself can take a while.
-        let unused = ide_sdk::jdtls_workspaces::take_unused(
-            &host.local_data_dir,
-            ide_sdk::jdtls_workspaces::UNUSED_FOR,
-            ide_sdk::jdtls_workspaces::MAX_KEPT,
-        );
-        if !unused.is_empty() {
-            std::thread::spawn(move || ide_sdk::jdtls_workspaces::remove(unused));
-        }
         host
     }
 
@@ -470,15 +431,8 @@ impl Host {
             self.environment.project_closed();
             if self.windows_for_root(&project.root).is_empty() {
                 self.environment.direnv_closed(&project.root);
-                crate::android_env::project_closed(&project);
                 crate::project::clear_project_env(&project);
             }
-        }
-        if let Some(phpstan) = &project.phpstan {
-            phpstan.stop();
-        }
-        if let Some(swiftlint) = &project.swiftlint {
-            swiftlint.stop();
         }
         if let Some(watch) = &project.tsc_watch {
             watch.stop();
@@ -623,12 +577,6 @@ impl Host {
             project.files_events_active.store(false, std::sync::atomic::Ordering::Release);
         }
         for project in &projects {
-            if let Some(phpstan) = &project.phpstan {
-                phpstan.stop();
-            }
-            if let Some(swiftlint) = &project.swiftlint {
-                swiftlint.stop();
-            }
             if let Some(watch) = &project.tsc_watch {
                 watch.stop();
             }
@@ -694,12 +642,6 @@ impl Host {
 }
 
 impl Host {
-    /// Lists the JDKs added by hand (global Settings › SDKs) with the detected ones.
-    pub fn apply_added_jdks(&self) {
-        let homes = self.global_settings.effective().languages.java.added_jdks;
-        ide_sdk::java::set_added_jdks(homes.into_iter().map(PathBuf::from));
-    }
-
     /// Global Settings › Version Control › Git › Path to Git executable, for git started outside
     /// a project's repositories (clone, init, agents, gh, plugins). A project's own value stays
     /// with its repositories ([`Project::repos`]).

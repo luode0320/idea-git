@@ -5,7 +5,6 @@ use crate::Host;
 use ide_core::workflow_settings::VcsMappings;
 use ide_core::{CancellationToken, IdeError, IdeEvent, IdeResult, LanguageId, SharedSink};
 use ide_language::{FileTypes, LanguageRegistry, SyntaxCache};
-use ide_syntax::StructureService;
 use ide_text::{AppliedChange, ByteEdit};
 use ide_vcs::{Backend, BackendProvider, FileStatus, Repo, Repos};
 use ide_vfs::Watcher;
@@ -21,11 +20,6 @@ use std::time::Duration;
 
 type RunConfigsFlight = crate::singleflight::Singleflight<u64, IdeResult<Vec<ide_run::RunConfig>>>;
 type VcsStatusFlight = crate::singleflight::Singleflight<crate::ops::vcs::VcsStatusKey, IdeResult<Vec<FileStatus>>>;
-type LibrariesFlight = crate::singleflight::StreamSingleflight<
-    (u64, String, u64),
-    Vec<ide_sdk::libraries::LibraryGroup>,
-    Vec<ide_sdk::libraries::LibraryGroup>,
->;
 
 /// [`Project::excluded_dirs`] and what it was computed from.
 struct ExcludedDirs {
@@ -76,19 +70,14 @@ pub struct Project {
     /// Held for a whole scan of `backends`, so overlapping scans (project open, trust change)
     /// finish in turn and the last one reads the current trust.
     backend_scan: Arc<Mutex<()>>,
-    /// Folders with a working-copy marker that a scan did not make roots (svn missing, a format
+    /// Folders with a working-copy marker that a scan did not make roots (a client missing, a format
     /// it cannot read), with the marker's time then: saving files there does not scan again
-    /// until the marker or the svn settings change.
+    /// until the marker changes.
     unresolved_markers: Arc<Mutex<HashMap<PathBuf, Option<std::time::SystemTime>>>>,
-    /// How svn runs for this project (Settings › Version Control › Subversion, its prompts);
-    /// `None` without Subversion support.
-    pub svn: Option<Arc<ide_svn::SvnContext>>,
     /// Explicitly opened external logs remain read-only and outside project indexing.
     pub(crate) external_log_repos: RwLock<Vec<Arc<Repo>>>,
     /// Incrementally maintained syntax trees of the open documents.
     pub syntax: Arc<SyntaxCache>,
-    /// Tree-sitter structure queries (LSP fallback) over `syntax`.
-    pub structure: Arc<StructureService>,
     /// Roots auto-detected from build files; see [`Project::roots`].
     pub detected_roots: Arc<RwLock<Vec<SourceFolder>>>,
     /// Roots detected in the Maven modules outside the project (linked POMs, `../` reactor
@@ -111,8 +100,6 @@ pub struct Project {
     pub http_globals: Arc<Mutex<std::collections::HashMap<String, String>>>,
     /// The connection to the Unity Editor; polled once the UI first asks for its state.
     pub(crate) unity_editor: Arc<UnityEditor>,
-    pub(crate) phpstan: Option<Arc<crate::phpstan::Phpstan>>,
-    pub(crate) swiftlint: Option<Arc<crate::swiftlint::SwiftLint>>,
     pub(crate) tsc_watch: Option<Arc<crate::tsc_watch::TscWatch>>,
     pub(crate) watcher: Arc<Watcher>,
     /// Watchers of the Project Structure content roots outside the project folder.
@@ -126,8 +113,6 @@ pub struct Project {
     pub(crate) run_configs_flight: Arc<RunConfigsFlight>,
     /// Coalesces overlapping full `vcs_status` walks for this project.
     pub(crate) vcs_status_flight: Arc<VcsStatusFlight>,
-    /// Coalesces overlapping `sdk_project_libraries` streams for this project.
-    pub(crate) libraries_flight: Arc<LibrariesFlight>,
     /// [`Self::exclude_globs`] last compiled for library scans, with the inputs it came from.
     excluded_dirs: Mutex<Option<ExcludedDirs>>,
     /// Bumped when an input of [`Self::exclude_globs`] on disk may have changed (a build or workspace file).
@@ -135,8 +120,6 @@ pub struct Project {
     /// Where agent task worktrees are created, next to the project root: outside its tree, so
     /// scans, watchers and Git status leave them alone.
     pub(crate) worktrees_dir: PathBuf,
-    /// Keeps `ide_sdk::libraries` watcher-backed caches active while `watcher` is healthy.
-    pub(crate) _library_watch: Arc<Mutex<Option<ide_sdk::libraries::WatchedLibraryRoot>>>,
     /// A LightEdit window's loose files ([`Host::open_light`]): global settings only,
     /// nothing indexed, no language servers, repositories or project services.
     pub light: bool,
@@ -282,31 +265,11 @@ impl Host {
         let unity_editor = UnityEditor::new(root.clone(), sink.clone(), trusted.clone(), closed.clone());
         documents.add_observer(Arc::new(UnityObserver { editor: unity_editor.clone(), settings: settings.clone() }));
 
-        let phpstan = crate::phpstan::Phpstan::new(
-            root.clone(),
-            self.config_dir.clone(),
-            self.data_dir.clone(),
-            settings.clone(),
-            sink.clone(),
-            trusted.clone(),
-        );
-        documents.add_observer(phpstan.clone());
-        let swiftlint = crate::swiftlint::SwiftLint::new(root.clone(), settings.clone(), sink.clone(), trusted.clone());
-        documents.add_observer(swiftlint.clone());
         let tsc_watch = crate::tsc_watch::TscWatch::new(root.clone(), settings.clone(), sink.clone(), trusted.clone());
         documents.add_observer(tsc_watch.clone());
         let repos = Arc::new(RwLock::new(Repos::enclosing(&root)?));
         let backends: Arc<RwLock<Vec<Arc<dyn Backend>>>> = Arc::default();
-        // Subversion's settings and prompts belong to this project (and its window).
-        let svn = self.subversion.map(|prompts| crate::svn::context(&sink, prompts));
-        if let Some(ctx) = &svn {
-            ctx.set_settings(crate::svn::settings(&settings.read_effective(|s| s.vcs.svn.clone())));
-        }
-        let mut providers = self.vcs_providers.clone();
-        if let Some(ctx) = &svn {
-            providers.push(Arc::new(ide_svn::Provider::new(ctx.clone())));
-        }
-        let vcs_providers: Arc<[Arc<dyn BackendProvider>]> = providers.into();
+        let vcs_providers: Arc<[Arc<dyn BackendProvider>]> = self.vcs_providers.clone().into();
         let backend_scan: Arc<Mutex<()>> = Arc::default();
         let unresolved_markers: Arc<Mutex<HashMap<PathBuf, Option<std::time::SystemTime>>>> = Arc::default();
         for repo in repos.read().all() {
@@ -325,17 +288,11 @@ impl Host {
         let files_events_active = Arc::new(AtomicBool::new(true));
         let run_configs_flight: Arc<RunConfigsFlight> = Arc::default();
         let vcs_status_flight: Arc<VcsStatusFlight> = Arc::default();
-        let libraries_flight: Arc<LibrariesFlight> = Arc::default();
         let exclusions_epoch: Arc<std::sync::atomic::AtomicU64> = Arc::default();
-        let library_watch: Arc<Mutex<Option<ide_sdk::libraries::WatchedLibraryRoot>>> = Arc::default();
         let watcher = {
             let run_configs_flight = run_configs_flight.clone();
             let vcs_status_flight = vcs_status_flight.clone();
-            let libraries_flight = libraries_flight.clone();
             let exclusions_epoch = exclusions_epoch.clone();
-            let library_watch = library_watch.clone();
-            let phpstan = phpstan.clone();
-            let swiftlint = swiftlint.clone();
             let repos = repos.clone();
             let git_metadata = git_metadata.clone();
             let settings = settings.clone();
@@ -360,13 +317,6 @@ impl Host {
                 sink.clone(),
                 Box::new(move |batch| {
                     let changed: Vec<PathBuf> = batch.created.iter().chain(&batch.modified).cloned().collect();
-                    ide_sdk::libraries::invalidate_watched_paths(
-                        &root,
-                        &batch.created,
-                        &batch.modified,
-                        &batch.removed,
-                        !batch.ignore_rules.is_empty() || !batch.excluded_dirs.is_empty(),
-                    );
                     if !changed.is_empty()
                         || !batch.removed.is_empty()
                         || !batch.vcs.is_empty()
@@ -375,11 +325,8 @@ impl Host {
                     {
                         run_configs_flight.invalidate();
                         vcs_status_flight.invalidate();
-                        libraries_flight.invalidate();
                     }
                     let (ignored, _ignored_gone) = ignored_changes(batch);
-                    phpstan.files_removed(batch.removed.iter());
-                    swiftlint.files_removed(batch.removed.iter());
                     // Not while loading: a first `use flake` may write `flake.lock` itself.
                     if trusted.load(Ordering::Acquire)
                         && !ide_core::project_env::is_loading(&root)
@@ -576,8 +523,6 @@ impl Host {
                             body: Some(msg),
                         });
                         notify_watch_exhausted.store(true, Ordering::Relaxed);
-                        *library_watch.lock() = None;
-                        libraries_flight.invalidate();
                     }
                 }),
             )?
@@ -601,9 +546,6 @@ impl Host {
                 body: Some(reason),
             });
             notify_watch_exhausted.store(true, Ordering::Relaxed);
-        }
-        if watcher.polling().is_none() && watcher.unwatched_reason().is_none() {
-            *library_watch.lock() = Some(ide_sdk::libraries::watch_library_root(&root));
         }
 
         // Scratch files live outside the project; watch them too so the
@@ -639,7 +581,6 @@ impl Host {
                     &sink,
                     &documents,
                     &history,
-                    Some(&phpstan),
                     &repos,
                 )?;
                 Some((r.clone(), w))
@@ -701,9 +642,7 @@ impl Host {
             vcs_providers,
             backend_scan,
             unresolved_markers,
-            svn,
             external_log_repos: RwLock::default(),
-            structure: Arc::new(StructureService::new(syntax.clone())),
             syntax,
             detected_roots,
             external_roots,
@@ -715,8 +654,6 @@ impl Host {
             http_history,
             worktrees_dir,
             http_globals: Arc::default(),
-            phpstan: Some(phpstan),
-            swiftlint: Some(swiftlint),
             tsc_watch: Some(tsc_watch),
             watcher,
             content_watchers: Mutex::new(content_watchers),
@@ -725,25 +662,16 @@ impl Host {
             plots_watch: Mutex::default(),
             run_configs_flight,
             vcs_status_flight,
-            libraries_flight,
             excluded_dirs: Mutex::default(),
             exclusions_epoch,
-            _library_watch: library_watch,
             files_events_active,
             light: false,
         });
         // Before anything starts a language server or a tool in the project; a trusted project only.
         crate::xcode_env::apply(&project);
-        crate::android_env::apply(&project);
         self.insert_project(window, project.clone());
         let carried_untitled = Some(restore_untitled(&project, carried));
         project.start_unwatched_document_sync(&self.runtime);
-        if let Some(phpstan) = &project.phpstan {
-            phpstan.start(&self.runtime);
-        }
-        if let Some(swiftlint) = &project.swiftlint {
-            swiftlint.start(&self.runtime);
-        }
         if let Some(watch) = &project.tsc_watch {
             watch.apply(&self.runtime);
         }
@@ -853,9 +781,7 @@ impl Host {
             vcs_providers: Arc::new([]),
             backend_scan: Arc::default(),
             unresolved_markers: Arc::default(),
-            svn: None,
             external_log_repos: RwLock::default(),
-            structure: Arc::new(StructureService::new(syntax.clone())),
             syntax,
             detected_roots: Arc::default(),
             external_roots: Arc::default(),
@@ -867,8 +793,6 @@ impl Host {
             http_history,
             worktrees_dir,
             http_globals: Arc::default(),
-            phpstan: None,
-            swiftlint: None,
             tsc_watch: None,
             watcher: Arc::new(watcher),
             content_watchers: Mutex::new(Vec::new()),
@@ -877,10 +801,8 @@ impl Host {
             plots_watch: Mutex::default(),
             run_configs_flight: Arc::default(),
             vcs_status_flight: Arc::default(),
-            libraries_flight: Arc::default(),
             excluded_dirs: Mutex::default(),
             exclusions_epoch: Arc::default(),
-            _library_watch: Arc::default(),
             files_events_active: Arc::new(AtomicBool::new(false)),
             light: true,
             root: dir,
@@ -972,7 +894,6 @@ impl Project {
         self.exclusions_epoch.fetch_add(1, Ordering::AcqRel);
         self.run_configs_flight.invalidate();
         self.vcs_status_flight.invalidate();
-        self.libraries_flight.invalidate();
     }
 
     /// LightEdit: follow external changes to the files of `dir` (its own entries only).
@@ -1259,7 +1180,6 @@ impl Project {
     /// Looks for the non-Git working copies again: they are found in a trusted project only,
     /// so trusting it (or restricting it) changes the answer.
     pub fn refresh_backends(&self) {
-        self.apply_svn_settings();
         self.unresolved_markers.lock().clear();
         let scan = BackendScan {
             backends: &self.backends,
@@ -1270,24 +1190,6 @@ impl Project {
         scan.run(&self.root, &self.settings, &self.sink, &self.build_cache_dir());
     }
 
-    /// Settings › Version Control › Subversion as this project has them, for its next svn
-    /// command. An untrusted project's own svn settings never run (as with its Git executable):
-    /// the global ones apply. Written only when they changed.
-    pub fn apply_svn_settings(&self) {
-        let Some(ctx) = &self.svn else { return };
-        let svn = if self.is_trusted() {
-            self.settings.read_effective(|s| s.vcs.svn.clone())
-        } else {
-            self.settings.layer(ide_workspace::settings::SettingsScope::Global).vcs.svn
-        };
-        let next = crate::svn::settings(&svn);
-        if ctx.settings() != next {
-            ctx.set_settings(next);
-            // Another svn may read the folders this one could not.
-            self.unresolved_markers.lock().clear();
-        }
-    }
-
     /// Tells the UI that what version control reports changed without a file event (a file
     /// was opened for edit).
     pub fn vcs_changed(&self) {
@@ -1295,13 +1197,12 @@ impl Project {
     }
 
     /// The project's non-Git working copies; none while it is in Restricted Mode. A working
-    /// copy rooted where a Git repository is (a folder with both `.git` and `.svn`) is left to
+    /// copy rooted where a Git repository is is left to
     /// Git, so each root is reported once.
     pub fn backends(&self) -> Vec<Arc<dyn Backend>> {
         if !self.is_trusted() {
             return Vec::new();
         }
-        self.apply_svn_settings();
         let repos = self.repos.read();
         self.backends.read().iter().filter(|b| repos.at_root(b.root()).is_none()).cloned().collect()
     }
@@ -1839,7 +1740,6 @@ impl Project {
                 &self.sink,
                 &self.documents,
                 &self.history,
-                self.phpstan.as_ref(),
                 &self.repos,
             ) {
                 watchers.push((r, w));
@@ -2077,10 +1977,9 @@ fn content_root_watcher(
     sink: &SharedSink,
     documents: &Arc<Documents>,
     history: &Arc<LocalHistory>,
-    phpstan: Option<&Arc<crate::phpstan::Phpstan>>,
     repos: &Arc<RwLock<Repos>>,
 ) -> Option<Watcher> {
-    let (phpstan, repos) = (phpstan.cloned(), Arc::downgrade(repos));
+    let repos = Arc::downgrade(repos);
     let (documents, history) = (documents.clone(), history.clone());
     let (root, events) = (dir.to_path_buf(), sink.clone());
     Watcher::start(
@@ -2090,9 +1989,6 @@ fn content_root_watcher(
         Box::new(move |batch| {
             let changed: Vec<PathBuf> = batch.created.iter().chain(&batch.modified).cloned().collect();
             let (ignored, _ignored_gone) = ignored_changes(batch);
-            if let Some(phpstan) = &phpstan {
-                phpstan.files_removed(batch.removed.iter());
-            }
             documents.on_disk_changed(&[&changed[..], &ignored].concat());
             if let Some(scope) = &batch.rescan {
                 documents.on_events_dropped(|path| scope.covers_file(path));

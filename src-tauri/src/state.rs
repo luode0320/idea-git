@@ -110,14 +110,9 @@ impl AppState {
                 project_environment: false,
             })
             .with_local_desktop()
-            .with_subversion(true)
             .with_global_sink(global_sink.clone()),
         );
         let askpass = start_askpass(&app);
-        if let Some(server) = &askpass {
-            // An encrypted SSH key's passphrase is asked for in the same dialog as `ssh`'s.
-            host.ssh.set_auth_prompt(server.prompter());
-        }
         Ok(Self {
             recent: RecentProjects::load(&config_dir),
             updates: Default::default(),

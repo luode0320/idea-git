@@ -49,18 +49,13 @@ ide-workspace.workspace = true
 ide-language.workspace = true
 ide-vcs.workspace = true
 ide-run.workspace = true
-ide-sdk.workspace = true
 ide-http.workspace = true
 ide-ssh.workspace = true
 ide-host.workspace = true
 ide-command.workspace = true
-ide-mcp.workspace = true
-ide-jsonrpc.workspace = true
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 whoami = { version = "2", default-features = false, features = ["std"] }
-ide-tools = { path = "../crates/ide-tools" }
 ide-extension = { path = "../crates/ide-extension" }
-ide-android = { path = "../crates/ide-android" }
 
 # The RPM update package is written to a private temporary folder before `pkexec rpm` installs it.
 tempfile.workspace = true

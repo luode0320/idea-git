@@ -1,17 +1,13 @@
 #[path = "../common/mod.rs"]
 mod common;
 
-#[cfg(unix)]
-mod android_problems;
 mod attached_excludes;
 mod data_dirs;
-mod ij_svn_roots;
 #[cfg(windows)]
 mod network_images;
 mod open_project;
 mod properties;
 mod settings_sync;
-mod svn;
 mod trust;
 #[cfg(unix)]
 mod trust_git_binary;

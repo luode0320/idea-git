@@ -28,10 +28,9 @@ pub async fn rst_preview(
 ) -> IdeResult<String> {
     host.require_trust(window)?;
     let project = host.project(window)?;
-    let config_dir = host.config_dir.clone();
     let cancel = host.begin_project_request(window, request);
     let result = blocking(move || {
-        let python = super::sdk::effective_python(&config_dir, &project, path.parent()).ok_or_else(|| {
+        let python = effective_python(&project, path.parent()).ok_or_else(|| {
             IdeError::unavailable("Choose a Python interpreter for the project to preview reStructuredText.")
         })?;
         render(&python, &path, &text, Some(&cancel))
@@ -39,6 +38,24 @@ pub async fn rst_preview(
     .await;
     host.end_request(request);
     result
+}
+
+/// The Python interpreter the preview runs: the project's virtualenv, else `python3` / `python`
+/// from `PATH`. `None` when neither exists.
+fn effective_python(project: &crate::Project, near: Option<&Path>) -> Option<PathBuf> {
+    let root = near.filter(|p| p.starts_with(&project.root)).unwrap_or(&project.root);
+    for dir in [root, project.root.as_path()] {
+        let venv = if cfg!(windows) {
+            dir.join(".venv").join("Scripts").join("python.exe")
+        } else {
+            dir.join(".venv").join("bin").join("python3")
+        };
+        if venv.is_file() {
+            return Some(venv);
+        }
+    }
+    let search = std::env::var_os("PATH").unwrap_or_default();
+    ["python3", "python"].into_iter().find_map(|name| ide_core::process::find_executable(name, &search))
 }
 
 fn render(python: &Path, path: &Path, text: &str, cancel: Option<&CancellationToken>) -> IdeResult<String> {

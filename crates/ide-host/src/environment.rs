@@ -61,7 +61,6 @@ type DirenvLoads = Arc<Mutex<std::collections::HashMap<PathBuf, (u64, Cancellati
 pub struct Environment {
     /// Whether the open project's `devcontainer.json` applies (the remote server: one project per process).
     project_env: bool,
-    data_dir: PathBuf,
     state: Mutex<State>,
     /// Stops running `postStartCommand`s and direnv loads when the host shuts down.
     cancel: CancellationToken,
@@ -71,10 +70,9 @@ pub struct Environment {
 }
 
 impl Environment {
-    pub(crate) fn new(project_env: bool, data_dir: PathBuf) -> Self {
+    pub(crate) fn new(project_env: bool) -> Self {
         Self {
             project_env,
-            data_dir,
             state: Mutex::default(),
             cancel: CancellationToken::new(),
             direnv: DirenvLoads::default(),
@@ -217,9 +215,7 @@ impl Environment {
                     .get_or_insert_with(|| ide_core::process::login_env().map(|v| v.to_vec()).unwrap_or_default());
                 baseline.clone()
             };
-            let login = login_changes(&|k| std::env::var_os(k), &old, &fresh, &|path| {
-                ide_tools::path_with_tools(&self.data_dir, path)
-            });
+            let login = login_changes(&|k| std::env::var_os(k), &old, &fresh);
             ide_core::process::set_shell_env(fresh);
             self.state.lock().login = login;
         }
@@ -260,25 +256,22 @@ fn merge(login: &Changes, project: &Changes) -> Changes {
 }
 
 /// What children need on top of this process's environment (`process`) to see the login
-/// shell's `fresh` one: changed and new variables, and those `old` (the shell at startup)
-/// had that it no longer sets, when this process took them from it. `PATH` gets the
-/// managed tool folders (`with_tools`) as at startup.
+/// had that it no longer sets, when this process took them from it.
 fn login_changes(
     process: &dyn Fn(&OsStr) -> Option<OsString>,
     old: &[(OsString, OsString)],
     fresh: &[(OsString, OsString)],
-    with_tools: &dyn Fn(&OsStr) -> OsString,
 ) -> Changes {
-    let effective = |k: &OsStr, v: &OsStr| if k == "PATH" { with_tools(v) } else { v.to_owned() };
+    let effective = |v: &OsStr| v.to_owned();
     let mut out = Changes::new();
     for (k, v) in fresh {
-        let v = effective(k, v);
+        let v = effective(v);
         if process(k).as_ref() != Some(&v) {
             out.push((k.clone(), Some(v)));
         }
     }
     for (k, v) in old {
-        if !fresh.iter().any(|(f, _)| f == k) && process(k) == Some(effective(k, v)) {
+        if !fresh.iter().any(|(f, _)| f == k) && process(k) == Some(effective(v)) {
             out.push((k.clone(), None));
         }
     }
@@ -454,28 +447,23 @@ mod tests {
 
     #[test]
     fn reload_changes_are_relative_to_this_process() {
-        // This process took the login shell's environment at startup (the server), PATH with tools.
-        let process = vars(&[("PATH", "/tools:/a"), ("KEEP", "1"), ("EDITED", "old"), ("DROPPED", "x"), ("SSH", "s")]);
+        // This process took the login shell's environment at startup (the server).
+        let process = vars(&[("PATH", "/a"), ("KEEP", "1"), ("EDITED", "old"), ("DROPPED", "x"), ("SSH", "s")]);
         let old = vars(&[("PATH", "/a"), ("KEEP", "1"), ("EDITED", "old"), ("DROPPED", "x")]);
         let fresh = vars(&[("PATH", "/b:/a"), ("KEEP", "1"), ("EDITED", "new"), ("ADDED", "y")]);
         let lookup = |k: &OsStr| process.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
-        let with_tools = |p: &OsStr| {
-            let mut s = OsString::from("/tools:");
-            s.push(p);
-            s
-        };
-        let got = login_changes(&lookup, &old, &fresh, &with_tools);
+        let got = login_changes(&lookup, &old, &fresh);
         assert_eq!(
             got,
             [
-                change("PATH", Some("/tools:/b:/a")),
+                change("PATH", Some("/b:/a")),
                 change("EDITED", Some("new")),
                 change("ADDED", Some("y")),
                 change("DROPPED", None),
             ]
         );
         // Nothing changed: nothing to apply.
-        assert!(login_changes(&lookup, &old, &old, &with_tools).is_empty());
+        assert!(login_changes(&lookup, &old, &old).is_empty());
     }
 
     #[test]
@@ -483,7 +471,7 @@ mod tests {
         // The desktop app: the shell had `FROM_LAUNCHD` with another value than the process.
         let process = vars(&[("FROM_LAUNCHD", "process")]);
         let lookup = |k: &OsStr| process.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
-        let got = login_changes(&lookup, &vars(&[("FROM_LAUNCHD", "shell")]), &[], &|p| p.to_owned());
+        let got = login_changes(&lookup, &vars(&[("FROM_LAUNCHD", "shell")]), &[]);
         assert!(got.is_empty(), "{got:?}");
     }
 

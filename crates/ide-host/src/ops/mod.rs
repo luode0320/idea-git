@@ -2,10 +2,8 @@
 //! [`Host`], the calling window and the command's arguments, and streams through [`Emit`]
 //! callbacks.
 
-pub mod assembly;
 pub mod bdd;
 pub mod bytes;
-pub mod dependencies;
 pub mod doc;
 pub mod env;
 pub(crate) mod file_mask;
@@ -18,17 +16,11 @@ pub mod maven_placeholder;
 pub(crate) mod moves;
 pub mod plots;
 pub mod project;
-pub mod pytest_fixtures;
-mod python;
 pub mod python_stubs;
 pub mod refactor;
 pub mod routes;
 pub mod rst;
-pub mod sdk;
 pub mod settings_sync;
-pub mod ssh;
-pub mod svn;
-pub mod syntax;
 pub mod unity;
 pub mod vcs;
 pub mod workspace_edits;
@@ -67,9 +59,7 @@ impl<T> Clone for Channel<T> {
 
 // Every module that declares `#[command]`s, by domain name.
 ide_command::domains!(
-    assembly: crate::ops::assembly,
     bytes: crate::ops::bytes,
-    dependencies: crate::ops::dependencies,
     doc: crate::ops::doc,
     doc_commands: crate::ops::doc::commands,
     env: crate::ops::env,
@@ -82,10 +72,6 @@ ide_command::domains!(
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
-    sdk: crate::ops::sdk,
-    ssh: crate::ops::ssh,
-    svn: crate::ops::svn,
-    syntax: crate::ops::syntax,
     unity: crate::ops::unity,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,

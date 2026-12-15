@@ -108,16 +108,8 @@ pub fn run() {
 
     let refresh_shell_path = ide_host::shell_env::inherit_login_shell_path(&context.config().identifier);
     // A custom directory from Settings › System Settings › Caches applies here too
-    // (`OPENIDEA_LOCAL_DATA_DIR` still wins), so tools resolve against the new root.
+    // (`OPENIDEA_LOCAL_DATA_DIR` still wins).
     let local_data_dir = ide_host::data_dirs::startup_local_data_dir(&context.config().identifier);
-    // Managed LSP/DAP installs; must run before other threads start and before PATH is cached.
-    match &local_data_dir {
-        Ok(data) => {
-            ide_tools::extend_process_path(data);
-            ide_sdk::java::add_jdk_root(&ide_tools::jdk::jdks_dir(data));
-        }
-        Err(error) => tracing::error!("{error}"),
-    }
     if let Some(refresh) = refresh_shell_path {
         refresh();
     }
@@ -196,12 +188,6 @@ pub fn run() {
     })
     .setup(move |app| {
         builder.mount_events(app);
-        #[cfg(windows)]
-        tauri::async_runtime::spawn_blocking(|| {
-            if let Ok(exe) = tauri::utils::platform::current_exe() {
-                ide_tools::portable_update::cleanup(&exe);
-            }
-        });
         // An unusable directory variable stops the start with a message, never a silent fallback.
         let identifier = app.config().identifier.clone();
         let local_data_dir = local_data_dir.and_then(|dir| {

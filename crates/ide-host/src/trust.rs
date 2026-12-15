@@ -294,19 +294,11 @@ impl crate::Host {
                 let p = project.clone();
                 tokio::task::spawn_blocking(move || p.refresh_backends());
             }
-            if let Some(phpstan) = &project.phpstan {
-                phpstan.interrupt();
-            }
-            if let Some(swiftlint) = &project.swiftlint {
-                let docs = project.documents.open_documents();
-                swiftlint.trust_changed(trusted, docs.into_iter().filter_map(|d| project.documents.snapshot(d).ok()));
-            }
             if let Some(watch) = &project.tsc_watch {
                 watch.apply(&self.runtime);
             }
             // Before anything runs `git` (a `/usr/bin` shim that follows `DEVELOPER_DIR`): set or cleared.
             crate::xcode_env::apply(&project);
-            crate::android_env::apply(&project);
             // Restricted Mode decides which mailmaps the Log and the Git metadata watch follow.
             let repos = project.repos();
             if let Some(watch) = &project.git_metadata {

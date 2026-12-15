@@ -836,11 +836,6 @@ pub async fn app_install_update(
         let _ = on_progress.send(UpdateProgress::Installing);
         tauri::async_runtime::spawn_blocking(move || {
             install_verified(&path, bytes, |bytes| {
-                #[cfg(windows)]
-                if update.target.ends_with("-portable") {
-                    let exe = tauri::utils::platform::current_exe()?;
-                    return ide_tools::portable_update::install(&exe, &bytes);
-                }
                 if crate::updates::installs_rpm(std::env::consts::OS, tauri::utils::platform::bundle_type()) {
                     return crate::updates::install_rpm(&bytes);
                 }

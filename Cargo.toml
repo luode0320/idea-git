@@ -16,31 +16,21 @@ ide-core = { path = "crates/ide-core" }
 ide-vfs = { path = "crates/ide-vfs" }
 ide-text = { path = "crates/ide-text" }
 ide-language = { path = "crates/ide-language" }
-ide-syntax = { path = "crates/ide-syntax" }
-ide-jsonrpc = { path = "crates/ide-jsonrpc" }
 ide-lsp = { path = "crates/ide-lsp" }
 ide-vcs = { path = "crates/ide-vcs" }
-ide-svn = { path = "crates/ide-svn" }
 ide-run = { path = "crates/ide-run" }
 ide-workspace = { path = "crates/ide-workspace" }
-ide-sdk = { path = "crates/ide-sdk" }
-ide-android = { path = "crates/ide-android" }
 ide-build = { path = "crates/ide-build" }
 ide-http = { path = "crates/ide-http" }
-ide-ai = { path = "crates/ide-ai" }
 ide-clipboard = { path = "crates/ide-clipboard" }
 ide-drag-out = { path = "crates/ide-drag-out" }
 ide-fonts = { path = "crates/ide-fonts" }
 ide-ssh = { path = "crates/ide-ssh" }
 ide-host = { path = "crates/ide-host" }
 ide-command = { path = "crates/ide-command" }
-ide-mcp = { path = "crates/ide-mcp" }
 ide-extension = { path = "crates/ide-extension" }
 ide-cli = { path = "crates/ide-cli" }
-ide-jvm-attach = { path = "crates/ide-jvm-attach" }
 ide-jvm-inspect = { path = "crates/ide-jvm-inspect" }
-ide-jdwp = { path = "crates/ide-jdwp" }
-ide-heap = { path = "crates/ide-heap" }
 
 # serialization & IPC typing
 serde = { version = "1", features = ["derive"] }

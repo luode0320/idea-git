@@ -36,12 +36,6 @@ async fn a_commands_trust_class_decides_where_it_runs() {
         assert_eq!(allowed("main", class), in_restricted, "{class:?} in Restricted Mode");
         assert_eq!(allowed("welcome", class), without_project, "{class:?} without a project");
     }
-    // Toolchain detection runs from Settings opened on the Welcome screen, but not in Restricted Mode.
-    assert!(ide_host::ops::sdk::sdk_detect(&host, "welcome", ide_sdk::SdkKind::Zig).await.is_ok());
-    assert!(ide_host::ops::sdk::sdk_detect(&host, "main", ide_sdk::SdkKind::Zig).await.is_err());
-    assert!(ide_host::ops::sdk::sdk_dotnet_status(&host, "main").await.is_err());
-    assert!(ide_host::ops::sdk::sdk_dotnet_pin(&host, "main", "10.0.100".into()).await.is_err());
-    assert!(ide_host::ops::sdk::sdk_dotnet_user_secrets(&host, "main", "id".into()).await.is_err());
     host.shutdown().await;
 }
 
@@ -140,8 +134,6 @@ async fn malicious_project_stays_editable_then_starts_in_place_after_trust() {
         )
     };
     assert!(sync().await.is_err(), "restricted build marker: {}", root.join("build.marker").exists());
-    // SDK lookups run from the Welcome screen too (#7389), but a restricted project still refuses them.
-    assert!(ops::sdk::sdk_locate_tools(&host, "main", vec!["server".into()], Some(root.clone())).await.is_err());
     assert!(host.authorize("main", TrustClass::Trusted).is_err());
     tokio::time::sleep(Duration::from_millis(200)).await;
     for marker in ["hook.marker", "lsp.marker", "build.marker"] {

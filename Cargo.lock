@@ -3252,7 +3252,7 @@ dependencies = [
 
 [[package]]
 name = "ide-cli"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "dirs 6.0.0",
  "serde",
@@ -3266,7 +3266,7 @@ dependencies = [
 
 [[package]]
 name = "ide-clipboard"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "gtk",
  "objc2 0.6.5",
@@ -3277,7 +3277,7 @@ dependencies = [
 
 [[package]]
 name = "ide-command"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -3288,7 +3288,7 @@ dependencies = [
 
 [[package]]
 name = "ide-core"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "base64 0.22.1",
  "dirs 6.0.0",
@@ -3311,7 +3311,7 @@ dependencies = [
 
 [[package]]
 name = "ide-drag-out"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "block2 0.6.2",
  "gtk",
@@ -3327,7 +3327,7 @@ dependencies = [
 
 [[package]]
 name = "ide-fonts"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "objc2-core-foundation",
  "objc2-core-text",
@@ -3339,7 +3339,7 @@ dependencies = [
 
 [[package]]
 name = "ide-host"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -3383,7 +3383,7 @@ dependencies = [
 
 [[package]]
 name = "ide-lsp"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "ide-core",
  "serde",
@@ -3392,7 +3392,7 @@ dependencies = [
 
 [[package]]
 name = "ide-ssh"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "dirs 6.0.0",
  "ide-core",
@@ -3410,7 +3410,7 @@ dependencies = [
 
 [[package]]
 name = "ide-text"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "criterion",
  "ide-core",
@@ -3423,7 +3423,7 @@ dependencies = [
 
 [[package]]
 name = "ide-vcs"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "blake3",
  "dunce",
@@ -3446,7 +3446,7 @@ dependencies = [
 
 [[package]]
 name = "ide-vfs"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "chardetng",
  "dunce",
@@ -3473,7 +3473,7 @@ dependencies = [
 
 [[package]]
 name = "ide-workspace"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "blake3",
  "dunce",
@@ -4846,7 +4846,7 @@ dependencies = [
 
 [[package]]
 name = "openidea"
-version = "0.1.60"
+version = "0.1.61"
 dependencies = [
  "base64 0.22.1",
  "blake3",

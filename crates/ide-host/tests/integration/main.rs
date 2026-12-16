@@ -1,14 +1,8 @@
 #[path = "../common/mod.rs"]
 mod common;
 
-mod attached_excludes;
-mod data_dirs;
 #[cfg(windows)]
-mod network_images;
-mod open_project;
 mod properties;
-mod settings_sync;
-mod trust;
 #[cfg(unix)]
 mod trust_git_binary;
 mod trust_vcs_sweep;

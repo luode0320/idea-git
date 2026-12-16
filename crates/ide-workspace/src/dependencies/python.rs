@@ -1,5 +1,5 @@
 //! Python requirements in `requirements*.txt` and `pyproject.toml`. Whether one is
-//! satisfied is up to the interpreter (`ide-sdk`): markers depend on it.
+//! satisfied is up to the interpreter: markers depend on it.
 use super::ManifestDependency;
 use std::path::Path;
 use toml_edit::{Document, Item, TableLike};

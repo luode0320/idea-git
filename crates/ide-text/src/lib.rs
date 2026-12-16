@@ -192,7 +192,7 @@ pub fn normalize_line_endings(text: &str) -> Cow<'_, str> {
 }
 
 /// An incremental change in LSP form, produced while applying a [`ChangeSet`]
-/// so `ide-lsp` can forward `textDocument/didChange` without re-diffing.
+/// so an LSP client can forward `textDocument/didChange` without re-diffing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AppliedChange {
     /// Range in the document *as it was immediately before this change*.

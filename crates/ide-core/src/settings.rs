@@ -851,7 +851,7 @@ pub struct MobileSettings {
 
 impl Default for MobileSettings {
     fn default() -> Self {
-        // Must match ide_pair::OPENIDEA_RELAY: ide-core does not depend on ide-pair.
+        // Default relay URL.
         Self { relay_urls: "https://122.51.164.233".to_string() }
     }
 }

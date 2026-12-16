@@ -1,8 +1,7 @@
 //! The one place the backend builds an HTTP client: TLS with the platform's
 //! certificates, timeouts, and the proxy of System Settings › HTTP Proxy.
 //!
-//! Migrated from the removed `ide-http` crate; the settings sync and updater
-//! still use this minimal HTTP support.
+//! The settings sync and updater use this minimal HTTP support.
 
 use ide_core::proxy_settings::{ProxyMode, ProxyRoute, ProxySettings};
 use ide_core::{IdeError, IdeResult};

@@ -15,7 +15,7 @@ function fixture(files: Record<string, string>): { root: string; paths: string[]
 }
 
 it("裁剪清单数量与剥离计划一致", () => {
-  expect(TRIMMED_CRATES).toHaveLength(40);
+  expect(TRIMMED_CRATES).toHaveLength(38);
   expect(TRIMMED_FEATURES).toHaveLength(50);
 });
 
@@ -61,6 +61,20 @@ it("报告被裁目录、引用、顶层目录、命令域与壳模块", () => {
     );
     expect(hits.filter((hit) => hit.file === "doc/plan.md")).toEqual([]);
     expect(hits.filter((hit) => hit.file === "scripts/check-trim.ts")).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("排除 AGENTS.md 与 README 改动日志历史行，但扫描 README 其余内容", () => {
+  const { root, paths } = fixture({
+    "AGENTS.md": "ide-svn\n",
+    "README.md":
+      "标题 ide-svn\n2026-12-15 19:18:00 refactor: [裁剪波次二与 SVN 宿主域] 删除 ide-svn 与 ide-plugin\n正文 ide-plugin\n",
+  });
+  try {
+    const hits = checkTrim(root, paths);
+    expect(hits.map((hit) => `${hit.file}:${hit.line}`)).toEqual(["README.md:1", "README.md:3"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

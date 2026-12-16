@@ -1,8 +1,7 @@
 // Scenarios of IntelliJ's SvnAnnotationIsClosedTest in the editor. IntelliJ closes a file's
 // annotations when the file changes in Subversion, so stale revisions are never shown;
 // OpenIDEA keeps them open and annotates again. These check that the gutter never keeps
-// revisions the file no longer has. The svn side (what annotating again returns after each
-// change) is crates/ide-svn/tests/ij_history.rs.
+// revisions the file no longer has.
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { act } from "@testing-library/react";

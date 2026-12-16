@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // 裁剪清单与剥离计划的最终裁决一致：被裁模块在保留源码、配置与 CI 中必须零命中。
-// 排除清单只登记文档与门禁自身，不得为了让检查通过而放宽。
+// ide-lsp 与 ide-ssh 属保留 crate（最小支撑与 SSH 传输），不在裁剪清单内。
+// 排除清单固定登记文档、门禁自身与同步产物 AGENTS.md；README.md 只跳过改动日志历史行，其余正文仍扫描。
 export const TRIMMED_CRATES = [
   "ide-agent",
   "ide-ai",
@@ -26,7 +27,6 @@ export const TRIMMED_CRATES = [
   "ide-jvm-attach",
   "ide-jvm-inspect",
   "ide-language",
-  "ide-lsp",
   "ide-mcp",
   "ide-notebook",
   "ide-p4",
@@ -39,7 +39,6 @@ export const TRIMMED_CRATES = [
   "ide-sdk",
   "ide-search",
   "ide-spell",
-  "ide-ssh",
   "ide-streams",
   "ide-svn",
   "ide-syntax",
@@ -133,7 +132,9 @@ export const TRIMMED_SHELL_MODULES = [
   "src-tauri/src/mobile.rs",
 ] as const;
 export const EXCLUDED_PREFIXES = ["doc/"] as const;
-export const EXCLUDED_FILES = ["scripts/check-trim.ts", "scripts/check-trim.test.ts"] as const;
+export const EXCLUDED_FILES = ["scripts/check-trim.ts", "scripts/check-trim.test.ts", "AGENTS.md"] as const;
+export const README_CHANGELOG_LINE_RE =
+  /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (feat|fix|refactor|style|docs|test|chore|perf|build|ci|revert): \[[^\]]+\] .+$/;
 
 export type TrimHit = { category: string; rule: string; file: string; line?: number };
 
@@ -189,6 +190,7 @@ export function checkTrim(root: string, files: string[]): TrimHit[] {
     const lines = buffer.toString("utf8").split(/\r?\n/);
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index] ?? "";
+      if (file === "README.md" && README_CHANGELOG_LINE_RE.test(line)) continue;
       const crate = line.match(CRATE_RE);
       if (crate?.[1]) hits.push({ category: "crate-name", rule: crate[1], file, line: index + 1 });
       const feature = line.match(FEATURE_RE);

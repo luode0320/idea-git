@@ -30,17 +30,6 @@ ConPTY runtime 1.25.260930003, embedded in Windows builds. Copyright (c) Microso
 Corporation. Licensed under MIT; see its [license](crates/ide-core/resources/conpty/LICENSE)
 and [package provenance](crates/ide-core/resources/conpty/README.md).
 
-## Project Lombok
-
-`java/lombok/lombok-1.18.48-openidea.4.jar` contains Project Lombok v1.18.48 with the Equinox
-classloader fix from [projectlombok/lombok#4059](https://github.com/projectlombok/lombok/pull/4059),
-the [compact record constructor builder fix](java/lombok/patches/builder-compact-constructor.patch),
-the [`@SneakyThrows` interface method fix](java/lombok/patches/sneaky-throws-interface-method.patch)
-and the ECJ constructor-call fix from [projectlombok/lombok#4089](https://github.com/projectlombok/lombok/pull/4089).
-Copyright (C) 2009-2021 The Project Lombok Authors. MIT license and bundled component
-notices are retained in [java/lombok/LICENSE](java/lombok/LICENSE) and inside the jar.
-Source tag, patch commits and build instructions: [java/lombok/README.md](java/lombok/README.md).
-
 ## JetBrains IntelliJ Platform icons
 
 `src/ui/expui/**` contains SVG icons from the IntelliJ Platform "new UI" (expui)
@@ -224,42 +213,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Tools downloaded on request (not bundled)
-
-The tool installer (`crates/ide-tools`, Settings › Languages & Frameworks ›
-Language Servers) downloads third-party language servers and debuggers into the
-user's app-data directory only when the user asks; none of them ships with OpenIDEA.
-
-- **Microsoft java-debug** (Java debugger, loaded into jdtls as a bundle):
-  `com.microsoft.java.debug.plugin-*.jar` from <https://github.com/microsoft/java-debug>,
-  Copyright (c) Microsoft Corporation, licensed under the
-  [Eclipse Public License 1.0](https://github.com/microsoft/java-debug/blob/main/LICENSE.txt)
-  (EPL-1.0; it embeds `commons-io` and `rxjava`/`reactive-streams`, Apache-2.0). OpenIDEA
-  takes the jar from the `vscjava.vscode-java-debug` extension package on Open VSX
-  (<https://open-vsx.org/extension/vscjava/vscode-java-debug>, the extension itself is
-  MIT-licensed), verifies its published SHA-256 and extracts only the jar; it is used
-  unmodified, and its source is available from the repository above.
-- **Eclipse JDT Language Server** (jdtls): EPL-2.0, from download.eclipse.org.
-
-## en_US / en_GB Hunspell dictionaries
-
-`crates/ide-spell/src/dict/en_US.{aff,dic}` (the spell checker's bundled dictionary) is the
-SCOWL-derived en_US Hunspell dictionary (version 2020.12.07, from the `dictionary-en` npm
-package 4.0.0), copied unmodified. Copyright Kevin Atkinson and the SCOWL / Hunspell
-dictionary contributors; MIT- and BSD-style licences, full text in
-`crates/ide-spell/src/dict/LICENSE-en_US`. `crates/ide-spell/src/dict/en_GB-extra.dic` holds the
-entries of the matching en_GB dictionary (`dictionary-en-gb` npm package 3.0.0, same SCOWL
-version, licence and affix file) that en_US lacks. They are checked with the
-[spellbook](https://github.com/helix-editor/spellbook) crate (MPL-2.0).
-
-## cspell-dicts word lists
-
-`crates/ide-spell/src/dict/cspell-terms.txt` (programming terms the spell checker accepts)
-is derived from the software-terms, typescript, node, rust, fullstack, golang, java, cpp,
-shell and css dictionaries of [cspell-dicts](https://github.com/streetsidesoftware/cspell-dicts)
-(October 2026): lowercased, filtered and merged by OpenIDEA. Copyright Street Side Software;
-MIT licence, full text in `crates/ide-spell/src/dict/LICENSE-cspell-dicts`.
-
 ## CodeMirror Angular template language
 
 `src/editor/core/cm/angular/` (`angular.grammar`, `tokens.ts`, `index.ts` and the
@@ -302,47 +255,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## tree-sitter-fsharp queries
-
-`crates/ide-language/queries/fsharp_signature/highlights.scm` is the signature grammar's
-`highlights.scm` from [tree-sitter-fsharp](https://github.com/ionide/tree-sitter-fsharp)
-0.3.13 (the grammar itself is a Cargo dependency).
-
-### MIT License (tree-sitter-fsharp)
-
-Copyright (c) 2023 Nikolaj Sidorenco
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-## nvim-treesitter queries
-
-`crates/ide-syntax/queries/<grammar>/locals.scm` are derived from the `locals.scm`
-queries of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)
-(`runtime/queries/`, commit `29212d82`, October 2026), Apache License 2.0 (the
-same text as the Apache-2.0 licence below). Copyright the nvim-treesitter
-contributors. Modifications by OpenIDEA: `inherits:` chains flattened (ecma,
-c → cpp, php_only), node names adapted to the bundled grammar versions
-(Kotlin for tree-sitter-kotlin-ng, Dart, Swift, Haskell, C#, Bash), member
-definitions re-kinded as `field` / `method`, and missing scopes, definitions and
-references added; each file's header notes its changes.
-
----
+## Apache License 2.0
 
 Apache License
 

@@ -3,7 +3,9 @@ name = "ide-workspace"
 description = "Project model: open documents, settings layering, recent projects, session state, local history"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 
 [dependencies]
 dunce.workspace = true

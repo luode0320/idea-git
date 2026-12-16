@@ -24,6 +24,10 @@ jobs:
     environment: release
     env:
       OPENIDEA_BUILD: ${{ github.sha }}
+    # Only macOS is allowed to fail without blocking the release: its hosted arm64 runner is
+    # regularly at capacity and the job then ends "not acquired by Runner of type hosted".
+    # Every other platform must build, so a real build break still fails the release.
+    continue-on-error: ${{ matrix.name startsWith('macOS') }}
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +113,10 @@ jobs:
           tagName: ${{ env.TAG }}
           args: --target ${{ matrix.target }}
           # The parallel builds would race on one latest.json; `updater-manifest` writes it once.
-          uploadUpdaterJson: false
+          # The input is `includeUpdaterJson` (default true); the old `uploadUpdaterJson` name
+          # was silently ignored, so every build uploaded its own partial latest.json and the
+          # last one won.
+          includeUpdaterJson: false
       - name: Build (unsigned)
         if: steps.signing.outputs.updater != 'true'
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
@@ -119,7 +126,7 @@ jobs:
           releaseId: ${{ inputs.release_id }}
           tagName: ${{ env.TAG }}
           args: --target ${{ matrix.target }}
-          uploadUpdaterJson: false
+          includeUpdaterJson: false
       # tauri-action notarizes the .app but not the DMG around it; notarize and
       # staple the DMG too, then replace the uploaded asset.
       - name: Notarize DMG
@@ -176,7 +183,15 @@ jobs:
   updater-manifest:
     permissions:
       contents: write
+      # Reading the build jobs and their annotations tells a runner that was never acquired
+      # from a build that ran and broke.
+      checks: read
+      actions: read
     needs: build
+    # `always()` so one platform's failure (e.g. a macOS runner that never gets acquired)
+    # does not skip the manifest job: the manifest is written from whatever bundles were
+    # uploaded, and reports exactly which platform keys are missing.
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -200,36 +215,85 @@ jobs:
               [msi, [`windows-${arch}`, `windows-${arch}-msi`]],
               [nsis, [`windows-${arch}-nsis`]],
             ];
-            const kinds = [
-              [/_aarch64\.AppImage$/, ["linux-aarch64", "linux-aarch64-appimage"]],
-              [/_arm64\.deb$/, ["linux-aarch64-deb"]],
-              ...(nightly ? [] : [[/\.aarch64\.rpm$/, ["linux-aarch64-rpm"]]]),
-              [/_amd64\.AppImage$/, ["linux-x86_64", "linux-x86_64-appimage"]],
-              [/_amd64\.deb$/, ["linux-x86_64-deb"]],
-              ...(nightly ? [] : [[/\.x86_64\.rpm$/, ["linux-x86_64-rpm"]]]),
-              [/_aarch64\.app\.tar\.gz$/, ["darwin-aarch64", "darwin-aarch64-app"]],
-              [/_x64\.app\.tar\.gz$/, ["darwin-x86_64", "darwin-x86_64-app"]],
-              ...windows("aarch64", /_arm64_en-US\.msi$/, /_arm64-setup\.exe$/),
-              ...windows("x86_64", /_x64_en-US\.msi$/, /_x64-setup\.exe$/),
-              [/_windows_arm64_portable\.zip$/, ["windows-aarch64-portable"]],
-              [/_windows_x64_portable\.zip$/, ["windows-x86_64-portable"]],
+            // A platform group is one target's bundles. Each group must be complete: a group
+            // that uploaded some of its bundles but not all is a broken build. A group with no
+            // bundle at all is a platform whose build never ran (macOS runners are regularly
+            // at capacity and the job ends "not acquired by Runner of type hosted"), which
+            // must not block the release: its keys are simply absent from the manifest, and the
+            // updater then reports that build as unavailable for that platform.
+            const groups = [
+              { name: "linux-aarch64", job: "Linux arm64", kinds: [
+                [/_aarch64\.AppImage$/, ["linux-aarch64", "linux-aarch64-appimage"]],
+                [/_arm64\.deb$/, ["linux-aarch64-deb"]],
+                ...(nightly ? [] : [[/\.aarch64\.rpm$/, ["linux-aarch64-rpm"]]]),
+              ] },
+              { name: "linux-x86_64", job: "Linux x64", kinds: [
+                [/_amd64\.AppImage$/, ["linux-x86_64", "linux-x86_64-appimage"]],
+                [/_amd64\.deb$/, ["linux-x86_64-deb"]],
+                ...(nightly ? [] : [[/\.x86_64\.rpm$/, ["linux-x86_64-rpm"]]]),
+              ] },
+              { name: "darwin-aarch64", job: "macOS arm64", kinds: [
+                [/_aarch64\.app\.tar\.gz$/, ["darwin-aarch64", "darwin-aarch64-app"]],
+              ] },
+              { name: "darwin-x86_64", job: "macOS x64", kinds: [
+                [/_x64\.app\.tar\.gz$/, ["darwin-x86_64", "darwin-x86_64-app"]],
+              ] },
+              { name: "windows-aarch64", job: "Windows arm64", kinds: [
+                ...windows("aarch64", /_arm64_en-US\.msi$/, /_arm64-setup\.exe$/),
+                [/_windows_arm64_portable\.zip$/, ["windows-aarch64-portable"]],
+              ] },
+              { name: "windows-x86_64", job: "Windows x64", kinds: [
+                ...windows("x86_64", /_x64_en-US\.msi$/, /_x64-setup\.exe$/),
+                [/_windows_x64_portable\.zip$/, ["windows-x86_64-portable"]],
+              ] },
             ];
             const platforms = {};
+            const uploaded = new Set();
             for (const sig of sigs) {
               const bundle = sig.name.slice(0, -".sig".length);
-              const kind = kinds.find(([re]) => re.test(bundle));
-              if (!kind) continue;
+              const group = groups.find((g) => g.kinds.some(([re]) => re.test(bundle)));
+              if (!group) continue;
+              const [, keys] = group.kinds.find(([re]) => re.test(bundle));
               const { data } = await github.rest.repos.getReleaseAsset({
                 owner, repo, asset_id: sig.id, headers: { accept: "application/octet-stream" },
               });
               const signature = Buffer.from(data).toString("utf8").trim();
               const url = `https://github.com/${owner}/${repo}/releases/download/${tag}/${encodeURIComponent(bundle)}`;
-              for (const key of kind[1]) platforms[key] = { signature, url };
+              for (const key of keys) platforms[key] = { signature, url };
+              uploaded.add(group.name);
             }
-            const missing = kinds.flatMap(([, keys]) => keys).filter((k) => !platforms[k]);
-            if (missing.length) {
-              core.setFailed(`latest.json would miss ${missing.join(", ")}`);
+            // A group that produced some bundles but not all of its keys is a broken build.
+            const incomplete = groups
+              .filter((g) => uploaded.has(g.name))
+              .flatMap((g) => g.kinds.flatMap(([, keys]) => keys).filter((k) => !platforms[k]));
+            if (incomplete.length) {
+              core.setFailed(`latest.json would miss ${incomplete.join(", ")}`);
               return;
+            }
+            const absent = groups.filter((g) => !uploaded.has(g.name));
+            if (absent.length) {
+              // An absent group is either a platform whose runner was never acquired
+              // (GitHub's hosted macOS arm64 pool is regularly at capacity) or a build that
+              // ran and broke. Only the first may pass: the second must fail the release.
+              const jobs = (await github.rest.actions.listJobsForWorkflowRun({
+                owner, repo, run_id: context.runId, filter: "latest",
+              })).data.jobs;
+              const notAcquired = async (job) => {
+                if (!job) return false;
+                const annotations = await github.paginate(github.rest.checks.listAnnotations, {
+                  owner, repo, check_run_id: job.id,
+                });
+                return annotations.some((a) => /not acquired by Runner/i.test(a.message ?? ""));
+              };
+              for (const group of absent) {
+                const job = jobs.find((j) => j.name.includes(group.job));
+                if (await notAcquired(job)) {
+                  core.warning(`no bundles for ${group.name}: its runner was never acquired, so it is absent from latest.json`);
+                } else {
+                  core.setFailed(`${group.name} uploaded no bundle and did not fail on runner acquisition: its build is broken`);
+                  return;
+                }
+              }
             }
             // The update's notes: the release body without its Download section. That
             // section only matters on the release page, and What's new follows it.

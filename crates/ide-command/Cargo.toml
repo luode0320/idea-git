@@ -3,7 +3,9 @@ name = "ide-command"
 description = "Declares OpenIDEA's backend commands once and derives their adapters, trust class and placement"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 
 [lib]
 proc-macro = true

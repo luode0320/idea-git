@@ -3,7 +3,9 @@ name = "ide-vcs"
 description = "Git integration: gitoxide for fast reads, git CLI for writes"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 
 [dependencies]
 encoding_rs.workspace = true

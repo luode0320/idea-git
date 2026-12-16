@@ -3,7 +3,9 @@ name = "ide-core"
 description = "Shared vocabulary of OpenIDEA: ids, text coordinates, events, errors, settings"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 
 [dependencies]
 base64.workspace = true

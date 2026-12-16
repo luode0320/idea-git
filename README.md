@@ -88,3 +88,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-16 15:06:00 test: [测试面收敛] 保留 Git e2e 并删除 smoke、evals、perf 与对应脚本
 
 2026-12-16 16:30:00 docs: [文档站删除与 README 改写] 删除 docs 并收敛 README 与产品设计文档
+
+2026-12-16 17:10:00 ci: [CI 与脚本收敛到桌面构建与 Git 测试] 删除非桌面流水线与脚本并收敛构建发布面

@@ -3,7 +3,7 @@
  * --build 42` sets the app version to the next patch's nightly, `0.1.56-nightly.20261130` (`.2`,
  * `.3`… when that tag already exists), in Cargo.toml, package.json and tauri.conf.json, points the
  * updater at the nightly channel's manifest, gives the MSI installer a numeric version, refreshes
- * Cargo.lock and the plugin API snapshot, and prints the version (also `version=` in
+ * Cargo.lock, and prints the version (also `version=` in
  * $GITHUB_OUTPUT). The next patch is the current version's when that is already released (its
  * `v` tag exists), else the current version itself.
  */
@@ -17,7 +17,6 @@ import {
   parseVersion,
   setCargoVersion,
   setJsonVersion,
-  syncApiSnapshot,
 } from "./release-prepare.ts";
 
 /** The nightly channel's updater manifest: the rolling `nightly` release (nightly.yml). */
@@ -99,7 +98,6 @@ function main() {
   edit(join(root, "src-tauri/tauri.conf.json"), (text) => setNightlyConfig(text, version, msi));
   const cargo = spawnSync("cargo", ["update", "--workspace"], { cwd: root, stdio: "inherit" });
   if (cargo.status !== 0) throw new Error("cargo update --workspace failed");
-  syncApiSnapshot(root);
 
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
   console.log(version);

@@ -44,21 +44,15 @@ function writeBrandAssets() {
     ["-macos", macIcon],
   ] as const) {
     writeFileSync(join(source, `openidea${suffix}.svg`), svg(1024, 1024, "0 0 512 512", icon));
-    const grey = `<defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs>\n<g filter="url(#grey)">${icon}</g>`;
-    writeFileSync(
-      join(source, `openidea-dogfood${suffix}.svg`),
-      svg(1024, 1024, "0 0 512 512", grey, "OpenIDEA Dogfood"),
-    );
   }
   copyFileSync(join(source, "openidea.svg"), join(source, "openidea-small.svg"));
   const favicon = svg(64, 64, "0 0 128 128", mark(-3, 134));
   writeFileSync(join(source, "openidea-mark.svg"), favicon);
-  writeFileSync(join(root, "docs/favicon.svg"), favicon);
 
   const letters = readFileSync(join(source, "lettering.svg"), "utf8").trim();
-  for (const [theme, suffix, fill, secondary] of [
-    ["light", "", "#0E0E10", "#5F6470"],
-    ["dark", "-dark", "#FFFFFF", "#A3A7B0"],
+  for (const [suffix, fill, secondary] of [
+    ["", "#0E0E10", "#5F6470"],
+    ["-dark", "#FFFFFF", "#A3A7B0"],
   ] as const) {
     const wordmark = svg(
       435,
@@ -67,7 +61,6 @@ function writeBrandAssets() {
       `${mark(12, 104)}\n<g fill="${fill}" color="${secondary}">${letters}</g>`,
     );
     writeFileSync(join(source, `openidea-wordmark${suffix}.svg`), wordmark);
-    writeFileSync(join(root, `docs/logo/${theme}.svg`), wordmark);
   }
 }
 

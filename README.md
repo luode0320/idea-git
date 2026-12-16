@@ -17,35 +17,24 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Download</b></a>
 </p>
 
-OpenIDEA brings the IntelliJ IDEA way of working — its keymap, its tool windows,
-its search-everything habits — to a native app with a Rust core.
+OpenIDEA is an IntelliJ IDEA-style desktop app with a Rust core. This repository is a Git-only
+edition derived from upstream OpenIDEA: it keeps the editor (with diff and merge views), the
+project tree, search, settings, viewers and the IDEA keymap, and drops everything outside the
+Git workflow — no language servers, debugger, terminal, database or HTTP tooling, plugins or
+remote development.
 
-This edition focuses on a Git workflow on the desktop: the editor with diff and merge
-views, project tree, search, settings and viewers, and Git operations including status,
-staging, commits, log and history, branches, merge and rebase, the stash shelf, pull
-and push. Builds for macOS, Windows and Linux.
+Git is the core of this edition: status, staging, commits, log and history, branches, merge and
+rebase, the stash shelf, pull and push. Builds for macOS, Windows and Linux.
 
-## Sponsors
+## Relationship to upstream
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="HuaLongAI" width="150"></a></td>
-    <td>Thanks to <strong>HuaLongAI</strong> for sponsoring this project!<br>HuaLongAI is a stable, efficient API relay service for Codex, DeepSeek and Claude models, with 100% direct access to official sources, undiluted models and an average SLA above 99.2%. It offers transparent, token-level billing you can verify line by line, plus enterprise contracts and invoices. <a href="https://openidea.hualong-ai.com/">Sign up through OpenIDEA to get $2 in free credit.</a></td>
-  </tr>
-</table>
+This repository is an independent fork of the upstream OpenIDEA project, trimmed down to the Git
+workflow and maintained under its own release channel. The upstream sponsor and community
+channels (Discord, QQ and WeChat groups) do not apply to this repository; for issues, feedback
+and releases use [this repository's GitHub Issues](https://github.com/luode0320/idea-git/issues)
+and the [releases page](https://github.com/luode0320/idea-git/releases).
 
-## Community
-
-- [Discord](https://discord.gg/AsZqMgxZm) — questions, feedback and release news.
-- QQ group (ID `959996167`) — scan to join:
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ group QR code" width="200">
-
-- WeChat group — scan to join:
-
-  <img src=".github/assets/wechat-group-7.png" alt="WeChat group QR code" width="200">
-
-- Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Contributing: see [AGENTS.md](AGENTS.md).
 
 ## License
 
@@ -112,3 +101,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-17 01:12:45 chore: [发布迁移版本] 推进应用版本到 0.1.62
 
 2026-12-17 01:22:10 fix: [CI 失败修复] 删除未使用依赖并统一前端格式
+
+2026-12-17 02:10:00 docs: [fork 定位声明] 说明本仓库为仅 Git 工作流的独立分支版本

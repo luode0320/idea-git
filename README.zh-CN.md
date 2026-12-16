@@ -17,45 +17,22 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>下载</b></a>
 </p>
 
-OpenIDEA 把 IntelliJ IDEA 的使用方式（快捷键、工具窗口、随处搜索的习惯）带到一个以 Rust
-为核心的原生桌面应用里。
+OpenIDEA 是一个以 Rust 为核心、沿用 IntelliJ IDEA 使用方式的桌面应用。本仓库是在上游 OpenIDEA
+基础上剥离出的「仅 Git 工作流」版本：保留编辑器（含差异与合并视图）、项目树、搜索、设置、查看器与
+IDEA 快捷键习惯，去掉 Git 工作流以外的全部功能——不含语言服务、调试器、终端、数据库、HTTP 工具、
+插件与远程开发。
 
-此版本聚焦桌面 Git 工作流：编辑器（含差异与合并视图）、项目树、搜索、设置与查看器，
-以及 Git 的状态与暂存、提交、日志与历史、分支、合并与变基、暂存架、拉取与推送等操作。
+Git 是本版本的核心：状态与暂存、提交、日志与历史、分支、合并与变基、暂存架、拉取与推送。
 提供 macOS、Windows 和 Linux 版本。
 
-## 项目赞助商
+## 与上游的关系
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="华龙算力" width="150"></a></td>
-    <td>感谢 <strong>华龙算力（HuaLongAI）</strong> 赞助本项目！<br>华龙算力是一家稳定、高效的 API 中转服务商，主营 Codex、DeepSeek 与 Claude 系列模型。100% 官方源直供，不掺假，平均 SLA 高于 99.2%。计费透明，Token 级账单可逐笔核验，支持企业合同与发票。 <a href="https://openidea.hualong-ai.com/">通过 OpenIDEA 专属链接注册，即可获赠 2 美元使用额度。</a></td>
-  </tr>
-</table>
+本仓库是上游 OpenIDEA 的独立分支版本：仅保留 Git 工作流并剥离其余功能，由本仓库自行发布维护。
+上游的赞助商与社区渠道（Discord、QQ 群、微信群）不适用于本仓库；问题反馈与版本发布请走
+[本仓库 GitHub Issues](https://github.com/luode0320/idea-git/issues) 与
+[Releases 页面](https://github.com/luode0320/idea-git/releases)。
 
-## 社区
-
-- [Discord](https://discord.gg/AsZqMgxZm)：提问、反馈和版本发布消息。
-- QQ 群（群号 `959996167`），扫码加入：
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ 群二维码" width="200">
-
-- 微信群，扫码加入：
-
-  <img src=".github/assets/wechat-group-7.png" alt="微信群二维码" width="200">
-
-- 参与贡献：参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
-## 赞助
-
-如果 OpenIDEA 帮你节省了时间，可以通过支付宝或微信支付支持它的开发。
-
-<table>
-  <tr>
-    <td align="center"><img src=".github/assets/sponsor-alipay.png" alt="支付宝收款码" width="200"><br>支付宝</td>
-    <td align="center"><img src=".github/assets/sponsor-wechat.png" alt="微信支付收款码" width="200"><br>微信支付</td>
-  </tr>
-</table>
+- 参与贡献：参见 [AGENTS.md](AGENTS.md)。
 
 ## 许可证
 

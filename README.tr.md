@@ -17,26 +17,25 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>İndir</b></a>
 </p>
 
-OpenIDEA, IntelliJ IDEA'nın çalışma biçimini (kısayol tuşlarını, araç pencerelerini,
-her şeyi arama alışkanlığını) çekirdeği Rust ile yazılmış yerel bir uygulamaya taşır.
+OpenIDEA, çekirdeği Rust ile yazılmış, IntelliJ IDEA tarzı bir masaüstü uygulamasıdır. Bu depo,
+yukarı akış OpenIDEA'dan ayrıştırılmış yalnızca Git sürümüdür: düzenleyici (fark ve birleştirme
+görünümleriyle), proje ağacı, arama, ayarlar, görüntüleyiciler ve IDEA kısayol alışkanlıkları kalır;
+Git iş akışı dışındaki her şey çıkarılmıştır — dil sunucuları, hata ayıklayıcı, terminal, veritabanı,
+HTTP araçları, eklentiler ve uzak geliştirme yoktur.
 
-Bu sürüm masaüstünde Git iş akışına odaklanır: fark ve birleştirme görünümleriyle editör,
-proje ağacı, arama, ayarlar ve görüntüleyiciler ile Git durumu, sahneleme, commit'ler,
-günlük ve geçmiş, dallar, birleştirme ve yeniden temelleme, stash rafı, pull ve push.
-macOS, Windows ve Linux sürümleri var.
+Bu sürümün merkezinde Git vardır: durum ve sahneleme, commit'ler, günlük ve geçmiş, dallar, birleştirme
+ve yeniden temelleme, stash rafı, pull ve push. macOS, Windows ve Linux sürümleri var.
 
-## Topluluk
+## Yukarı akışla ilişkisi
 
-- [Discord](https://discord.gg/AsZqMgxZm): sorular, geri bildirim ve sürüm haberleri.
-- QQ grubu (grup numarası `959996167`), katılmak için kodu okut:
+Bu depo, yukarı akış OpenIDEA projesinden çatallanmış bağımsız bir sürümdür: yalnızca Git iş akışı
+korunur, geri kalanı çıkarılmıştır ve bu depo kendi sürüm kanalıyla yayımlanır. Yukarı akışın
+sponsor ve topluluk kanalları (Discord, QQ ve WeChat grupları) bu depo için geçerli değildir; sorun,
+geri bildirim ve sürümler için
+[bu deponun GitHub Issues](https://github.com/luode0320/idea-git/issues) ve
+[sürümler sayfası](https://github.com/luode0320/idea-git/releases) kullanılır.
 
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ grubu QR kodu" width="200">
-
-- WeChat grubu, katılmak için kodu okut:
-
-  <img src=".github/assets/wechat-group-7.png" alt="WeChat grubu QR kodu" width="200">
-
-- Katkıda bulunmak için: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Katkıda bulunmak için: [AGENTS.md](AGENTS.md).
 
 ## Lisans
 

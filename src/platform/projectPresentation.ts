@@ -1,8 +1,25 @@
 /** Read-only build context shared by file and folder presentation consumers. */
 import { useEffect } from "react";
 import { create } from "zustand";
-import { call, commands, isTauri, onIdeEvent, type BuildModel } from "./ipc";
+import { call, commands, isTauri, onIdeEvent } from "./ipc";
 import { useProject } from "./project";
+
+type BuildModel = {
+  maven: {
+    projects: {
+      dir: string;
+      displayName: string;
+      artifactId: string;
+      dependencies: { groupId: string }[];
+      plugins: { groupId: string }[];
+    }[];
+  } | null;
+  gradle?: {
+    projects: { dir: string; name: string; tasks: { name: string }[] }[];
+  }[];
+  sbt?: { dir: string; projects: { dir: string; id: string }[] }[];
+};
+type BuildModelCommand = () => Promise<{ status: "ok"; data: BuildModel }>;
 
 export interface BuildPresentation {
   modules: ReadonlyMap<string, "maven" | "gradle">;
@@ -63,7 +80,9 @@ async function load() {
     return;
   }
   try {
-    const model = await call(commands.buildModel());
+    const loadModel = (commands as unknown as { buildModel?: BuildModelCommand }).buildModel;
+    if (!loadModel) throw new Error("Build models are not available in this build");
+    const model = await call(loadModel());
     if (generation === gen) useBuildPresentation.setState(buildPresentation(model));
   } catch {
     /* Presentation keeps its filename fallback. */

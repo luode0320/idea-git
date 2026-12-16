@@ -1,16 +1,46 @@
 /**
- * Tree-sitter highlighting (`doc_highlights`) for languages without a
- * CodeMirror mode (Elixir, ...) or a limited stream mode (Kotlin, Shell): backend kinds → Lezer tags, so the colours
- * come from the same highlight style and Color Scheme settings as Lezer
- * highlighting. Refreshed with folding; in between, marks are mapped through
- * the changes.
+ * Highlighting marks for languages without a CodeMirror mode (Elixir, ...) or
+ * a limited stream mode (Kotlin, Shell): syntax kinds → Lezer tags, so the
+ * colours come from the same highlight style and Color Scheme settings as
+ * Lezer highlighting. Marks are mapped through document changes between updates.
  */
 import { Prec, StateEffect, StateField, type EditorState } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { highlightingFor } from "@codemirror/language";
 import { tags as t, type Tag } from "@lezer/highlight";
 import { parameter, shellCommand } from "./highlight";
-import type { SyntaxHighlightKind, SyntaxHighlights } from "@/platform/ipc";
+export type SyntaxHighlightKind =
+  | "keyword"
+  | "string"
+  | "stringSpecial"
+  | "escape"
+  | "regexp"
+  | "atom"
+  | "number"
+  | "constant"
+  | "comment"
+  | "docComment"
+  | "function"
+  | "functionCall"
+  | "builtin"
+  | "type"
+  | "namespace"
+  | "variable"
+  | "selfVariable"
+  | "property"
+  | "attribute"
+  | "macro"
+  | "label"
+  | "tag"
+  | "operator"
+  | "punctuation"
+  | "parameter"
+  | "command";
+
+export interface SyntaxHighlights {
+  kinds: SyntaxHighlightKind[];
+  data: number[];
+}
 
 const TAGS: Record<SyntaxHighlightKind, Tag> = {
   keyword: t.keyword,

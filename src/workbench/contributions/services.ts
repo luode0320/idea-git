@@ -1,5 +1,4 @@
 import type { ComponentType } from "react";
-import type { DataSource } from "@/bindings";
 import { notifyEach } from "@/platform/listeners";
 import type { MenuItem } from "@/ui/Menu";
 import type { TreeReorder } from "@/ui/Tree";
@@ -157,22 +156,6 @@ export function showServiceView(id: string, focus = false) {
   useActiveServiceView.setState((s) => ({ active: id, used: s.used.has(id) ? s.used : new Set(s.used).add(id) }));
   toolWindowService().show(SERVICES_WINDOW, focus);
 }
-
-export interface DatabaseService {
-  parseJetBrainsDataSources(
-    xml: string | undefined,
-    localXml?: string,
-    home?: string,
-  ): { sources: DataSource[]; skipped: number };
-  openConsole(sourceId: string, schema?: string): Promise<void>;
-  /** The console with `sql` filled in, not run. */
-  openConsoleWith(sourceId: string, sql: string, schema?: string): Promise<void>;
-  openTableData(sourceId: string, schema: string, table: string, catalog?: string): void;
-}
-
-let databaseServiceImpl: DatabaseService | undefined;
-export const provideDatabaseService = (s: DatabaseService | undefined) => void (databaseServiceImpl = s);
-export const maybeDatabaseService = (): DatabaseService | undefined => databaseServiceImpl;
 
 /** Opening an agent task, provided by the Agents feature (plugins' `agents.start-task`). */
 export interface AgentsService {

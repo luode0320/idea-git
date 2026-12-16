@@ -11,9 +11,9 @@ import {
   showInFileManagerLabel,
 } from "./fileManager";
 import { _resetI18nForTests, setLocale, tx } from "./i18n";
-import { commands, type RemoteTarget } from "./ipc";
+import { commands } from "./ipc";
 import { usePlatform } from "./platformInfo";
-import { useRemote } from "./remote";
+import { useRemote, type RemoteTarget } from "./remote";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openPath: vi.fn(), revealItemInDir: vi.fn() }));
 vi.mock("./ipc", async (importOriginal) => ({

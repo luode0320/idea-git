@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import fixture from "../../../../fixtures/folding/regions.json";
-import { createMemoryBackend } from "../backend";
 import { commentTokens } from "./languages";
 import { foldsFromRanges } from "./folding";
 import { customRegions, regionMarker, regionNameAt, type RegionCommentTokens } from "./regions";
@@ -90,18 +89,5 @@ describe("regionMarker", () => {
 
   it("does not list plain text as a region without comment tokens", () => {
     expect(customRegions(EditorState.create({ doc: "region Name\n\nendregion" }))).toEqual([]);
-  });
-});
-
-describe("memory backend custom folding", () => {
-  it.each(["xml", "svg", "html", "vue", "css", "java", "py", "ts"])("folds %s markers", async (extension) => {
-    const path = `/project/file.${extension}`;
-    const css = extension === "css";
-    const line = extension === "py" ? "#" : ["java", "ts"].includes(extension) ? "//" : null;
-    const open = line ?? (css ? "/*" : "<!--");
-    const close = line ? "" : css ? "*/" : "-->";
-    const backend = createMemoryBackend({ [path]: `${open}region Name${close}\ncontent\n${open}endregion${close}\n` });
-    const doc = await backend.open(path);
-    expect(await backend.folding(doc.id)).toEqual([{ start_line: 0, end_line: 2, kind: "region" }]);
   });
 });

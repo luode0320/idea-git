@@ -1,7 +1,7 @@
 /**
- * Folding: ranges from the backend (`doc_folding`, tree-sitter based) merged
- * with CodeMirror's syntax folding (`foldNodeProp`) as fallback, IDEA-style
- * chevrons in the gutter (open chevrons can be shown only on hover).
+ * Folding: provided ranges merged with CodeMirror's syntax folding
+ * (`foldNodeProp`) as fallback, IDEA-style chevrons in the gutter (open
+ * chevrons can be shown only on hover).
  */
 import {
   countColumn,
@@ -29,7 +29,13 @@ import {
   syntaxTree,
   unfoldEffect,
 } from "@codemirror/language";
-import type { FoldRange } from "@/platform/ipc";
+export type FoldKind = "region" | "comment" | "imports" | "compact";
+
+export interface FoldRange {
+  start_line: number;
+  end_line: number;
+  kind: FoldKind;
+}
 import type { FoldingOutlineVisibility } from "@/bindings";
 import { tx } from "@/platform/i18n";
 import { enclosingCodeBlock } from "./caretCommands";

@@ -1,6 +1,5 @@
 /** TODO patterns and matching shared by the editor, search and commit checks. */
 import { create } from "zustand";
-import type { FileMatches, SearchQuery, SearchScope } from "./ipc";
 
 export interface TodoPattern {
   id: string;
@@ -75,22 +74,6 @@ export function todoRegexSource(s: TodoSettings): string | null {
   return kws.length ? `\\b(${kws.join("|")})\\b` : null;
 }
 
-export function buildTodoQuery(s: TodoSettings, scope: SearchScope = { kind: "project" }): SearchQuery | null {
-  const pattern = todoRegexSource(s);
-  if (!pattern) return null;
-  return {
-    pattern,
-    isRegex: true,
-    caseSensitive: s.caseSensitive,
-    wholeWord: false,
-    include: [],
-    exclude: [],
-    scope,
-    maxMatches: 0,
-    skipLargeFiles: true,
-  };
-}
-
 // Comment openers that count anywhere on the line, at its start or after whitespace: // /* <!-- # -- {- (*.
 // The whitespace rule drops `//` in URLs, `#` in strings, `f(*)` and `a * b`. Left over without knowing
 // the language: `"x # y"` in a string and a prefix `--y`.
@@ -98,7 +81,7 @@ export function buildTodoQuery(s: TodoSettings, scope: SearchScope = { kind: "pr
 // The default pattern matches a TODO anywhere inside a comment, so the keyword need not lead it.
 const INLINE_MARKER = /(?:^|\s)(?:\/\/|\/\*|<!--|#|--|\{-|\(\*)/;
 const LINE_START_MARKER = /^\s*(?:\*|;|%|"""|''')/;
-// A long line the backend truncated (ide-search line.rs, `textOffset > 0`) doesn't start at the real line
+// A long line the backend truncated (`textOffset > 0`) doesn't start at the real line
 // start, so neither rule can apply: any marker counts, a false positive rather than a missed TODO.
 const LENIENT_MARKER = /(\/\/|\/\*|<!--|#|--|\{-|\(\*|\*|;|%|"""|''')/;
 
@@ -117,27 +100,6 @@ function patternFor(s: TodoSettings, matched: string): TodoPattern | undefined {
     const pattern = p.keyword.trim();
     return p.enabled && keyword === (s.caseSensitive ? pattern : pattern.toLowerCase());
   });
-}
-
-/** Converts one file's search matches to TODO items. */
-export function itemsFromMatches(fm: FileMatches, s: TodoSettings): TodoItem[] {
-  const out: TodoItem[] = [];
-  for (const lm of fm.matches) {
-    for (const [start, end] of lm.ranges) {
-      const matched = lm.text.slice(start, end);
-      const p = patternFor(s, matched);
-      if (!p) continue;
-      if (s.commentsOnly && !looksLikeComment(lm.text.slice(0, start), lm.textOffset > 0)) continue;
-      out.push({
-        path: fm.path,
-        line: lm.line,
-        col: lm.textOffset + start,
-        keyword: p.keyword.trim(),
-        text: cleanText(lm.text.slice(start)),
-      });
-    }
-  }
-  return out;
 }
 
 // Match the preview size of an indexed search line.

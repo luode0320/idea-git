@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { RemoteTarget } from "@/bindings";
+import type { RemoteTarget } from "./remote";
 import { useProject } from "./project";
 import { useRemote } from "./remote";
 

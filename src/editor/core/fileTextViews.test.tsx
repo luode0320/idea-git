@@ -6,7 +6,7 @@ import { EditorView } from "@codemirror/view";
 import type { Settings } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { trackRuntimeSettings } from "@/features/settings/runtime";
-import { CodePreview } from "@/features/search/find/parts";
+import { CodePreview } from "@/features/search/common/CodePreview";
 import { viewerBase } from "@/features/vcs/cm";
 import { activateEmbeddedDocuments } from "./embeddedDocuments";
 
@@ -190,7 +190,7 @@ describe("plain-text views of file contents", () => {
   };
   it.each([
     ["src/ui/SourcePreview.module.css", ".preview"],
-    ["src/features/search/find/parts.module.css", ".preview"],
+    ["src/features/search/common/CodePreview.module.css", ".preview"],
   ])("%s %s draws with the editor's font", (file, selector) => {
     const css = rule(file, selector);
     expect(css).toMatch(/font-family: var\(--openidea-editor-font, var\(--font-mono\)\);/);

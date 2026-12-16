@@ -405,7 +405,7 @@ describe("replacement preview", () => {
   });
 });
 
-/** Same cases as `regex_templates` in `crates/ide-search/tests/replace.rs`. */
+/** Regex replacement template cases carried over from the trimmed search backend. */
 describe("regex replacement templates", () => {
   const ten = "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)";
   const cases: Array<[text: string, search: string, replace: string, expected: string]> = [

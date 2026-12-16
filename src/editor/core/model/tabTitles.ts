@@ -1,7 +1,7 @@
 /**
  * Directory hints for files that share a name: a distinguishing parent
- * directory is shown after the name (`lib.rs — ide-lsp`
- * for `crates/ide-lsp/src/lib.rs` next to `crates/ide-vcs/src/lib.rs`).
+ * directory is shown after the name (`lib.rs — ide-core`
+ * for `crates/ide-core/src/lib.rs` next to `crates/ide-vcs/src/lib.rs`).
  */
 
 const baseName = (p: string) => p.slice(p.lastIndexOf("/") + 1);

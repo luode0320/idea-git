@@ -5,8 +5,21 @@
  * them as `virtual` editor inputs instead of files.
  */
 import { isClassFile } from "./classFiles";
-import { call, commands, type VirtualDocument } from "./ipc";
+import { call, commands, type DocumentInfo, type LanguageId } from "./ipc";
 import { ipcPath } from "./paths";
+
+/** Read-only contents of a non-`file:` URI (a file at a Git revision), served by `doc_open_virtual`. */
+export interface VirtualDocument {
+  uri: string;
+  text: string;
+  languageId: LanguageId;
+  title: string;
+  description: string | null;
+  decompiled: boolean;
+  encoding: string;
+  hasBom: boolean;
+  canReloadEncoding: boolean;
+}
 
 /** Server document URIs, including decompiled disk classes; drive letters remain paths. */
 export function isVirtualUri(s: string | null | undefined): boolean {
@@ -101,7 +114,7 @@ export function virtualContainer(uri: string): string {
 /** Cached documents beyond this many are dropped, least recently used first. */
 const MAX_CACHED = 32;
 const cache = new Map<string, Promise<VirtualDocument>>();
-/** Resolved `description` per cached virtual document (e.g. `csharp/metadata` `assemblyName`). */
+/** Resolved `description` per cached virtual document (e.g. `repo · revision`). */
 const cachedDescriptions = new Map<string, string>();
 
 export function invalidateVirtualDocument(uri: string): void {
@@ -120,13 +133,29 @@ export function cachedVirtualDescription(uri: string): string | null {
   return cachedDescriptions.get(uri) ?? null;
 }
 
+/** Adapts the opened Git-revision document to the virtual document shape the editor shows. */
+function toVirtualDocument(uri: string, info: DocumentInfo): VirtualDocument {
+  const revision = gitRevisionOf(uri);
+  return {
+    uri,
+    text: info.text,
+    languageId: info.language,
+    title: revision ? (revision.path.split("/").pop() ?? revision.path) : virtualName(uri),
+    description: revision ? `${revision.repo} · ${revision.revision}` : null,
+    decompiled: false,
+    encoding: info.encoding,
+    hasBom: info.hasBom,
+    canReloadEncoding: info.canReloadEncoding,
+  };
+}
+
 /** Contents of a virtual document (cached; failures are retried on the next call). */
 export function virtualDocument(uri: string): Promise<VirtualDocument> {
   let p = cache.get(uri);
   if (p) {
     cache.delete(uri);
   } else {
-    const fetched = (p = call(commands.lspVirtualDocument(uri)));
+    const fetched = (p = call(commands.docOpenVirtual(uri)).then((info) => toVirtualDocument(uri, info)));
     fetched.then(
       (doc) => {
         if (cache.get(uri) === fetched && doc.description) cachedDescriptions.set(uri, doc.description);

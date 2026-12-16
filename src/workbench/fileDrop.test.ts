@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commands } from "@/platform/ipc";
 import { dragOut } from "@/platform/dragOut";
 import { useProject } from "@/platform/project";
-import { useRemote } from "@/platform/remote";
-import type { RemoteSession } from "@/platform/ipc";
+import { useRemote, type RemoteSession } from "@/platform/remote";
 import { handleFileDrop, registerFileDropHandler, type FileDropDeps } from "./fileDrop";
 
 function deps(dirs: string[] = []) {

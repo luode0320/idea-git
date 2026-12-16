@@ -7,7 +7,7 @@ import {
   inlineFramedModern,
   inlineTokenBackground,
 } from "@/editor/core/cm/inlineBg";
-import { RAINBOW_COLORS } from "./semantic";
+const RAINBOW_COLORS = 5;
 
 const tooltipSurface = {
   backgroundColor: "var(--bg-popup)",

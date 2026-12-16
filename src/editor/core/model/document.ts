@@ -2,8 +2,7 @@
  * One DocModel per open backend document (shared by every tab / split
  * showing the file) and the manager that opens, saves and closes them.
  */
-import { ChangeSet, Transaction, type Annotation, type EditorState, type StateEffect } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { ChangeSet, Transaction, type Annotation, type EditorState } from "@codemirror/state";
 import type { LanguageDescription, LanguageSupport } from "@codemirror/language";
 import { create } from "zustand";
 import type { EditorConfigProps } from "@/bindings";
@@ -15,7 +14,6 @@ import type {
   LineEnding,
   OutlineItem,
   Settings,
-  SyntaxHighlights,
 } from "@/platform/ipc";
 import {
   _emitEditorEvent,
@@ -39,9 +37,7 @@ import {
   commentTokens,
   uiModeForPath,
 } from "../cm/languages";
-import { foldEffect } from "@codemirror/language";
-import { backendFolds, compactFoldFits, setBackendFolds, type BackendFold } from "../cm/folding";
-import { setSyntaxHighlights } from "../cm/syntaxHighlight";
+import { backendFolds, type BackendFold } from "../cm/folding";
 import {
   appearanceEffects,
   caretFor,
@@ -51,7 +47,6 @@ import {
   effectiveIndent,
   foldingFor,
   fontExtension,
-  hardWrapAt,
   heavyExtension,
   indentExtension,
   prefsFor,
@@ -60,7 +55,7 @@ import {
   stickyExtension,
   wrapExtension,
 } from "../cm/setup";
-import { localAppearanceField, setMethodLines, softWrapActive } from "../cm/prefs";
+import { localAppearanceField, softWrapActive } from "../cm/prefs";
 import type { EditorSlot } from "./slot";
 import { tx } from "@/platform/i18n";
 import { logError } from "@/platform/errorLog";
@@ -146,13 +141,6 @@ export const useDocMeta = create<Record<string, DocMeta>>(() => ({}));
 /** Outline per path for breadcrumbs (refreshed after edits settle). */
 export const useOutline = create<Record<string, OutlineItem[]>>(() => ({}));
 
-const REFRESH_DELAY = 450;
-/**
- * Languages whose stream mode works from word lists, so the grammar's highlights are drawn
- * over it: Kotlin declaration roles, Shell commands, function names and `local`, F#
- * functions, types and members, Scala keywords, types and definitions.
- */
-const GRAMMAR_SUPPLEMENTED = new Set(["kotlin", "scala", "shellscript", "fsharp", "fsharp.signature"]);
 function bannerFor(info: DocumentInfo): Banner {
   // Virtual documents (library classes) get their own notice from the editor area.
   if (info.uri) return null;
@@ -221,19 +209,6 @@ export function restoresVcsText(tr: Transaction | string): boolean {
   return typeof tr === "string"
     ? RESTORE_EVENTS.some((e) => tr === e || tr.startsWith(`${e}.`))
     : RESTORE_EVENTS.some((e) => tr.isUserEvent(e));
-}
-
-/** 0-based start lines of functions / methods in an outline (method separators). */
-export function methodLines(items: readonly OutlineItem[]): number[] {
-  const out: number[] = [];
-  const walk = (list: readonly OutlineItem[]) => {
-    for (const it of list) {
-      if (it.kind === "function" || it.kind === "method" || it.kind === "constructor") out.push(it.range.start.line);
-      walk(it.children);
-    }
-  };
-  walk(items);
-  return out.sort((a, b) => a - b);
 }
 
 /**
@@ -319,7 +294,6 @@ export class DocModel {
   private ownerGeneration = 0;
   /** Opens under another spelling of the path whose caller has not attached yet (see `acquire`). */
   joining = 0;
-  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> = Promise.resolve();
   private backendDirty: DocDirtyEvent | null = null;
   private meta: DocMeta;
@@ -427,7 +401,6 @@ export class DocModel {
     if (changed) for (const slot of this.slots) slot.syncContributions(true);
     this.sync.resume(info);
     this.onBackendDirty({ type: "docDirty", doc: info.id, version: info.version, dirty: info.dirty });
-    this.scheduleRefresh(0);
   }
 
   onBackendDirty(event: DocDirtyEvent) {
@@ -486,10 +459,6 @@ export class DocModel {
   addSlot(slot: EditorSlot) {
     this.takeOwnership();
     this.slots.add(slot);
-    // An attachment can load and refresh the document before its first editor opens.
-    if (this.meta.language === "go" && this.slots.size === 1 && !this.initialFolds) this.scheduleRefresh(0);
-    if (this.highlights?.counter === this.changeCounter)
-      slot.reconfigure([setSyntaxHighlights.of(this.highlights.value)]);
   }
 
   removeSlot(slot: EditorSlot) {
@@ -551,7 +520,6 @@ export class DocModel {
       this.modified.clear();
       this.modified.all = true;
     }
-    this.scheduleRefresh();
   }
 
   private applyRemote(cs: ChangeSet, grouped = false) {
@@ -566,7 +534,6 @@ export class DocModel {
       a.applyExternal(cs, [remoteChange.of(true), Transaction.addToHistory.of(first)]);
       first = false;
     }
-    this.scheduleRefresh();
   }
 
   /**
@@ -580,7 +547,6 @@ export class DocModel {
     const uiMode = ownUiMode ?? this.info?.uiMode ?? null;
     this.desc = this.large ? null : findLanguageDescription(uiMode, this.path);
     this.language = loadedSupport(this.desc);
-    this.highlights = null;
     this.setMeta({ language, uiMode: uiMode ?? this.desc?.name ?? null });
     for (const s of this.slots) {
       s.reconfigure([compartments.language.reconfigure(this.language ?? [])]);
@@ -588,7 +554,6 @@ export class DocModel {
     }
     this.applySettings();
     if (this.desc && !this.language) void this.loadLanguage();
-    this.scheduleRefresh(0);
   }
 
   async loadLanguage() {
@@ -603,10 +568,6 @@ export class DocModel {
   indentOverride: { tabSize: number; insertSpaces: boolean } | null = null;
   /** Indentation detected in the file's text at open time and after Reformat Code. */
   detectedIndent: { insertSpaces: boolean; size?: number } | null = null;
-  /** Last tree-sitter highlighting, for slots opened before the next refresh. */
-  private highlights: { counter: number; value: SyntaxHighlights } | null = null;
-  /** Fold-by-default has been applied (first folding ranges of the document). */
-  private initialFolds = false;
   /** Signature of settings that require contributions to be rebuilt. */
   private contributionPrefs = "";
 
@@ -749,86 +710,6 @@ export class DocModel {
       ]);
   }
 
-  // --- background refresh (folding ranges, outline) -------------------------
-
-  scheduleRefresh(delay = REFRESH_DELAY) {
-    if (this.large || this.meta.banner === "binary") return;
-    clearTimeout(this.refreshTimer);
-    this.refreshTimer = setTimeout(() => void this.refresh(), delay);
-  }
-
-  private async refresh() {
-    if (this.closed) return;
-    await this.sync.whenIdle();
-    const counter = this.changeCounter;
-    const backend = this.manager.backend;
-    const [folds, outline, highlights] = await Promise.allSettled([
-      backend.folding(this.doc),
-      backend.outline(this.doc),
-      !this.desc || GRAMMAR_SUPPLEMENTED.has(this.meta.language) ? backend.highlights(this.doc) : null,
-      // Compact folds render the original statement with the Go syntax mode.
-      this.meta.language === "go" && !this.initialFolds ? this.loadLanguage() : null,
-    ]);
-    if (this.closed) return;
-    if (counter !== this.changeCounter) {
-      this.scheduleRefresh();
-      return;
-    }
-    if (folds.status === "fulfilled") {
-      for (const s of this.slots) s.reconfigure([setBackendFolds.of(folds.value)]);
-      if (!this.initialFolds && this.slots.size) {
-        this.initialFolds = true;
-        this.foldByDefault();
-      }
-    }
-    if (highlights.status === "fulfilled" && highlights.value) {
-      this.highlights = { counter, value: highlights.value };
-      for (const s of this.slots) s.reconfigure([setSyntaxHighlights.of(highlights.value)]);
-    }
-    if (outline.status === "fulfilled") {
-      useOutline.setState(this.perPath(outline.value));
-      const lines = methodLines(outline.value);
-      for (const s of this.slots) s.reconfigure([setMethodLines.of(lines)]);
-    }
-  }
-
-  /** Code Folding › "Fold by default". */
-  private foldByDefault() {
-    const settings = this.settings();
-    const f = prefsOf(settings).folding;
-    if (!f.fileHeader && !f.imports && !f.docComments && !f.goShortBlocks) return;
-    const margin = hardWrapAt(settings, this.info);
-    for (const s of this.slots) {
-      const state = s.currentState();
-      const folds = state.field(backendFolds, false) ?? [];
-      if (!folds.length) continue;
-      const info = this.info;
-      const head = state.selection.main.head;
-      const firstCode = firstCodeLine(state);
-      const chosen = folds.filter((r) => {
-        if (r.kind === "imports") return f.imports;
-        if (r.kind === "compact")
-          return (
-            f.goShortBlocks &&
-            !state.selection.ranges.some(({ from, to }) => r.from < to && from < r.to) &&
-            compactFoldFits(state, r, margin)
-          );
-        if (r.kind !== "comment") return false;
-        // A file header must sit at the top AND start with a comment token.
-        // Keeping the position check keeps ordinary doc comments further down
-        // under "documentation comments"; the token check keeps a Python module
-        // docstring (which opens with quotes) out of the file-header toggle.
-        return isHeaderComment(state, r, firstCode, info) ? f.fileHeader : f.docComments;
-      });
-      const effects: StateEffect<unknown>[] = chosen.map((r) => foldEffect.of({ from: r.from, to: r.to }));
-      // Folding the header / imports shifts everything below: keep a navigation
-      // target (caret revealed on open) in view, and a reopened file where it was.
-      if (effects.length && head > 0 && !chosen.some((r) => r.from < head && head <= r.to))
-        effects.push(s.keepRestoredScroll(head) ?? EditorView.scrollIntoView(head, { y: "center" }));
-      if (effects.length) s.reconfigure(effects);
-    }
-  }
-
   // --- saving -----------------------------------------------------------------
 
   save(reason: "explicit" | "auto" | "exact"): Promise<void> {
@@ -957,7 +838,6 @@ export class DocModel {
 
   dispose() {
     this.closed = true;
-    clearTimeout(this.refreshTimer);
     this.sync.dispose();
   }
 }
@@ -1127,11 +1007,10 @@ export class DocumentManager {
 
   private remember(model: DocModel, requested = model.path) {
     this.byId.set(model.doc, model);
-    // Publish metadata and start the outline only after the open has survived a project switch.
+    // Publish metadata only after the open has survived a project switch.
     for (const path of [model.path, requested]) {
       if (!this.byPath.has(path)) this.addPath(model, path);
     }
-    model.scheduleRefresh(0);
   }
 
   private addPath(model: DocModel, path: string) {

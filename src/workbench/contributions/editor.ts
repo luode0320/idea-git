@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { PaneShownProvider, usePaneShown } from "@/ui/paneShown";
-import type { Location, SymbolKind } from "@/bindings";
 import type { DragData } from "@/ui/pointerDrag";
 import { create } from "zustand";
 
@@ -543,8 +542,6 @@ export interface EditorService {
   closeInput?(key: string): Promise<boolean>;
   /** Reloads clean open file buffers from disk (e.g. after a server replaces a stub in place). */
   reloadFromDisk?(paths: string[]): Promise<void>;
-  /** Reformat Code on the whole open document at `path` (quietly); whether anything changed. */
-  reformat?(path: string): Promise<boolean>;
   /** Pause automatic saves while preliminary close prompts take focus. */
   suspendAutoSave?(): () => void;
   /**
@@ -562,8 +559,6 @@ export interface EditorService {
   flushSession?(): void;
   /** Edit › Undo / Redo for a focused custom editor that has its own history; false when none takes it. */
   documentHistory?(command: "undo" | "redo"): boolean;
-  /** Go to Declaration's chooser ("Choose Declaration of `name`") over `targets`, below `anchor`. */
-  chooseDeclaration?(targets: DeclarationChoice[], name: string, anchor: { x: number; y: number }): Promise<void>;
   /** Captures current per-split panel percentages so they can be restored after maximizing an editor pane. */
   snapshotSplitLayouts?(): Record<string, Record<string, number>>;
   /** Whether the active editor pane sits in a split whose sibling panes can still be squeezed smaller. */
@@ -574,13 +569,6 @@ export interface EditorService {
   maximizeActiveSplit?(): boolean;
   /** Restores saved editor split layouts, falling back to equal sizes when a split changed. */
   restoreSplitLayouts?(saved?: Record<string, Record<string, number>> | null): boolean;
-}
-
-/** A target of {@link EditorService.chooseDeclaration}: an index symbol's place, name and container. */
-export interface DeclarationChoice extends Location {
-  name: string;
-  kind: SymbolKind;
-  container: string | null;
 }
 
 /** Custom editor documents held still for a window / project close decision. */

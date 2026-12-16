@@ -3,9 +3,8 @@ import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { autocompletion, completionStatus, selectedCompletion, startCompletion } from "@codemirror/autocomplete";
 import { _setFocusedCellEditor } from "@/editor/api";
-import { matchActions } from "@/features/search/everywhere/model";
 import { resolveActionId } from "@/features/vim/rc";
-import { allActions, executeAction, getAction, registerAction } from "@/platform/actions";
+import { executeAction, getAction, registerAction } from "@/platform/actions";
 import { useContextKeys } from "@/platform/context";
 import { _resetI18nForTests, setLocale } from "@/platform/i18n";
 import { IDEA_ACTIONS } from "@/platform/ideaActions";
@@ -104,25 +103,11 @@ afterEach(() => {
 });
 
 describe("Caret movement actions", () => {
-  it("registers all 12 actions in Editor Actions and makes them discoverable in Find Action", () => {
+  it("registers all 12 actions in Editor Actions", () => {
     for (const [id, , title] of ACTIONS) {
       expect(getAction(id)).toMatchObject({ title, category: "Editor Actions" });
       expect(getAction(id)?.hidden).not.toBe(true);
     }
-    const search = (query: string) =>
-      matchActions(allActions(), query, { isEnabled: () => true, recent: [] }).map((item) => item.id);
-    expect(search("Up")).toContain("editor.up");
-    expect(search("Down")).toContain("editor.down");
-    expect(search("Left")).toContain("editor.left");
-    expect(search("Right")).toContain("editor.right");
-    expect(search("Line Start")).toContain("editor.lineStart");
-    expect(search("Line End")).toContain("editor.lineEnd");
-    expect(search("Up with Selection")).toContain("editor.upWithSelection");
-    expect(search("Down with Selection")).toContain("editor.downWithSelection");
-    expect(search("Left with Selection")).toContain("editor.leftWithSelection");
-    expect(search("Right with Selection")).toContain("editor.rightWithSelection");
-    expect(search("Line Start with Selection")).toContain("editor.lineStartWithSelection");
-    expect(search("Line End with Selection")).toContain("editor.lineEndWithSelection");
   });
 
   it("registers the text start / end actions in Editor Actions with IDEA ids and default shortcuts", () => {

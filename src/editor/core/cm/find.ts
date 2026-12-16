@@ -38,8 +38,14 @@ import {
 } from "@codemirror/search";
 import { scrollbarMarks, type ScrollbarMark } from "@/editor/api";
 import { tx } from "@/platform/i18n";
-import type { LineMatch } from "@/platform/ipc";
 import { contextAccepts, preserveCase, type SearchContext } from "@/platform/search";
+
+export interface LineMatch {
+  line: number;
+  text: string;
+  ranges: [number, number][];
+  textOffset: number;
+}
 import { literalKindAt, literalsExtension } from "./literals";
 import { expandReplacement, literalReplacement, parseReplacement, type Replacement } from "./replacement";
 import styles from "./FindPreview.module.css";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChangeSet, EditorState, StateEffect } from "@codemirror/state";
 import { showTooltip, type Tooltip } from "@codemirror/view";
-import { foldedRanges, indentUnit, language as languageFacet } from "@codemirror/language";
+import { indentUnit, language as languageFacet } from "@codemirror/language";
 import {
   HEAVY_LIMIT,
   onEditorEvent,
@@ -118,66 +118,6 @@ describe("DocumentManager + slots", () => {
   });
 
   it.each([
-    ["opening the file", {}, 0, false, [3, 9]],
-    ["opening a file that was already loaded", {}, 0, true, [3, 9]],
-    ["jumping into a short block", {}, 4, false, [9]],
-    ["disabling short Go block folding", { goShortBlocks: false }, 0, false, []],
-  ])("applies compact Go folding when %s", async (_reason, folding, caret, loadedFirst, expected) => {
-    const path = "/p/main.go";
-    const { backend, manager, frame } = setup(
-      {
-        [path]: [
-          "package main",
-          "func main() {",
-          "  if ok {",
-          "    return",
-          "  }",
-          `  if ${"longCondition".repeat(12)} {`,
-          "    return",
-          "  }",
-          "  if done {",
-          "    return",
-          "  }",
-          "}",
-        ].join("\n"),
-      },
-      { editor: { folding } },
-    );
-    vi.spyOn(backend, "folding").mockResolvedValue([
-      { start_line: 2, end_line: 4, kind: "compact" },
-      { start_line: 5, end_line: 7, kind: "compact" },
-      { start_line: 8, end_line: 10, kind: "compact" },
-    ]);
-    try {
-      const model = await manager.acquire(path);
-      if (loadedFirst) await frame();
-      const slot = new EditorSlot(model, "go", host);
-      if (caret) slot.dispatchLocal({ selection: { anchor: slot.state.doc.line(caret).from } });
-      await vi.waitFor(() => {
-        const lines: number[] = [];
-        foldedRanges(slot.state).between(0, slot.state.doc.length, (from) => {
-          lines.push(slot.state.doc.lineAt(from).number);
-        });
-        expect(lines).toEqual(expected);
-      });
-      slot.dispose();
-    } finally {
-      manager.stop();
-    }
-  });
-
-  it("requests Kotlin declaration highlights while retaining its CodeMirror language", async () => {
-    const { backend, manager, frame } = setup({ "/p/Palette.kt": "class Greeter { fun greet() {} }" });
-    const highlights = vi.spyOn(backend, "highlights").mockResolvedValue({ kinds: ["function"], data: [20, 25, 0] });
-    const model = await manager.acquire("/p/Palette.kt");
-    await frame();
-    expect(model.language).not.toBeNull();
-    expect(model.getMeta().language).toBe("kotlin");
-    await vi.waitFor(() => expect(highlights).toHaveBeenCalledWith(model.doc));
-    manager.stop();
-  });
-
-  it.each([
     ["allowed by the backend", HEAVY_LIMIT + 1, false, true],
     ["blocked by the backend", 128, true, false],
   ] as const)("loads Go syntax for documents %s", async (_case, size, large, allowed) => {
@@ -185,7 +125,6 @@ describe("DocumentManager + slots", () => {
     const { backend, manager, frame } = setup({ [path]: "package p\n".padEnd(size, " ") });
     const open = backend.open.bind(backend);
     vi.spyOn(backend, "open").mockImplementation(async (file) => ({ ...(await open(file)), uiMode: "Go", large }));
-    const folding = vi.spyOn(backend, "folding");
     try {
       const model = await manager.acquire(path);
       await model.loadLanguage();
@@ -194,7 +133,6 @@ describe("DocumentManager + slots", () => {
       expect(!!model.ctx().large).toBe(large);
       expect(model.getMeta().readOnly).toBe(false);
       expect(model.getMeta().banner).toBe(allowed ? null : "codeInsightDisabled");
-      if (large) expect(folding).not.toHaveBeenCalled();
     } finally {
       manager.stop();
     }
@@ -255,32 +193,6 @@ describe("DocumentManager + slots", () => {
       expect(model.language).not.toBeNull();
       expect(model.ctx().large).toBeFalsy();
       expect(model.ctx().virtual).toBeFalsy();
-    } finally {
-      manager.stop();
-    }
-  });
-
-  it.each([
-    ["Palette.kt", "fun greet() {}", 1, false],
-    ["demo.py", "def greet(): pass", 0, false],
-    ["demo.ex", "defmodule Demo do\nend", 1, false],
-    ["Large.kt", " ".repeat(HEAVY_LIMIT + 1), 0, true],
-  ] as const)("debounces backend highlights after an edit burst in %s", async (name, text, requests, large) => {
-    const { backend, manager, frame } = setup({ [`/p/${name}`]: text });
-    const open = backend.open.bind(backend);
-    vi.spyOn(backend, "open").mockImplementation(async (file) => ({ ...(await open(file)), large }));
-    const highlights = vi.spyOn(backend, "highlights");
-    try {
-      const model = await manager.acquire(`/p/${name}`);
-      const slot = new EditorSlot(model, name, host);
-      await frame();
-      expect(highlights).toHaveBeenCalledTimes(requests);
-      highlights.mockClear();
-      for (let i = 0; i < 5; i++) slot.dispatchLocal({ changes: { from: 0, insert: " " } });
-      await frame();
-      expect(highlights).not.toHaveBeenCalled();
-      await new Promise((resolve) => setTimeout(resolve, 550));
-      expect(highlights).toHaveBeenCalledTimes(requests);
     } finally {
       manager.stop();
     }

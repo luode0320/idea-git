@@ -9,8 +9,7 @@ import { ChangeSet, EditorSelection, StateEffect, StateField } from "@codemirror
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { forEachDiagnostic, linter, setDiagnostics, type Diagnostic as LintDiagnostic } from "@codemirror/lint";
 import type { Diagnostic, Severity } from "@/bindings";
-import { commands, ideEventsReady, isTauri, onIdeEvent } from "@/platform/ipc";
-import { useProject } from "@/platform/project";
+import { onIdeEvent } from "@/platform/ipc";
 import { publishLocalDiagnostics } from "@/platform/localDiagnostics";
 import { intentionsChanged, isLibraryPath, scrollbarMarks, shownAgain, type ScrollbarMark } from "@/editor/api";
 import { inlineBackground } from "@/editor/core/cm/inlineBg";
@@ -116,23 +115,11 @@ export function subscribeDiagnostics(path: string, l: Listener): () => void {
 
 export function installDiagnosticsEvents(): () => void {
   const off = onIdeEvent("diagnostics", (e) => storeDiagnostics(e.path, e.source, e.items, true));
-  // Diagnostics published before this window (re)loaded were missed: ask for them again.
-  const resend = () => {
-    if (isTauri())
-      void ideEventsReady()
-        .then(() => commands.lspResendDiagnostics())
-        .catch(() => {});
-  };
-  if (useProject.getState().project) resend();
-  const offProject = useProject.subscribe((s, prev) => {
-    if (s.project?.root !== prev.project?.root && s.project) resend();
-  });
   // Another inspection profile (or edits to it) re-filters every open file.
   const offProfile = subscribeInspectionProfile(() => listeners.forEach((set) => set.forEach((l) => l())));
   return () => {
     off();
     offProfile();
-    offProject();
   };
 }
 

@@ -141,7 +141,7 @@ import {
   selectLineDown,
   selectLineUp,
 } from "./cm/verticalMotion";
-import { pasteAsPlainText, pasteFromHistory, unwrapAtCaret } from "./extras";
+import { pasteAsPlainText, pasteFromHistory } from "./extras";
 import { cyclicExpandWord } from "./wordCompletion";
 import {
   copyReferenceToClipboard,
@@ -178,18 +178,7 @@ import { appearanceSwitches, localAppearanceSwitches, toggleAppearance, type App
 import { HIGHLIGHTING_LEVEL_ITEMS } from "./cm/localAppearance";
 import { showContextMenu } from "@/ui";
 import { openNavBarPopup } from "./view/NavBarPopup";
-import {
-  cachedStructureQueries,
-  completeStatementStructural,
-  hasLezerTree,
-  moveStatementStructural,
-  type StructureQueries,
-} from "./cm/structural";
-import type { DocModel } from "./model/document";
-import { structure } from "@/editor/structure";
 import { tx } from "@/platform/i18n";
-import { lspRequest } from "@/editor/lsp/lsp";
-import { readFileLines, withDocument } from "@/editor/lsp/files";
 import { pathToCopy } from "@/platform/copyPath";
 import { shortcutLabel } from "@/platform/keymap";
 
@@ -422,81 +411,24 @@ export function syntaxCandidates(state: EditorState, sel: SimpleRange): SimpleRa
   return out;
 }
 
-function rangesFromBackend(
-  state: EditorState,
-  ranges: Array<{ start: { line: number; col: number }; end: { line: number; col: number } }>,
-): SimpleRange[] {
-  const off = (p: { line: number; col: number }) => {
-    if (p.line + 1 > state.doc.lines) return state.doc.length;
-    const l = state.doc.line(p.line + 1);
-    return Math.min(l.from + p.col, l.to);
-  };
-  return ranges.map((r) => ({ from: off(r.start), to: off(r.end) }));
-}
-
-export interface BackendChain {
-  /** `DocModel.changeCounter` when the chain was computed. */
-  counter: number;
-  /** Offset the backend was asked at. */
-  pos: number;
-  ranges: SimpleRange[];
-}
-
-/**
- * The backend chain of a previous extend answers again while the document is
- * unchanged and the selection still covers its position: every node around
- * the selection is around that position too. Repeated ⌥↑ then needs no IPC.
- */
-export function reusableChain(
-  chain: BackendChain | undefined,
-  counter: number,
-  current: SimpleRange,
-): SimpleRange[] | null {
-  return chain && chain.counter === counter && chain.pos >= current.from && chain.pos <= current.to
-    ? chain.ranges
-    : null;
-}
-
-const chains = new WeakMap<EditorSlot, BackendChain>();
-
-/** Backend candidates around `current` (the cached chain for repeated extends of one range). */
-async function backendCandidates(slot: EditorSlot, current: SimpleRange, cache: boolean): Promise<SimpleRange[]> {
-  const model = slot.model;
-  const cached = cache ? reusableChain(chains.get(slot), model.changeCounter, current) : null;
-  if (cached) return cached;
-  try {
-    await model.sync.whenIdle();
-    const counter = model.changeCounter;
-    const ranges = await model.manager.backend.selectionRanges(model.doc, current.from);
-    if (counter !== model.changeCounter || !slot.view) return [];
-    const candidates = rangesFromBackend(slot.view.state, ranges);
-    if (cache) chains.set(slot, { counter, pos: current.from, ranges: candidates });
-    return candidates;
-  } catch {
-    return []; // fall back to the syntax tree
-  }
-}
-
-async function extend(slot: EditorSlot) {
+function extend(slot: EditorSlot) {
   const view = slot.view;
   if (!view) return;
-  const before = view.state.selection;
-  const currents = before.ranges.map((r) => ({ from: r.from, to: r.to }));
-  const candidates = await Promise.all(currents.map((c, i) => backendCandidates(slot, c, i === before.mainIndex)));
-  const v = slot.view;
-  if (!v || !v.state.selection.eq(before)) return;
+  const currents = view.state.selection.ranges.map((r) => ({ from: r.from, to: r.to }));
   const prev = stacks.get(slot) ?? [];
   const results = currents.map((c, i) =>
-    extendSelection(prev[i] ?? emptyStack(), c, [...candidates[i]!, ...syntaxCandidates(v.state, c)]),
+    extendSelection(prev[i] ?? emptyStack(), c, syntaxCandidates(view.state, c)),
   );
   stacks.set(
     slot,
     results.map((r) => r.state),
   );
   if (!results.some((r) => r.next)) return;
-  const ranges = results.map((r, i) => (r.next ? EditorSelection.range(r.next.from, r.next.to) : before.ranges[i]!));
-  v.dispatch({
-    selection: EditorSelection.create(ranges, before.mainIndex),
+  const ranges = results.map((r, i) =>
+    r.next ? EditorSelection.range(r.next.from, r.next.to) : view.state.selection.ranges[i]!,
+  );
+  view.dispatch({
+    selection: EditorSelection.create(ranges, view.state.selection.mainIndex),
     scrollIntoView: true,
     userEvent: "select.extend",
   });
@@ -530,82 +462,15 @@ function shrink(slot: EditorSlot) {
   });
 }
 
-// --- structural editing without a Lezer tree ------------------------------------------
-
-const structureQueries = new WeakMap<DocModel, StructureQueries>();
-
-function queriesFor(model: DocModel): StructureQueries {
-  let q = structureQueries.get(model);
-  if (!q) {
-    q = cachedStructureQueries({
-      stamp: () => model.changeCounter,
-      synced: () => model.sync.whenIdle(),
-      fetchRanges: (pos) => structure.structuralRanges(model.doc, pos),
-      fetchErrors: () => structure.syntaxErrors(model.doc),
-    });
-    structureQueries.set(model, q);
-  }
-  return q;
+/** Move Statement: the Lezer tree where there is one, else the line. */
+function moveStatement(view: EditorView, up: boolean) {
+  return up ? moveStatementUp(view) : moveStatementDown(view);
 }
 
-async function hasStructure(language: string): Promise<boolean> {
-  try {
-    return (await structure.support(language)).tree;
-  } catch {
-    return false;
-  }
-}
-
-/** Structural edits wait for the backend: run them in order so a quick ⇧⌘↑⇧⌘↑ moves twice. */
-const editQueue = new WeakMap<EditorSlot, Promise<void>>();
-
-function queueEdit(slot: EditorSlot, step: () => Promise<unknown>) {
-  const next = (editQueue.get(slot) ?? Promise.resolve()).then(step).then(
-    () => {},
-    (e: unknown) => console.warn("structural edit failed", e),
-  );
-  editQueue.set(slot, next);
-  return next;
-}
-
-/** Move Statement: the Lezer tree where there is one, else the tree-sitter structure, else the line. */
-function moveStatement(view: EditorView, slot: EditorSlot, up: boolean) {
-  const sel = view.state.selection;
-  if (hasLezerTree(view.state) || sel.ranges.length > 1 || !sel.main.empty) {
-    return up ? moveStatementUp(view) : moveStatementDown(view);
-  }
-  void queueEdit(slot, async () => {
-    const v = slot.view;
-    if (!v) return;
-    const language = slot.model.getMeta().language;
-    if ((await hasStructure(language)) && (await moveStatementStructural(v, up, queriesFor(slot.model))) !== "fallback")
-      return;
-    if (slot.view === v) (up ? moveLineUp : moveLineDown)(v);
-  });
-}
-
-/**
- * Complete Current Statement: tree-sitter knows what is missing where (and
- * which multi-line statement the caret is in) for stream-mode languages, and
- * places Java's `;` better than the line heuristics; the heuristics finish the line.
- * With the completion lookup open, its selected item is inserted first (IDEA).
- */
+/** Complete Current Statement: the heuristics finish the line. */
 function completeCurrentStatement(view: EditorView, slot: EditorSlot) {
   if (completionStatus(view.state) === "active") acceptCompletion(view);
-  const language = slot.model.getMeta().language;
-  const sel = view.state.selection;
-  if ((hasLezerTree(view.state) && language !== "java") || sel.ranges.length > 1)
-    return completeStatement(language)(view);
-  void queueEdit(slot, async () => {
-    const v = slot.view;
-    if (!v || v.state.readOnly) return;
-    if (
-      (await hasStructure(language)) &&
-      (await completeStatementStructural(v, language, queriesFor(slot.model))) !== "fallback"
-    )
-      return;
-    if (slot.view === v) completeStatement(language)(v);
-  });
+  completeStatement(slot.model.getMeta().language)(view);
 }
 
 /**
@@ -731,34 +596,6 @@ async function resolveReference(view: EditorView, slot: EditorSlot): Promise<str
         chain: localChain.map(declaredName),
         line: position.number - 1,
       });
-    } else {
-      try {
-        const targets = await lspRequest(() =>
-          commands.lspGoto(meta.doc, { line: position.number - 1, col: offset - position.from }, "definition", true),
-        );
-        if (targets.length === 1) {
-          const target = targets[0]!;
-          const [outline, lines] = await Promise.all([
-            withDocument(target.path, (doc) => call(commands.docOutline(doc))),
-            readFileLines(target.path),
-          ]);
-          const pos = target.range.start;
-          const chain = declarationChain(outline, pos.line, pos.col).filter((item) => item.kind !== "package");
-          const symbol = chain.at(-1);
-          if (symbol && ["function", "method", "constructor"].includes(symbol.kind) && lines) {
-            reference = qualifiedReference({
-              language: meta.language,
-              path: target.path,
-              root,
-              text: lines.join("\n"),
-              chain: chain.map(declaredName),
-              line: pos.line,
-            });
-          }
-        }
-      } catch {
-        // No unambiguous definition is available; copy the current location.
-      }
     }
   }
   return reference;
@@ -1224,8 +1061,8 @@ export function registerEditorActions(): () => void {
     edit("code.moveElementRight", "Move Element Right", (v) => moveElementRight(v), {
       keywords: ["swap argument", "move parameter"],
     }),
-    text("code.moveStatementUp", "Move Statement Up", (v, slot) => slot && moveStatement(v, slot, true)),
-    text("code.moveStatementDown", "Move Statement Down", (v, slot) => slot && moveStatement(v, slot, false)),
+    text("code.moveStatementUp", "Move Statement Up", (v) => moveStatement(v, true)),
+    text("code.moveStatementDown", "Move Statement Down", (v) => moveStatement(v, false)),
     text(
       "code.extendSelection",
       "Extend Selection",
@@ -1682,16 +1519,7 @@ export function registerEditorActions(): () => void {
       category: "Edit",
       keywords: ["spaces", "indentation"],
     }),
-    text(
-      "code.unwrap",
-      "Unwrap/Remove…",
-      (_v, slot) => {
-        if (slot) void unwrapAtCaret(slot);
-      },
-      {
-        keywords: ["unwrap", "remove if"],
-      },
-    ),
+
     text("code.foldSelection", "Fold Selection / Remove Region", (v) => foldSelection(v), { category: "Folding" }),
     {
       id: "editor.toggleColumnSelection",

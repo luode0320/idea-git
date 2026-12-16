@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { VerbatimTextContext } from "@/platform/i18n";
 import { CheckboxGroup, RadioGroup, SegmentedControl, type ChoiceOption } from "./ChoiceGroup";
 import { Slider } from "./Slider";
-import { ColorInput } from "./ColorInput";
 
 const options: ChoiceOption<"a" | "b" | "c">[] = [
   { value: "a", label: "Alpha", detail: "First" },
@@ -75,20 +74,5 @@ describe("Slider", () => {
     expect(slider).toHaveAttribute("aria-valuetext", "0.50%");
     fireEvent.change(slider, { target: { value: "0.7000000000000001" } });
     expect(onChange).toHaveBeenCalledWith(0.7);
-  });
-});
-
-describe("ColorInput", () => {
-  it("reports valid #rrggbb text in lower case and flags anything else", () => {
-    const onChange = vi.fn();
-    render(<ColorInput aria-label="Accent" value="#112233" onChange={onChange} />);
-    const field = screen.getByRole("textbox", { name: "Accent" });
-    fireEvent.change(field, { target: { value: "#ABCDEF" } });
-    expect(onChange).toHaveBeenCalledWith("#abcdef");
-    fireEvent.change(field, { target: { value: "blue" } });
-    expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(onChange).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Color picker" }));
-    expect(screen.getByRole("dialog", { name: "Color picker" })).toBeInTheDocument();
   });
 });

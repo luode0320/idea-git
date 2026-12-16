@@ -5,10 +5,16 @@
  */
 import { useEffect } from "react";
 import { create } from "zustand";
-import type { SearchContext } from "./ipc";
 import { useProject } from "./project";
 
-export type { SearchContext };
+/** IDEA search context filter values. */
+export type SearchContext =
+  | "any"
+  | "inComments"
+  | "inStringLiterals"
+  | "exceptComments"
+  | "exceptStringLiterals"
+  | "exceptCommentsAndStringLiterals";
 
 /** IDEA's search context filter: anywhere, only / except comments and string literals. */
 export const SEARCH_CONTEXTS: ReadonlyArray<{ value: SearchContext; label: string }> = [
@@ -38,6 +44,7 @@ export function contextAccepts(context: SearchContext, kind: LiteralKind | null)
     case "exceptCommentsAndStringLiterals":
       return kind === null;
   }
+  return false;
 }
 
 /** IDEA's "Preserve case" (same rules as the backend's `preserve_case`). */

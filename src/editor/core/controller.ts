@@ -125,9 +125,8 @@ import {
   type FileViewState,
 } from "./model/session";
 import { docBackend, type DocBackend } from "./backend";
-import { isClassFile } from "@/platform/classFiles";
-import { isVirtualUri, virtualDocument } from "@/platform/virtualDocs";
-import type { DocId, VirtualDocument } from "@/platform/ipc";
+import { isVirtualUri, virtualDocument, type VirtualDocument } from "@/platform/virtualDocs";
+import type { DocId } from "@/platform/ipc";
 import type { Scheduler } from "./sync/DocSync";
 import { clearBreadcrumbOverrides, pruneBreadcrumbOverrides } from "./breadcrumbs";
 import {
@@ -1357,18 +1356,6 @@ export class EditorController implements SlotHost {
     const opener = uriOpenerFor(path);
     if (opener) return opener.open(path, o);
     if (isVirtualUri(path)) return this.openVirtualRequest(path, o, generation);
-    if (isClassFile(path)) {
-      await this.projectTransition;
-      this.checkOpening(generation);
-      try {
-        const target = await call(commands.lspResolveClassFile(path));
-        this.checkOpening(generation);
-        return this.openFileRequest(target, o, generation);
-      } catch (e) {
-        notifications().notify({ level: "warning", title: "Cannot open library class", body: String(e), group: "lsp" });
-        return;
-      }
-    }
     await this.projectTransition;
     this.checkOpening(generation);
     // Files opened with another application, then images/binary/huge files in a
@@ -1415,7 +1402,6 @@ export class EditorController implements SlotHost {
   }
 
   async openInput(input: EditorInput, o: OpenOptions = {}) {
-    if (input.path && isClassFile(input.path)) return this.openFile(input.path, o);
     this.recordLeaving();
     return this.admitInput(input, o, this.openingGeneration(o));
   }

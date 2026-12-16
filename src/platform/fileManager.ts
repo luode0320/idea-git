@@ -1,4 +1,4 @@
-import type { RemoteTarget } from "./ipc";
+import type { RemoteTarget } from "./remote";
 import { call, commands, isTauri } from "./ipc";
 import { usePlatform } from "./platformInfo";
 import { useRemote } from "./remote";

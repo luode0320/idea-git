@@ -191,13 +191,13 @@ describe("t / locales", () => {
     await setLocale("zh");
     expect(txTemplate("12 commits")).toBe("12 个提交");
     expect(txTemplate("Nothing like this found")).toBe("Nothing like this found");
-    expect(txTemplate("No implementations found")).toBe("未找到实现");
+    expect(txTemplate("No embedded images found")).toBe("未找到嵌入的图片");
   });
 
   it("keeps known text a locale lacks in English rather than matching it with a template", async () => {
     await setLocale("zh-TW");
-    const rearrange = "Nothing to rearrange: members are in order, or moving them could change the class";
-    expect(txTemplate(rearrange)).toBe(rearrange);
+    const restricted = "Restricted Mode: trust the project to run JSX components in MDX preview.";
+    expect(txTemplate(restricted)).toBe(restricted);
     expect(txTemplate("Nothing to put in a gist")).toBe("Nothing to put in a gist");
     // Also when a `tx` tag has built the same text.
     expect(tx`${txPart("Amend commit")} failed`).toBe("Amend commit失敗");

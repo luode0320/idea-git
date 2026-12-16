@@ -1,16 +1,14 @@
 /**
  * Comments and string literals of a document, for the find bar's search
  * context ("In Comments", "Except String Literals" …): from the Lezer syntax
- * tree, or from the backend's tree-sitter highlights for languages without a
- * CodeMirror mode.
+ * tree, or from syntax highlight marks for languages without a CodeMirror mode.
  */
 import { StateField, type EditorState } from "@codemirror/state";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { Tree } from "@lezer/common";
 import { highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
-import type { SyntaxHighlightKind } from "@/platform/ipc";
 import type { LiteralKind } from "@/platform/search";
-import { setSyntaxHighlights } from "./syntaxHighlight";
+import { setSyntaxHighlights, type SyntaxHighlightKind } from "./syntaxHighlight";
 
 /** Sorted, non-overlapping `[from, to)` ranges. */
 export interface LiteralRange {

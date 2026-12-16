@@ -252,16 +252,6 @@ export function StatusInfo() {
 
 function TaskControl({ task: t }: { task: BackgroundTask }) {
   if (t.done) return null;
-  const scan = t.scan;
-  if (scan)
-    return (
-      <IconButton
-        icon={scan.paused ? "resume" : "pause"}
-        size="small"
-        title={scan.paused ? "Resume Indexing" : "Pause Indexing"}
-        action={scan.paused ? "workbench.resumeIndexing" : "workbench.pauseIndexing"}
-      />
-    );
   if (canCancel(t))
     return (
       <IconButton icon="stop" size="small" title={tx`Cancel ${txPart(t.title)}`} onClick={() => cancelTask(t.id)} />

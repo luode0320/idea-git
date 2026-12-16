@@ -1,4 +1,4 @@
-import type { Location } from "@/bindings";
+import type { Location } from "./usages";
 import { tx } from "@/platform/i18n";
 import { ask } from "@/workbench/messages";
 import styles from "./SafeDeleteUsages.module.css";

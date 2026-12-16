@@ -11,7 +11,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { LanguageDescription, type Language } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
-import type { Markup } from "@/bindings";
+/** Documentation markup: Markdown text from a language server. */
+export type Markup = { kind: "markdown" | (string & {}); value: string };
 import { isTauri } from "@/platform/ipc";
 import { onOtherShare } from "@/platform/paths";
 import { useProject } from "@/platform/project";

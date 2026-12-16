@@ -208,16 +208,38 @@ describe("Git revision URIs", () => {
 });
 
 describe("virtualDocument cache", () => {
+  const hex = (s: string) =>
+    Array.from(new TextEncoder().encode(s), (b) => b.toString(16).padStart(2, "0")).join("");
+  const revisionUri = (i: number) =>
+    `git-revision:${hex(JSON.stringify({ repo: "/p", revision: "abc123", path: `src/a${i}.ts` }))}/a${i}.ts`;
+
   it("keeps the most recently used documents and fetches an evicted one again", async () => {
     invalidateVirtualDocuments();
-    const fetch = vi
-      .spyOn(commands, "lspVirtualDocument")
-      .mockImplementation(
-        async (uri) => ({ status: "ok", data: { uri, text: uri, description: `asm:${uri}` } }) as never,
-      );
-    const uris = Array.from({ length: 33 }, (_, i) => `jdt://contents/a${i}.class`);
-    await virtualDocument(uris[0]!);
-    expect(cachedVirtualDescription(uris[0]!)).toBe(`asm:${uris[0]!}`);
+    const fetch = vi.spyOn(commands, "docOpenVirtual").mockImplementation(
+      async (uri) =>
+        ({
+          status: "ok",
+          data: {
+            path: uri,
+            text: uri,
+            language: "typescript",
+            encoding: "utf-8",
+            hasBom: false,
+            canReloadEncoding: true,
+          },
+        }) as never,
+    );
+    const uris = Array.from({ length: 33 }, (_, i) => revisionUri(i));
+    const doc = await virtualDocument(uris[0]!);
+    expect(doc).toMatchObject({
+      uri: uris[0],
+      text: uris[0],
+      title: "a0.ts",
+      description: "/p · abc123",
+      decompiled: false,
+      canReloadEncoding: true,
+    });
+    expect(cachedVirtualDescription(uris[0]!)).toBe("/p · abc123");
     // oxlint-disable-next-line no-await-in-loop -- the order of use is what the test checks
     for (const uri of uris.slice(1, 32)) await virtualDocument(uri);
     await virtualDocument(uris[0]!);

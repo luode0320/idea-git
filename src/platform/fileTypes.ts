@@ -2,7 +2,7 @@
  * Settings › Editor › File Types: the user's file name / hashbang patterns per
  * language (`files.fileTypes`) and per-file Override File Type
  * (`files.fileTypeOverrides`, project scope). The backend registry
- * (`ide-language`) detects languages with them; this module holds the shared
+ * detects languages with them; this module holds the shared
  * model and mirrors the name matching for the UI (file icons).
  */
 import type { LanguageInfo_Serialize as LanguageInfo } from "./ipc";
@@ -144,7 +144,7 @@ export function setHashbangs(assoc: FileTypeAssociations, id: string, hashbangs:
   return withAssoc(assoc, id, (a) => ({ ...a, hashbangs: strings(hashbangs) }));
 }
 
-/** `*` matches any run of characters, `?` one (as `ide-language`'s file name patterns). */
+/** `*` matches any run of characters, `?` one (as the backend's file name patterns). */
 export function wildcardMatch(pattern: string, name: string): boolean {
   const re = new RegExp(
     `^${pattern

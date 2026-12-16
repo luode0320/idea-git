@@ -9,10 +9,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { registerActions } from "@/platform/actions";
 import { setContext } from "@/platform/context";
-import { commands, type ProjectInfo, type RemoteTarget, type Settings } from "@/platform/ipc";
+import { commands, type ProjectInfo, type Settings } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { usePlatform } from "@/platform/platformInfo";
-import { useRemote } from "@/platform/remote";
+import { useRemote, type RemoteTarget } from "@/platform/remote";
 import { useThemeOverride } from "./theme";
 import { customizeToolbarItems, gearMenuItems, TitleBar } from "./TitleBar";
 

@@ -2,12 +2,24 @@
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { fileIconName, fileIconsForCode, useFileIconRevision, type IconName } from "./icons";
-import { call, commands, isTauri, onIdeEvent, type JvmPresentation } from "@/platform/ipc";
+import { call, commands, isTauri, onIdeEvent } from "@/platform/ipc";
 import { basename, relativePath, useProject } from "@/platform/project";
 import { rootFor, type RootFolder } from "@/platform/languageSettings";
 import { useDetectedRoots, useEffectiveRoots, useProjectRoots, type AttachedProject } from "@/platform/projectRoots";
 import { useProjectPresentation } from "@/platform/projectPresentation";
 import { projectScopeForPath } from "./folderPresentation";
+
+export type JvmTypeKind = "class" | "abstractClass" | "interface" | "enum" | "record" | "annotation" | "exception" | "object";
+
+export interface JvmPresentation {
+  kind: JvmTypeKind | null;
+  springBoot: boolean;
+  runnable: boolean;
+  deprecated: boolean;
+}
+
+type JvmFilePresentation = { path: string; presentation: JvmPresentation; bases?: string[] };
+type JvmFilePresentationsCommand = (paths: string[]) => Promise<{ status: "ok"; data: JvmFilePresentation[] }>;
 
 const JVM = /\.(java|kt)$/;
 const MAX_CACHE = 4096;
@@ -45,7 +57,9 @@ async function flush() {
   const index = indexGeneration;
   changedBases.clear();
   try {
-    const results = await call(commands.jvmFilePresentations(batch.map(([p]) => p)));
+    const lookup = (commands as unknown as { jvmFilePresentations?: JvmFilePresentationsCommand }).jvmFilePresentations;
+    if (!lookup) throw new Error("JVM file presentations are not available in this build");
+    const results = await call(lookup(batch.map(([p]) => p)));
     if (gen !== epoch) return;
     const entries = new Map(cache.getState().entries);
     for (const [path, version] of batch) {

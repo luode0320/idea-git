@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useProject } from "@/platform/project";
-import type { RemoteSession, RemoteTarget } from "@/platform/ipc";
 import { usePlatform } from "@/platform/platformInfo";
 import { confirmProjectTrust } from "@/platform/projectTrust";
-import { useRemote } from "@/platform/remote";
+import { useRemote, type RemoteSession, type RemoteTarget } from "@/platform/remote";
 import { chooseProjectWindow, openPolicy, openRemoteProject, projectWindowOverride } from "./projectWindow";
 import { ask } from "./messages";
 import { commands } from "@/platform/ipc";

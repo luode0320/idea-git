@@ -1,6 +1,6 @@
 /**
  * Replacement templates of regex searches, read as Replace in Files does
- * (`crates/ide-search/src/template.rs`): `$1`, `${1}`, `$name`, `${name}`, `$$` and the
+ * `$1`, `${1}`, `$name`, `${name}`, `$$` and the
  * escapes `\n`, `\t`, `\r`, `\$` and `\\`; any other `$` or backslash is text.
  */
 import { tx } from "@/platform/i18n";

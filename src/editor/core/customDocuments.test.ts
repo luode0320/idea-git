@@ -7,7 +7,7 @@ import { useProject } from "@/platform/project";
 import { ask, confirm } from "@/workbench/messages";
 import type * as Messages from "@/workbench/messages";
 import * as virtualDocs from "@/platform/virtualDocs";
-import type { VirtualDocument } from "@/platform/ipc";
+import type { VirtualDocument } from "@/platform/virtualDocs";
 import {
   notifyEditorDocumentChanged,
   registerEditorKind,

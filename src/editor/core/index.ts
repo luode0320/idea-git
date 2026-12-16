@@ -10,12 +10,9 @@ import {
   registerOverlay,
   registerStatusItem,
 } from "@/workbench/contributions";
-import { _provideCodePreview, _provideCopyPathChooser, _provideDocumentAttacher, editorsFor } from "@/editor/api";
+import { _provideCodePreview, _provideCopyPathChooser, _provideDocumentAttacher } from "@/editor/api";
 import { openCopyPathChooser } from "./copyPathChooser";
 import { isUntitledUri } from "@/platform/virtualDocs";
-import { formatDocument } from "@/editor/lsp/format";
-import { chooserTitle, locationItems, pinToFind } from "@/editor/lsp/navigation";
-import { openPopup } from "@/editor/lsp/popupStore";
 import { editorController, useTabs } from "./controller";
 import {
   canMaximizeInSplit,
@@ -26,7 +23,6 @@ import {
 } from "./splitSizes";
 import { previewExtensions } from "./cm/preview";
 import { registerEditorActions } from "./actions";
-import { registerLibrarySourcesActions } from "./librarySources";
 import { installColorScheme } from "./colorSchemeRuntime";
 import { documentBanner } from "./view/Banner";
 import { EditorAreaView } from "./view/EditorArea";
@@ -79,18 +75,6 @@ export function activate(): void | (() => void) {
     keepSavedTabs: () => ctrl.keepSavedTabs(),
     flushSession: () => ctrl.saveSession(),
     documentHistory: (command) => ctrl.documentHistory(command),
-    chooseDeclaration: async (targets, name, anchor) =>
-      openPopup({
-        kind: "list",
-        anchor,
-        title: chooserTitle("declaration", name, targets.length),
-        items: await locationItems(targets),
-        pin: pinToFind(name, targets),
-      }),
-    reformat: async (path) => {
-      const handle = editorsFor(path)[0];
-      return !!handle && (await formatDocument(handle.view, { explicit: false, selectionOnly: false })).applied;
-    },
     snapshotSplitLayouts: () => snapshotSplitLayouts(useTabs.getState().layout),
     canMaximizeActiveSplit: () => {
       const { layout, activePane } = useTabs.getState();
@@ -115,7 +99,6 @@ export function activate(): void | (() => void) {
     installColorScheme(),
     provideEditorArea(EditorAreaView),
     registerEditorActions(),
-    registerLibrarySourcesActions(),
     registerPasteHistoryActions(),
     registerEditorBanner(documentBanner),
     registerOverlay({ id: "editor.gotoLine", component: GotoLineDialog }),

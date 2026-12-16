@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { foldEffect, foldedRanges } from "@codemirror/language";
-import type { FoldRange } from "@/platform/ipc";
 import type { LanguageInfo } from "../backend";
-import { backendFolds, foldingExtension, foldRegions, setBackendFolds } from "../cm/folding";
+import { backendFolds, foldingExtension, foldRegions, setBackendFolds, type FoldRange } from "../cm/folding";
 import { docCommentFolds, isFileHeaderFold } from "./document";
 
 describe("isFileHeaderFold", () => {

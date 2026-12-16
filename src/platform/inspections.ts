@@ -225,7 +225,7 @@ export interface BuiltinInspection {
   suppressId?: string;
 }
 
-/** Turned on, the Java language server's compiler reports it (`ide-sdk` `SERIAL_VERSION_INSPECTION`). */
+/** Turned on, the Java language server's compiler reports it. */
 export const JAVA_SERIAL_VERSION_INSPECTION = "java:missing-serial-version";
 
 /** Producer key of the Typo inspection's diagnostics. */

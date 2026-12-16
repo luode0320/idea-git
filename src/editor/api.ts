@@ -33,7 +33,7 @@ import {
 import { EditorView, GutterMarker, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { LanguageDescription } from "@codemirror/language";
 import type { HunkKind } from "@/bindings";
-import type { CodeAction, LineEnding } from "@/platform/ipc";
+import type { LineEnding } from "@/platform/ipc";
 import { create } from "zustand";
 import { setContext } from "@/platform/context";
 import { maybeEditorService, type EditorInput, type MenuGroupContext } from "@/workbench/contributions";
@@ -45,21 +45,6 @@ import { cornerInset } from "@/editor/core/cm/cornerInset";
 export { iconAreaSource, mapLineStart, type IconAreaSource } from "@/editor/core/cm/iconArea";
 export { lineNumberOption, setLineNumberOptions, type LineNumberOptions } from "@/editor/core/cm/lineNumberOptions";
 export { gutterIconsOn } from "@/editor/core/cm/localAppearance";
-export {
-  invalidateNavigationProviders,
-  navigationEpoch,
-  onNavigationProvidersChanged,
-  registerNavigationProvider,
-  type NavigationMatch,
-} from "@/editor/navigationProviders";
-export { registerRelatedProvider, type RelatedContext, type RelatedItem } from "@/editor/relatedProviders";
-export {
-  contributedUsages,
-  registerRenameProvider,
-  registerUsageProvider,
-  type ContributedRename,
-  type UsageQuery,
-} from "@/editor/refactorProviders";
 export { offsetsToRange, offsetToPos, posToOffset, rangeToOffsets, textEditsToChanges } from "@/editor/lsp/positions";
 
 /** Documents above this size (UTF-16 units) skip per-line decorations. */
@@ -660,8 +645,6 @@ export interface ContributedIntention {
   /** The preferred fix: bold, and first among the fixes. */
   emphasis?: boolean;
   run: () => void | Promise<void>;
-  /** A fallback for what the language server may offer itself: left out of ⌥↵ when one of its actions matches. */
-  supersededBy?: (action: CodeAction) => boolean;
 }
 
 /** A background provider has new context actions for the current document. */

@@ -15,7 +15,7 @@ export function hostTrash(): Promise<TrashSupport> {
   // Plain-browser development keeps its files in memory (`projectFs`), where Undo brings them back.
   if (!isTauri()) return Promise.resolve("trash");
   const session = commandSession();
-  if (known?.session === session) return known.result;
+  if (known && known.session === session) return known.result;
   const result = Promise.resolve()
     .then(() => commands.fsHasTrash())
     .then((has): TrashSupport => (has ? "trash" : "none"))

@@ -80,9 +80,18 @@ pub fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
             &fresh,
         )
         .expect("failed to export TypeScript bindings");
-    let text = std::fs::read(&fresh).expect("exported TypeScript bindings");
+    let text = std::fs::read_to_string(&fresh).expect("exported TypeScript bindings");
     let _ = std::fs::remove_file(&fresh);
-    if std::fs::read(target).ok().as_deref() != Some(text.as_slice()) {
+    // The generator leaves trailing spaces on wrapped unions and doc lines; trim them so the
+    // generated file passes whitespace checks.
+    let text: String = text
+        .split_inclusive('\n')
+        .map(|line| match line.strip_suffix('\n') {
+            Some(body) => format!("{}\n", body.trim_end_matches(|c| c == ' ' || c == '\t')),
+            None => line.trim_end_matches(|c| c == ' ' || c == '\t').to_owned(),
+        })
+        .collect();
+    if std::fs::read(target).ok().as_deref() != Some(text.as_bytes()) {
         std::fs::write(target, text).expect("failed to write TypeScript bindings");
     }
 }

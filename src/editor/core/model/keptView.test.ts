@@ -11,7 +11,6 @@ import type { Diagnostic } from "@/bindings";
 import { registerEditorContribution, type EditorDocContext } from "@/editor/api";
 import * as lsp from "@/editor/lsp/lsp";
 import { diagnosticsExtension, setFileDiagnostics } from "@/editor/lsp/diagnostics";
-import { formatDocument } from "@/editor/lsp/format";
 import { vimExtension } from "@/features/vim/engine";
 import { createMemoryBackend } from "../backend";
 import { _resetLanguages } from "../cm/languages";
@@ -99,21 +98,6 @@ describe("a hidden tab's kept view", () => {
     const before = view.viewport;
     backend.patch(model.doc, [{ from: 0, to: 0, insert: "x\n" }]);
     expect(view.viewport).toEqual({ from: before.from, to: before.to + 2 });
-  });
-
-  it("rejects a format result that arrives after a hidden reload, as the view sees the reload", async () => {
-    let answer: (edits: unknown) => void = () => {};
-    vi.spyOn(lsp, "lspRequest").mockImplementation(() => new Promise((resolve) => (answer = resolve)));
-    const { model, slot, reload } = await open("/p/a.py", "x=1\n", (ctx) => lsp.lspDoc.of(ctx));
-    const view = slot.mount(document.body);
-    const formatting = formatDocument(view, { explicit: false });
-    await settle();
-    slot.unmount();
-    reload("y = 2\nz = 3\n");
-    answer([{ range: { start: { line: 0, col: 0 }, end: { line: 0, col: 3 } }, newText: "x = 1" }]);
-    expect(await formatting).toMatchObject({ applied: false });
-    expect(model.sync.localText.toString()).toBe("y = 2\nz = 3\n");
-    expect(slot.currentState().doc.toString()).toBe("y = 2\nz = 3\n");
   });
 
   it("keeps diagnostics cleared while hidden cleared when shown again", async () => {

@@ -7,8 +7,8 @@ describe("disambiguateTitles", () => {
   });
 
   it("uses the nearest distinguishing directory", () => {
-    const m = disambiguateTitles(["/p/crates/ide-lsp/src/lib.rs", "/p/crates/ide-vcs/src/lib.rs", "/p/src/main.rs"]);
-    expect(m.get("/p/crates/ide-lsp/src/lib.rs")).toBe("ide-lsp");
+    const m = disambiguateTitles(["/p/crates/ide-core/src/lib.rs", "/p/crates/ide-vcs/src/lib.rs", "/p/src/main.rs"]);
+    expect(m.get("/p/crates/ide-core/src/lib.rs")).toBe("ide-core");
     expect(m.get("/p/crates/ide-vcs/src/lib.rs")).toBe("ide-vcs");
     expect(m.has("/p/src/main.rs")).toBe(false);
   });

@@ -111,3 +111,5 @@ and the [releases page](https://github.com/luode0320/idea-git/releases).
 2026-12-17 02:46:23 fix: [发布与 CI 阻断修复] 修复可复用工作流权限链与跨平台 lint
 
 2026-12-17 03:36:20 fix: [macOS 构建与 lint 修复] 删除 PAC 死代码并跳过空 Apple 证书签名
+
+2026-12-17 04:40:34 fix: [发布判定修复] 让发布按构建判定而非工作流结论执行

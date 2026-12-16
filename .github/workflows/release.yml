@@ -87,17 +87,8 @@ jobs:
       release_id: ${{ needs.create-release.outputs.release_id }}
     secrets: inherit
 
-  publish:
-    permissions:
-      contents: write
-    needs: [create-release, binaries]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
-        with:
-          script: |
-            await github.rest.repos.updateRelease({
-              ...context.repo, release_id: Number(process.env.RELEASE_ID), draft: false,
-            });
+  # Publishing the draft release is part of the build workflow: it must act on the
+  # build's own verdict, and that verdict lives inside `release-build.yml`. A job here
+  # could only read the reusable workflow's conclusion, which also counts a platform
+  # whose hosted runner was never acquired (it ends as `cancelled`) and would block
+  # every release while the macOS pool is at capacity.

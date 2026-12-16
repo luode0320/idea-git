@@ -1,7 +1,7 @@
 name: Release build
 
-# Builds a tag's desktop apps and updater manifest into its draft release
-# (run by release.yml).
+# Builds a tag's desktop apps and updater manifest into its draft release, then
+# publishes that release when the build says it is safe to (run by release.yml).
 on:
   workflow_call:
     inputs:
@@ -192,6 +192,10 @@ jobs:
       checks: read
       actions: read
     needs: build
+    outputs:
+      # The verdict the `publish` job of this workflow acts on. Set to `false` only when a
+      # build really broke; a platform whose runner was never acquired leaves it publishable.
+      publishable: ${{ steps.manifest.outputs.publishable }}
     # `always()` so one platform's failure (e.g. a macOS runner that never gets acquired)
     # does not skip the manifest job: the manifest is written from whatever bundles were
     # uploaded, and reports exactly which platform keys are missing.
@@ -199,6 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        id: manifest
         env:
           RELEASE_ID: ${{ inputs.release_id }}
         with:
@@ -206,10 +211,15 @@ jobs:
             const { owner, repo } = context.repo;
             const release_id = Number(process.env.RELEASE_ID);
             const tag = process.env.TAG;
+            // The caller publishes on this verdict, not on this workflow's conclusion.
+            // A platform whose hosted runner was never acquired ends as `cancelled` and
+            // would fail the whole workflow, so the verdict is decided here instead.
+            core.setOutput("publishable", "true");
             const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id });
             const sigs = assets.filter((a) => a.name.endsWith(".sig"));
             if (sigs.length === 0) {
               core.notice("no signed bundles (TAURI_SIGNING_PRIVATE_KEY unset): skipping latest.json");
+              core.setOutput("publishable", "false");
               return;
             }
             // Bundle suffix → updater platform keys, as tauri-action names them.
@@ -272,6 +282,7 @@ jobs:
               .flatMap((g) => g.kinds.flatMap(([, keys]) => keys).filter((k) => !platforms[k]));
             if (incomplete.length) {
               core.setFailed(`latest.json would miss ${incomplete.join(", ")}`);
+              core.setOutput("publishable", "false");
               return;
             }
             const absent = groups.filter((g) => !uploaded.has(g.name));
@@ -295,6 +306,7 @@ jobs:
                   core.warning(`no bundles for ${group.name}: its runner was never acquired, so it is absent from latest.json`);
                 } else {
                   core.setFailed(`${group.name} uploaded no bundle and did not fail on runner acquisition: its build is broken`);
+                  core.setOutput("publishable", "false");
                   return;
                 }
               }
@@ -349,3 +361,25 @@ jobs:
               headers: { "content-type": "application/json" },
             });
             core.info(`latest.json: ${Object.keys(platforms).sort().join(", ")}`);
+
+  # Publishes the draft release once the build says it is safe to.
+  # It reads the verdict from `updater-manifest` in this same workflow: a reusable
+  # workflow's own conclusion also counts a platform whose hosted runner was never
+  # acquired (it ends as `cancelled`), so relying on that conclusion would block
+  # every release while the macOS pool is at capacity. `updater-manifest` tells the
+  # two cases apart, and this job acts on its verdict.
+  publish:
+    permissions:
+      contents: write
+    needs: [updater-manifest]
+    if: always() && needs.updater-manifest.outputs.publishable == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              ...context.repo, release_id: Number(process.env.RELEASE_ID), draft: false,
+            });

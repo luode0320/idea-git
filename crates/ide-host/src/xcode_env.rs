@@ -29,7 +29,6 @@ pub async fn apply_and_restart(project: &Project) {
     // Language servers are not part of this build: nothing to restart.
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

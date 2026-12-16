@@ -5,12 +5,7 @@ use ide_host::{
     Host,
     ops::{doc, vcs},
 };
-use std::{
-    path::{Path, PathBuf},
-    process::Command,
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{path::Path, process::Command};
 
 fn git(root: &Path, args: &[&str]) {
     let out = Command::new("git").current_dir(root).args(args).output().unwrap();

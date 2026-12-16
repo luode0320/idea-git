@@ -1041,13 +1041,7 @@ mod tests {
             };
             assert_eq!(
                 action_ids(new),
-                [
-                    "file.newProject",
-                    "workspace.create",
-                    "vcs.cloneProject",
-                    "file.new",
-                    "file.newUntitled"
-                ],
+                ["file.newProject", "workspace.create", "vcs.cloneProject", "file.new", "file.newUntitled"],
                 "{os:?}"
             );
         }
@@ -1383,15 +1377,7 @@ mod tests {
             let spec = spec(os);
             let mut found = Vec::new();
             slots(&spec, &mut found);
-            assert_eq!(
-                found,
-                [
-                    DYNAMIC_TOOL_WINDOWS,
-                    DYNAMIC_STATUS_BAR_WIDGETS,
-                    DYNAMIC_LAYOUTS
-                ],
-                "{os:?}"
-            );
+            assert_eq!(found, [DYNAMIC_TOOL_WINDOWS, DYNAMIC_STATUS_BAR_WIDGETS, DYNAMIC_LAYOUTS], "{os:?}");
             assert!(!action_ids(&spec).iter().any(|id| {
                 id.starts_with("toolwindow.")
                     && *id != "toolwindow.hideAll"

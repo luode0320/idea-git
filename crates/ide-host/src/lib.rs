@@ -2,7 +2,6 @@
 //! and version control. The desktop shell (`src-tauri`) wraps one
 //! [`Host`] and adds windows and menus.
 
-mod build_problems;
 pub mod catalogue;
 pub(crate) mod clone;
 pub mod data_dirs;
@@ -80,8 +79,8 @@ pub struct Host {
     pub(crate) local_desktop: bool,
     /// Finders of non-Git working copies ([`Host::with_vcs_provider`]); Git is built in.
     pub(crate) vcs_providers: Vec<Arc<dyn ide_vcs::BackendProvider>>,
-/// Every `Diagnostics` event the host ever emitted, per file and producer,
-/// independent of windows and reports.
+    /// Every `Diagnostics` event the host ever emitted, per file and producer,
+    /// independent of windows and reports.
     pub diagnostics: Arc<diagnostics_store::DiagnosticsStore>,
     /// Projects the MCP server serves without a window.
     pub trust: std::sync::Arc<trust::TrustStore>,
@@ -156,13 +155,8 @@ impl Host {
     /// Windows whose current project has this root. A project served without a window
     /// has none.
     pub(crate) fn windows_for_root(&self, root: &std::path::Path) -> Vec<String> {
-        let mut windows: Vec<_> = self
-            .projects
-            .read()
-            .iter()
-            .filter(|(_, p)| p.root == root)
-            .map(|(w, _)| w.clone())
-            .collect();
+        let mut windows: Vec<_> =
+            self.projects.read().iter().filter(|(_, p)| p.root == root).map(|(w, _)| w.clone()).collect();
         windows.sort();
         windows
     }
@@ -334,11 +328,7 @@ impl Host {
     /// Detaches the project from `window` synchronously so the caller (including the UI
     /// event-loop thread) never blocks on disk I/O or process shutdown, and returns the
     /// background handle that stops its workers and processes.
-    fn begin_close(
-        &self,
-        window: &str,
-        carried: Option<&mut project::UntitledBuffers>,
-    ) -> Option<DetachedClose> {
+    fn begin_close(&self, window: &str, carried: Option<&mut project::UntitledBuffers>) -> Option<DetachedClose> {
         self.external_logs.write().remove(self.owner_window(window));
         let owner = self.owner_window(window);
         let (project, requests) = {
@@ -620,5 +610,4 @@ mod tests {
         assert!(!ops::project::project_shared(&host, "main"));
         host.close_project("main");
     }
-
 }

@@ -1553,9 +1553,7 @@ pub async fn vcs_checkout(
             if project.backend_at(repo.as_deref()).is_some() {
                 return project.with_backend_recorded(repo.as_deref(), Some("Switch"), |b| {
                     if create {
-                        return Err(ide_core::IdeError::unavailable(
-                            "creating a branch is not supported here",
-                        ));
+                        return Err(ide_core::IdeError::unavailable("creating a branch is not supported here"));
                     }
                     b.switch_to(&branch).map(|()| ide_vcs::CheckoutOutcome::Done)
                 });

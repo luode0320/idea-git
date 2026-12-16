@@ -22,7 +22,7 @@ pub mod window_drag;
 pub mod window_group;
 pub mod workspace;
 
-use ide_host::catalogue::{Command, Placement, TrustClass};
+use ide_host::catalogue::{Command, TrustClass};
 use std::sync::LazyLock;
 
 // Desktop bodies of project-host commands (`#[command(desktop_body = …)]`), which their derived
@@ -209,12 +209,6 @@ pub fn trust_of(command: &str) -> Option<TrustClass> {
     declarations.binary_search_by_key(&command, |c| c.name).ok().map(|i| declarations[i].trust)
 }
 
-/// The commands a remote window routes to its server: this build's project-host commands, fixed
-/// here rather than taken from the server, so a server cannot move a command to this machine.
-pub fn routed() -> Vec<&'static str> {
-    declarations().iter().filter(|c| c.placement == Placement::ProjectHost).map(|c| c.name).collect()
-}
-
 #[cfg(test)]
 mod tests {
     /// Reading the clipboard executes nothing, and a refused native read only falls back to the
@@ -225,5 +219,4 @@ mod tests {
             assert_eq!(super::trust_of(name), Some(super::TrustClass::Always), "{name}");
         }
     }
-
 }

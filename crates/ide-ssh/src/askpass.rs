@@ -77,7 +77,6 @@ enum Reply {
     Helper(mpsc::Sender<Option<String>>),
 }
 
-
 /// Serves prompts to `on_prompt`; answers come back through [`AskpassServer::answer`].
 pub struct AskpassServer {
     port: u16,
@@ -85,8 +84,6 @@ pub struct AskpassServer {
     exe: std::path::PathBuf,
     helpers: tempfile::TempDir,
     pending: Pending,
-    next: Arc<AtomicU64>,
-    on_prompt: Arc<dyn Fn(AskpassPrompt) + Send + Sync>,
 }
 
 impl AskpassServer {
@@ -111,13 +108,11 @@ impl AskpassServer {
         let port = listener.local_addr()?.port();
         let token = random_token();
         let pending: Pending = Arc::default();
-        let next = Arc::new(AtomicU64::new(1));
-        let (t, p, n) = (token.clone(), pending.clone(), next.clone());
-        let prompts = on_prompt.clone();
+        let (t, p) = (token.clone(), pending.clone());
         std::thread::Builder::new()
             .name("askpass".into())
             .spawn(move || {
-                let next = n;
+                let next = AtomicU64::new(1);
                 for stream in listener.incoming().flatten() {
                     let id = next.fetch_add(1, Ordering::Relaxed);
                     let (t, p, on_prompt) = (t.clone(), p.clone(), on_prompt.clone());
@@ -127,7 +122,7 @@ impl AskpassServer {
                 }
             })
             .map_err(|e| IdeError::internal(format!("askpass: {e}")))?;
-        Ok(Self { port, token, exe, helpers, pending, next, on_prompt: prompts })
+        Ok(Self { port, token, exe, helpers, pending })
     }
 
     /// Answers prompt `id` (`None`: cancelled). `remember` asks the git

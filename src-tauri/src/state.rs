@@ -16,8 +16,8 @@ pub struct AppState {
     pub host: Arc<Host>,
     pub updates: crate::updates::Updates,
     pub recent: RecentProjects,
-    /// Credential prompts of `ssh` / `git` child processes (`None` if it failed to start).
-    pub askpass: Option<ide_ssh::askpass::AskpassServer>,
+    /// Keeps the credential-prompt server of `ssh` / `git` child processes alive (`None` if it failed to start).
+    pub _askpass: Option<ide_ssh::askpass::AskpassServer>,
     /// Broadcasts to every window.
     pub sink: SharedSink,
 }
@@ -88,7 +88,7 @@ impl AppState {
         Ok(Self {
             recent: RecentProjects::load(&config_dir),
             updates: Default::default(),
-            askpass,
+            _askpass: askpass,
             sink: global_sink,
             host,
             app,

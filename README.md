@@ -96,3 +96,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-16 21:57:24 chore: [残留门禁与残留清理] 修订 check-trim 口径并清理裁剪残留
 
 2026-12-16 21:58:17 refactor: [未使用代码与依赖清理] 按 knip 清理保护面导出与依赖
+
+2026-12-16 21:59:33 refactor: [Rust 清理与格式化] 删除裁剪残留死代码并统一 rustfmt

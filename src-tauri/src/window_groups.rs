@@ -23,10 +23,7 @@ fn is_project_window(app: &AppHandle, label: &str) -> bool {
 
 fn is_project_or_opening_window(app: &AppHandle, label: &str) -> bool {
     is_project_window(app, label)
-        || app
-            .try_state::<WindowsState>()
-            .and_then(|s| s.pending(label))
-            .is_some_and(|l| l.project.is_some())
+        || app.try_state::<WindowsState>().and_then(|s| s.pending(label)).is_some_and(|l| l.project.is_some())
 }
 
 pub fn open_in_tab_enabled(app: &AppHandle) -> bool {
@@ -139,10 +136,6 @@ pub fn current(app: &AppHandle, caller: &str) -> Vec<WindowTab> {
             Some(WindowTab { label: label.clone(), name, root, current: label == caller, remote_host: None })
         })
         .collect()
-}
-
-pub(crate) fn notify_changed(app: &AppHandle) {
-    changed(app);
 }
 
 fn changed(app: &AppHandle) {

@@ -287,11 +287,7 @@ impl LanguageRegistry {
         }
         let tables = Tables::build(&languages, &FileTypes::default());
         let state = State { languages: languages.clone(), tables };
-        Self {
-            base: languages,
-            state: RwLock::new(Arc::new(state)),
-            file_types: RwLock::default(),
-        }
+        Self { base: languages, state: RwLock::new(Arc::new(state)), file_types: RwLock::default() }
     }
 
     /// A registry with the same definitions and no user file types (one per project).

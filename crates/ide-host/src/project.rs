@@ -2,9 +2,9 @@
 //! watchers and the per-project services, opened by [`crate::Host::open_project`].
 
 use crate::Host;
+use crate::language::{FileTypes, LanguageRegistry};
 use ide_core::workflow_settings::VcsMappings;
 use ide_core::{CancellationToken, IdeError, IdeEvent, IdeResult, LanguageId, SharedSink};
-use crate::language::{FileTypes, LanguageRegistry};
 use ide_text::AppliedChange;
 use ide_vcs::{Backend, BackendProvider, FileStatus, Repo, Repos};
 use ide_vfs::Watcher;
@@ -18,20 +18,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 type VcsStatusFlight = crate::singleflight::Singleflight<crate::ops::vcs::VcsStatusKey, IdeResult<Vec<FileStatus>>>;
-
-/// [`Project::excluded_dirs`] and what it was computed from.
-struct ExcludedDirs {
-    epoch: u64,
-    exclude: Vec<String>,
-    ignored: Vec<String>,
-    structure: ide_core::settings::ProjectStructureSettings,
-    detected: Vec<SourceFolder>,
-    members: BTreeMap<PathBuf, Vec<String>>,
-    globs: Vec<String>,
-    generation: u64,
-    matcher: Arc<globset::GlobSet>,
-}
-
 
 /// Everything bound to one open project folder.
 pub struct Project {
@@ -81,10 +67,6 @@ pub struct Project {
     pub(crate) member_trust: RwLock<BTreeMap<PathBuf, bool>>,
     /// Per-project cache directory (build tool sync results…).
     pub cache_dir: PathBuf,
-    /// Reasons this window was already told why Kotlin is debugged with kotlin-debug-adapter.
-    pub(crate) kotlin_debug_notices: Mutex<HashSet<&'static str>>,
-    /// What the last builds reported, for the next ones to replace.
-    pub(crate) build_problems: Arc<crate::build_problems::BuildProblems>,
     pub(crate) watcher: Arc<Watcher>,
     /// Watchers of the Project Structure content roots outside the project folder.
     pub(crate) content_watchers: Mutex<Vec<(PathBuf, Watcher)>>,
@@ -93,10 +75,6 @@ pub struct Project {
     pub(crate) git_metadata: Option<Arc<ide_vcs::MetadataWatch>>,
     /// Coalesces overlapping full `vcs_status` walks for this project.
     pub(crate) vcs_status_flight: Arc<VcsStatusFlight>,
-    /// [`Self::exclude_globs`] last compiled for library scans, with the inputs it came from.
-    excluded_dirs: Mutex<Option<ExcludedDirs>>,
-    /// Bumped when an input of [`Self::exclude_globs`] on disk may have changed (a build or workspace file).
-    exclusions_epoch: Arc<std::sync::atomic::AtomicU64>,
     /// Where agent task worktrees are created, next to the project root: outside its tree, so
     /// scans, watchers and Git status leave them alone.
     pub(crate) worktrees_dir: PathBuf,
@@ -129,11 +107,7 @@ fn restore_untitled(project: &Project, carried: UntitledBuffers) -> BTreeMap<Str
 impl Host {
     /// The project of folder `root` when a window has it open (not LightEdit).
     fn open_elsewhere(&self, root: &Path) -> Option<Arc<Project>> {
-        self.projects
-            .read()
-            .iter()
-            .find(|(_, p)| p.root == root && !p.light)
-            .map(|(_, p)| p.clone())
+        self.projects.read().iter().find(|(_, p)| p.root == root && !p.light).map(|(_, p)| p.clone())
     }
 
     /// The windows of a project `window` opens, and its sink.
@@ -247,10 +221,8 @@ impl Host {
         let notify_watch_exhausted = Arc::new(AtomicBool::new(false));
         let files_events_active = Arc::new(AtomicBool::new(true));
         let vcs_status_flight: Arc<VcsStatusFlight> = Arc::default();
-        let exclusions_epoch: Arc<std::sync::atomic::AtomicU64> = Arc::default();
         let watcher = {
             let vcs_status_flight = vcs_status_flight.clone();
-            let exclusions_epoch = exclusions_epoch.clone();
             let repos = repos.clone();
             let git_metadata = git_metadata.clone();
             let settings = settings.clone();
@@ -360,10 +332,6 @@ impl Host {
                     let touched = changed.iter().chain(&batch.removed).filter_map(|p| p.strip_prefix(&root).ok());
                     let touched: Vec<&Path> = touched.collect();
                     let build_roots_changed = touched.iter().copied().any(ide_workspace::roots::affects_roots);
-                    // The excluded folders also depend on the workspace file.
-                    if build_roots_changed || touched.iter().any(|p| *p == Path::new(ide_workspace::workspace::FILE)) {
-                        exclusions_epoch.fetch_add(1, Ordering::AcqRel);
-                    }
                     let removed_worktree = !batch.removed.is_empty()
                         && detected_roots.read().iter().any(|r| {
                             r.is_detected_worktree() && batch.removed.iter().any(|p| *p == root.join(&r.path))
@@ -586,16 +554,12 @@ impl Host {
             member_excludes,
             member_trust: RwLock::new(initial_member_trust),
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
-            kotlin_debug_notices: Mutex::default(),
-            build_problems: Arc::default(),
             worktrees_dir,
             watcher,
             content_watchers: Mutex::new(content_watchers),
             _scratch_watcher: scratch_watcher,
             git_metadata,
             vcs_status_flight,
-            excluded_dirs: Mutex::default(),
-            exclusions_epoch,
             files_events_active,
             light: false,
         });
@@ -705,16 +669,12 @@ impl Host {
             member_excludes: Arc::default(),
             member_trust: RwLock::default(),
             cache_dir: self.local_data_dir.join("cache").join(&project_key),
-            kotlin_debug_notices: Mutex::default(),
-            build_problems: Arc::default(),
             worktrees_dir,
             watcher: Arc::new(watcher),
             content_watchers: Mutex::new(Vec::new()),
             _scratch_watcher: None,
             git_metadata: None,
             vcs_status_flight: Arc::default(),
-            excluded_dirs: Mutex::default(),
-            exclusions_epoch: Arc::default(),
             files_events_active: Arc::new(AtomicBool::new(false)),
             light: true,
             root: dir,
@@ -803,7 +763,6 @@ impl Project {
     /// Bumps per-project scan singleflight epochs so subsequent calls do not join an older
     /// in-flight scan started before a settings, workspace, or repository change.
     pub(crate) fn invalidate_scans(&self) {
-        self.exclusions_epoch.fetch_add(1, Ordering::AcqRel);
         self.vcs_status_flight.invalidate();
     }
 
@@ -1474,70 +1433,7 @@ impl Project {
 
     /// `files.exclude`, the ignored names and the effective excluded roots (user-marked and detected).
     pub fn exclude_globs(&self) -> Vec<String> {
-        exclude_globs(
-            &self.root,
-            &self.settings.effective(),
-            &self.detected_roots.read(),
-            &self.member_excludes.read(),
-        )
-    }
-
-    /// [`Self::excluded_dirs`] when nothing they come from has changed.
-    pub(crate) fn cached_excluded_dirs(
-        &self,
-        settings: &ide_core::settings::Settings,
-    ) -> Option<(u64, Arc<globset::GlobSet>)> {
-        let epoch = self.exclusions_epoch.load(Ordering::Acquire);
-        // Another request may be computing them, reading build files: never wait for it here.
-        self.excluded_dirs_hit(&*self.excluded_dirs.try_lock()?, epoch, settings)
-    }
-
-    fn excluded_dirs_hit(
-        &self,
-        cached: &Option<ExcludedDirs>,
-        epoch: u64,
-        settings: &ide_core::settings::Settings,
-    ) -> Option<(u64, Arc<globset::GlobSet>)> {
-        let c = cached.as_ref()?;
-        let current = c.epoch == epoch
-            && c.exclude == settings.files.exclude
-            && c.ignored == settings.files.ignored_names
-            && c.structure == settings.project_structure
-            && c.detected == *self.detected_roots.read()
-            && c.members == *self.member_excludes.read();
-        current.then(|| (c.generation, c.matcher.clone()))
-    }
-
-    /// The matcher of [`Self::exclude_globs`] under `settings` (the effective ones), with a
-    /// generation that changes only with the globs. Computed again when an input differs, or
-    /// after a build or workspace file changes (`exclusions_epoch`).
-    /// Computing them reads build files: callers off a blocking thread try [`Self::cached_excluded_dirs`] first.
-    pub(crate) fn excluded_dirs(&self, settings: &ide_core::settings::Settings) -> (u64, Arc<globset::GlobSet>) {
-        // The epoch first: a change on disk after it bumps it again.
-        let epoch = self.exclusions_epoch.load(Ordering::Acquire);
-        let mut cached = self.excluded_dirs.lock();
-        if let Some(hit) = self.excluded_dirs_hit(&cached, epoch, settings) {
-            return hit;
-        }
-        let detected = self.detected_roots.read().clone();
-        let members = self.member_excludes.read().clone();
-        let globs = exclude_globs(&self.root, settings, &detected, &members);
-        let (generation, matcher) = match cached.take() {
-            Some(c) if c.globs == globs => (c.generation, c.matcher),
-            c => (c.map_or(0, |c| c.generation + 1), Arc::new(dir_matcher(&globs))),
-        };
-        *cached = Some(ExcludedDirs {
-            epoch,
-            exclude: settings.files.exclude.clone(),
-            ignored: settings.files.ignored_names.clone(),
-            structure: settings.project_structure.clone(),
-            detected,
-            members,
-            globs,
-            generation,
-            matcher: matcher.clone(),
-        });
-        (generation, matcher)
+        exclude_globs(&self.root, &self.settings.effective(), &self.detected_roots.read(), &self.member_excludes.read())
     }
 
     /// The exclude globs below `dir` (the project folder or a content root), relative to it: a
@@ -1766,19 +1662,6 @@ fn nested_member_globs(root: &Path, members: &BTreeMap<PathBuf, Vec<String>>) ->
     out
 }
 
-/// The member roots of an explicit workspace container (empty for a plain
-/// project): how the editor and the language servers resolve a file's own
-/// project in a project window group. Also the roots the plugin surface may
-/// reach into — see `plugins::api`.
-pub(crate) fn workspace_member_roots(root: &Path) -> Vec<PathBuf> {
-    ide_workspace::workspace::Workspace::load(root)
-        .ok()
-        .flatten()
-        .filter(|w| w.is_container(root))
-        .map(|w| w.projects)
-        .unwrap_or_default()
-}
-
 /// Workspace members in manifest order, or the attached projects outside the project and
 /// those inside it that its walk skips as ignored (a git worktree under an ignored folder),
 /// and extra Project Structure directories.
@@ -1800,16 +1683,6 @@ fn content_roots(settings: &ide_core::settings::Settings, root: &Path) -> Vec<Pa
         return roots;
     }
     extra_content_roots(settings, root)
-}
-
-/// The dependency roots configured for `own`, keyed by IPC path. The settings UI writes
-/// keys as it received the member paths (IPC form); a hand-edited settings.toml may not,
-/// so compare normalized rather than only by exact match.
-fn member_dependencies_for<'a>(map: &'a BTreeMap<String, Vec<String>>, own_key: &str) -> Option<&'a Vec<String>> {
-    if let Some(deps) = map.get(own_key) {
-        return Some(deps);
-    }
-    map.iter().find(|(key, _)| ide_core::ipc_path::to_ipc(&PathBuf::from(key)) == own_key).map(|(_, deps)| deps)
 }
 
 fn extra_content_roots(settings: &ide_core::settings::Settings, root: &Path) -> Vec<PathBuf> {
@@ -1954,41 +1827,6 @@ fn exclude_globs(
     globs.extend(linked_roots(root, settings, detected).excluded_globs());
     globs.extend(nested_member_globs(root, members));
     globs
-}
-
-/// Glob matcher for directories excluded below `root` (user `files.exclude`, Project Structure
-/// excludes, agent worktree directories, and auto-detected excluded roots/worktrees).
-pub(crate) fn excluded_dir_matcher(root: &Path, settings: &ide_core::settings::Settings) -> globset::GlobSet {
-    let detected = ide_workspace::roots::detect(root);
-    dir_matcher(&exclude_globs(root, settings, &detected, &BTreeMap::new()))
-}
-
-/// Compiles exclude globs, as [`exclude_globs`] writes them, into a matcher of project-relative directories.
-pub(crate) fn dir_matcher(globs: &[String]) -> globset::GlobSet {
-    let mut set = globset::GlobSetBuilder::new();
-    for raw in globs {
-        let p = raw.trim().trim_end_matches('/');
-        let anchored = p.starts_with('/');
-        let p = p.trim_start_matches("./").trim_start_matches('/');
-        if p.is_empty() {
-            continue;
-        }
-        let mut patterns = vec![p.to_owned()];
-        if !anchored && !p.contains('/') {
-            patterns.push(format!("**/{p}"));
-        }
-        for pat in patterns {
-            if let Ok(g) = globset::GlobBuilder::new(&pat).literal_separator(true).build() {
-                set.add(g);
-            }
-        }
-    }
-    set.build().unwrap_or_else(|_| globset::GlobSet::empty())
-}
-
-/// Whether `excludes` matches `dir` itself, a folder below `root` (a walk skips what is below a match).
-pub(crate) fn is_excluded_dir(root: &Path, excludes: &globset::GlobSet, dir: &Path) -> bool {
-    dir.strip_prefix(root).is_ok_and(|rel| !rel.as_os_str().is_empty() && excludes.is_match(rel))
 }
 
 pub(crate) fn project_key(root: &Path) -> String {
@@ -2342,15 +2180,6 @@ mod agent_worktree_tests {
 mod content_roots_tests {
     use super::{SettingsStore, content_roots, exclude_globs, member_excludes, root_globs};
     use std::path::Path;
-
-    #[test]
-    #[cfg(windows)]
-    fn member_dependencies_match_hand_written_keys() {
-        let mut map = std::collections::BTreeMap::new();
-        map.insert("B:\\proj\\member".to_string(), vec!["B:/dep".to_string()]);
-        let deps = super::member_dependencies_for(&map, "B:/proj/member");
-        assert_eq!(deps.map(Vec::as_slice), Some(["B:/dep".to_string()].as_slice()));
-    }
 
     #[test]
     fn dependency_projects_join_the_content_roots() {

@@ -87,8 +87,8 @@ pub fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
     let text: String = text
         .split_inclusive('\n')
         .map(|line| match line.strip_suffix('\n') {
-            Some(body) => format!("{}\n", body.trim_end_matches(|c| c == ' ' || c == '\t')),
-            None => line.trim_end_matches(|c| c == ' ' || c == '\t').to_owned(),
+            Some(body) => format!("{}\n", body.trim_end_matches([' ', '\t'])),
+            None => line.trim_end_matches([' ', '\t']).to_owned(),
         })
         .collect();
     if std::fs::read(target).ok().as_deref() != Some(text.as_bytes()) {
@@ -307,10 +307,7 @@ pub fn run() {
                     #[cfg(target_os = "macos")]
                     if let Some(w) = window.try_state::<WindowsState>() {
                         let settings = ide_host::ops::project::settings_get(&state.host, window.label());
-                        w.keep_alive.store(
-                            settings.general.close_without_welcome,
-                            std::sync::atomic::Ordering::SeqCst,
-                        );
+                        w.keep_alive.store(settings.general.close_without_welcome, std::sync::atomic::Ordering::SeqCst);
                     }
                     state.updates.forget_window(window.label());
                     state.close_project(window.label());

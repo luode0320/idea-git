@@ -584,7 +584,6 @@ pub fn spec(os: Os) -> Vec<Entry> {
         ],
     ));
 
-
     menus.push(sub(
         "git",
         "Git",

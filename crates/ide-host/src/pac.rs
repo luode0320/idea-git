@@ -1082,7 +1082,8 @@ mod tests {
 
         // Baseline: no PAC (main behaviour).
         let t0 = Instant::now();
-        let baseline = crate::http_client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).unwrap();
+        let baseline =
+            crate::http_client::build(&ProxySettings { mode: ProxyMode::None, ..Default::default() }).unwrap();
         let baseline_build = t0.elapsed();
         let t1 = Instant::now();
         assert_eq!(baseline.get(&target).send().await.unwrap().status(), reqwest::StatusCode::OK);

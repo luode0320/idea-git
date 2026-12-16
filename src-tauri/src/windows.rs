@@ -1486,7 +1486,6 @@ pub enum Holds {
     Project(PathBuf),
 }
 
-
 /// What window `label` holds: its open project, else what its pending launch is about to open.
 fn holds(app: &AppHandle, label: &str) -> Holds {
     let state = app.try_state::<AppState>();
@@ -1668,63 +1667,6 @@ fn open_paths_at(app: &AppHandle, paths: Vec<PathBuf>, positions: &[FilePosition
     {
         tracing::warn!("cannot open window: {}", error.message);
     }
-}
-
-/// Local project roots currently open in desktop windows, focused window first.
-pub(crate) fn open_project_roots(app: &AppHandle) -> Vec<PathBuf> {
-    let preferred = target_window(app).map(|w| w.label().to_owned());
-    let mut roots = Vec::new();
-    for (_, held) in window_holds(app, preferred.as_deref()) {
-        if let Holds::Project(root) = held
-            && !roots.contains(&root)
-        {
-            roots.push(root);
-        }
-    }
-    roots
-}
-
-/// Label of the open window holding `project_root`, preferring the focused window.
-pub(crate) fn project_window_label(app: &AppHandle, project_root: &Path) -> Option<String> {
-    let preferred = target_window(app).map(|w| w.label().to_owned());
-    window_holds(app, preferred.as_deref()).into_iter().find_map(|(label, held)| match held {
-        Holds::Project(root) if root == project_root => Some(label),
-        _ => None,
-    })
-}
-
-/// Brings the window `label` to the foreground (runs on the main thread).
-pub(crate) fn focus_window(app: &AppHandle, label: &str) {
-    let handle = app.clone();
-    let label = label.to_owned();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(w) = handle.get_webview_window(&label) {
-            focus(&w);
-        }
-    });
-}
-
-/// Focuses the window holding `project_root` and opens `file` at 1-based `line` / `column`.
-pub(crate) fn open_file_in_project_window(
-    app: &AppHandle,
-    project_root: &Path,
-    file: PathBuf,
-    line: Option<u32>,
-    column: Option<u32>,
-) -> IdeResult<()> {
-    let label = project_window_label(app, project_root)
-        .ok_or_else(|| ide_core::IdeError::not_found("Project window is no longer open"))?;
-    let positions = line.map(|l| FilePosition {
-        path: ide_core::IpcPath::from(file.clone()),
-        line: l.saturating_sub(1),
-        column: column.unwrap_or(1).saturating_sub(1),
-    });
-    let slice = positions.as_slice();
-    match app.get_webview_window(&label) {
-        Some(w) => send_files_at(app, &w, vec![file], slice),
-        None => app.state::<WindowsState>().add_files_at(&label, vec![file], slice),
-    }
-    Ok(())
 }
 
 /// What each window holds, `preferred` first.
@@ -2138,7 +2080,6 @@ fn effective_appearance(app: &AppHandle, parent_label: &str) -> Option<Appearanc
 }
 
 fn default_aux_frame_color(app: &AppHandle, parent: &WebviewWindow, parent_label: &str) -> Option<Color> {
-    let state = app.try_state::<AppState>()?;
     let appearance = effective_appearance(app, parent_label)?;
     let os_dark =
         (appearance.sync_with_os || appearance.theme == "system") && parent.theme().is_ok_and(|t| t == Theme::Dark);
@@ -2954,11 +2895,8 @@ mod tests {
     fn tool_window_navigation_accepts_only_the_shell_page() {
         let page = tauri::Url::parse("tauri://localhost/tool-window.html").unwrap();
         let allowed = |url| tool_window_navigation(&page, &tauri::Url::parse(url).unwrap());
-        for url in [
-            "about:blank",
-            "tauri://localhost/tool-window.html",
-            "tauri://localhost/tool-window.html#float-42",
-        ] {
+        for url in ["about:blank", "tauri://localhost/tool-window.html", "tauri://localhost/tool-window.html#float-42"]
+        {
             assert!(allowed(url), "{url}");
         }
         for url in [
@@ -3713,11 +3651,8 @@ mod tests {
         let (steps, here) = plan_open_files("main", vec![p("/x/b.txt")], &others);
         assert_eq!((steps, here), (vec![OpenStep::Files("project-2".into(), vec![p("/x/b.txt")])], vec![]));
         // A project window in the background doesn't take them from a Welcome window.
-        let with_proj = [
-            w("main", Holds::Nothing),
-            w("project-1", Holds::Project(p("/proj"))),
-            w("project-2", Holds::Nothing),
-        ];
+        let with_proj =
+            [w("main", Holds::Nothing), w("project-1", Holds::Project(p("/proj"))), w("project-2", Holds::Nothing)];
         let (steps, here) = plan_open_files("main", files.clone(), &with_proj);
         assert_eq!(steps, [OpenStep::Files("project-1".into(), vec![p("/proj/src/a.rs")])]);
         assert_eq!(here, [p("/x/b.txt")]);
@@ -3849,14 +3784,7 @@ mod tests {
         assert_eq!(state_key("diff-main-3"), "diff");
         assert_eq!(state_key("editor-main-3"), "editor");
         assert_eq!(state_key("project-3"), "project-3");
-        let labels = [
-            "comparison-main-0",
-            "diff-main-1",
-            "editor-main-2",
-            "project-2",
-            "main",
-            "settings-main",
-        ];
+        let labels = ["comparison-main-0", "diff-main-1", "editor-main-2", "project-2", "main", "settings-main"];
         assert_eq!(sorted_labels(labels.into_iter().filter(|l| auxiliary_parent(l).is_none())), ["main", "project-2"]);
     }
 

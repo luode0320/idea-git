@@ -41,7 +41,6 @@ import { fontWeightOf } from "@/platform/editorSettings";
 import { resolveMonoFont } from "@/platform/fonts";
 import { basename, dirname, useProject } from "@/platform/project";
 import { useProjectPresentation } from "@/platform/projectPresentation";
-import { useRemote } from "@/platform/remote";
 import {
   isTestFile,
   useDetectedRoots,
@@ -185,13 +184,9 @@ import {
   existsOnDisk,
   localChangesMayBeAside,
   refreshNow,
-  repoOf,
   useAnyGit,
-  usePerforce,
   useVcs,
-  vcsKindOf,
 } from "./store";
-import { svnIgnoreSubmenuItems } from "./svnWcOps";
 import { useCommitTargetsGit } from "./commitSelection";
 import { RepoColor } from "./RepoColor";
 import { StashesPanel } from "./StashesPanel";
@@ -562,8 +557,6 @@ export function nodeMenu(
   }
   const untracked = files.filter((f) => f.unstaged === "untracked");
   const toIgnore = ignoreTargets(nodes, repos);
-  const svnToIgnore = toIgnore.filter((p) => vcsKindOf(repoOf(p)) === "subversion");
-  const gitToIgnore = toIgnore.filter((p) => vcsKindOf(repoOf(p)) !== "subversion");
   const conflicted = files.filter((f) => f.unstaged === "conflicted");
   const rollbackPaths = staging ? unstagedSelection(nodes).map((file) => file.path) : paths;
   const stageFiles = (
@@ -622,22 +615,14 @@ export function nodeMenu(
           },
         ]
       : []),
-    ...(gitToIgnore.length
+    ...(toIgnore.length
       ? [
           {
             label: "Add to .gitignore",
             submenu: [
-              { kind: "action" as const, action: "vcs.ignoreShared", arg: gitToIgnore, label: ".gitignore" },
-              { kind: "action" as const, action: "vcs.ignoreLocal", arg: gitToIgnore, label: ".git/info/exclude" },
+              { kind: "action" as const, action: "vcs.ignoreShared", arg: toIgnore, label: ".gitignore" },
+              { kind: "action" as const, action: "vcs.ignoreLocal", arg: toIgnore, label: ".git/info/exclude" },
             ],
-          },
-        ]
-      : []),
-    ...(svnToIgnore.length
-      ? [
-          {
-            label: "Ignore in Subversion (svn:ignore)",
-            submenu: svnIgnoreSubmenuItems(svnToIgnore),
           },
         ]
       : []),
@@ -739,7 +724,6 @@ export function nodeMenu(
       disabled: !first?.path,
       run: () => void executeAction("vcs.showLog", { path: first?.path }),
     },
-    { kind: "action", action: "vcs.localHistory", arg: first?.path },
     { kind: "action", action: "vcs.annotate", arg: first?.path, label: annotateLabel(first?.path) },
     { kind: "separator" },
     { label: vcsMenuLabel(paths), submenu: gitMenuItems({ paths, file: singleFile }) },
@@ -989,8 +973,7 @@ export function LocalChangesView() {
  */
 export function ChangesTree(props: ChangesTreeProps) {
   const root = useProject((s) => s.project?.root ?? null);
-  const target = useRemote((s) => s.session?.target ?? null);
-  const storageKey = changeTreeKey(root, props.mode, target);
+  const storageKey = changeTreeKey(root, props.mode);
   return <ChangesTreeContent key={storageKey ?? props.mode} {...props} storageKey={storageKey} />;
 }
 
@@ -2009,8 +1992,7 @@ function CommitMessageActions() {
 }
 
 /** Label of the Commit button. */
-export function commitLabel(amend: boolean, problems: boolean, all = false, perforce = false): string {
-  if (perforce) return problems ? "Submit Anyway" : "Submit";
+export function commitLabel(amend: boolean, problems: boolean, all = false): string {
   return problems ? "Commit Anyway" : amend ? "Amend Commit" : all ? "Commit All" : "Commit";
 }
 
@@ -2020,7 +2002,6 @@ export const commitAndPushLabel = (amend: boolean) => (amend ? "Amend and Push�
 /** The message and the Commit buttons of the Commit tool window. */
 function CommitPanel({ included }: { included: number }) {
   const git = useCommitTargetsGit();
-  const perforce = usePerforce();
   const amend = useCommit((s) => s.amend);
   const author = useCommit((s) => s.author.trim());
   const authorDate = useCommit((s) => s.authorDate);
@@ -2080,7 +2061,7 @@ function CommitPanel({ included }: { included: number }) {
       )}
       <div className={styles.commitActions}>
         <Button variant="primary" disabled={!canCommit} onClick={() => void runner.run(false)} title="⌘↩">
-          <T>{commitLabel(amend, blocked, commitAll, perforce)}</T>
+          <T>{commitLabel(amend, blocked, commitAll)}</T>
         </Button>
         {fixup ? (
           <Button

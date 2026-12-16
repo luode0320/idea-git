@@ -11,7 +11,6 @@ import {
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { editorsFor, getNavigationHistory } from "@/editor/api";
-import { call, commands, type OutlineItem } from "@/platform/ipc";
 import { monoFontFamily } from "@/platform/fonts";
 import { shortcutLabel } from "@/platform/keymap";
 import { useProject } from "@/platform/project";
@@ -43,7 +42,6 @@ import {
 } from "@/workbench/contributions";
 import { highlightTokens, languageForPath, type CodeToken } from "@/editor/lsp/markdown";
 import { basename, openInListOrder, openLocation, relDir } from "../common/open";
-import { outlinePathAt } from "../structure/outline";
 import { fromNavigationHistory, isDismissed, mergeLocations, type RecentLocation } from "../common/locations";
 import { dismissLocation, useTracking } from "../common/tracking";
 import {
@@ -51,7 +49,6 @@ import {
   filterRecentFiles,
   initialFileIndex,
   lineSegments,
-  locationBreadcrumb,
   locationTime,
   sharedFileNames,
   switcherItems,
@@ -60,8 +57,14 @@ import {
   switcherToolWindows,
   type RecentFileItem,
 } from "./model";
-import { showSearchEverywhere } from "../everywhere/store";
-import { cycleSwitcher, hideRecentPopup, showRecentPopup, useRecentPopup } from "./store";
+import {
+  cycleSwitcher,
+  hideRecentPopup,
+  removeRecentFile,
+  showRecentPopup,
+  useRecentFiles,
+  useRecentPopup,
+} from "./store";
 import styles from "./RecentPopups.module.css";
 import { tx } from "@/platform/i18n";
 
@@ -148,7 +151,8 @@ function RecentFilesDialog() {
     [viewRoots],
   );
   const toolWindows = useContributions((s) => s.toolWindows);
-  const [paths, setPaths] = useState<string[] | null>(null);
+  const recent = useRecentFiles((s) => s.paths);
+  const loaded = useRecentFiles((s) => s.loaded);
   // Switcher: the open editor tabs (files and others), when the editor service lists them.
   const [tabs] = useState<OpenEditorTab[] | null>(() =>
     switcher ? (maybeEditorService()?.openTabs?.() ?? null) : null,
@@ -175,31 +179,18 @@ function RecentFilesDialog() {
     return maybeEditorService()?.activePath() ?? null;
   }, [tabs]);
 
-  useEffect(() => {
-    let alive = true;
-    const openNow = () => maybeEditorService()?.openPaths?.() ?? [];
-    call(commands.recentFiles())
-      .then((p) => {
-        const recent = p.map(String);
-        if (alive) setPaths(switcher ? switcherPaths(recent, openNow()) : recent);
-      })
-      .catch(() => alive && setPaths(switcher ? openNow() : []));
-    return () => {
-      alive = false;
-    };
-  }, [switcher]);
-
   const originVersion = useLibrarySourceOrigins((s) => s.version);
   const files = useMemo(() => {
     void originVersion;
-    return tabs
-      ? switcherItems(paths ?? [], tabs, query, root, labelled).filter((f) => !removed.has(f.path))
-      : filterRecentFiles(
-          (paths ?? []).filter((p) => !removed.has(p)),
-          query,
-          { root, labelled, edited, editedOnly },
-        );
-  }, [paths, tabs, removed, query, root, labelled, edited, editedOnly, originVersion]);
+    const open = () => [...new Set(maybeEditorService()?.openPaths?.() ?? [])];
+    const paths = switcher ? switcherPaths(recent, open()) : recent;
+    if (tabs) return switcherItems(paths, tabs, query, root, labelled).filter((f) => !removed.has(f.path));
+    return filterRecentFiles(
+      paths.filter((p) => !removed.has(p)),
+      query,
+      { root, labelled, edited, editedOnly },
+    );
+  }, [recent, tabs, switcher, removed, query, root, labelled, edited, editedOnly, originVersion]);
   const sharedNames = useMemo(() => sharedFileNames(files), [files]);
   const fileRows = useMemo(() => files.map((f) => ({ ...f, key: f.path })), [files]);
   const tools = useMemo(() => switcherToolWindows(toolWindows.values(), !!root, query), [toolWindows, root, query]);
@@ -263,7 +254,7 @@ function RecentFilesDialog() {
       ? await maybeEditorService()?.closeInput?.(item.path)
       : await maybeEditorService()?.closePath?.(item.path);
     if (closed === false) return;
-    if (!switcher) void call(commands.removeRecent(item.path)).catch(() => {});
+    if (!switcher) removeRecentFile(item.path);
     setRemoved((r) => new Set(r).add(item.path));
     setFileIndex(fIndex);
     setFileSelection({ lead: fIndex, anchor: fIndex, keys: null });
@@ -271,7 +262,6 @@ function RecentFilesDialog() {
 
   // Switcher: each ⌃⇥ moves one row, past the end into the other column; releasing Ctrl opens the selection.
   const baseIndex = useRef<number | null>(null);
-  const loaded = paths !== null;
   useEffect(() => {
     if (!switcher || !loaded) return;
     // ⌃⇥ starts on the previous file, ⌃⇧⇥ on the oldest one.
@@ -302,11 +292,7 @@ function RecentFilesDialog() {
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      if (effectiveColumn === "files" && !files[fIndex] && query.trim()) {
-        // Nothing recent matches: carry the text over to Go to File.
-        const text = query.trim();
-        afterClose(() => showSearchEverywhere("files", { query: text }));
-      } else if (effectiveColumn === "files") openFiles(e.shiftKey);
+      if (effectiveColumn === "files") openFiles(e.shiftKey);
       else openTool(tools[tIndex]?.tw);
       return;
     }
@@ -453,7 +439,7 @@ function RecentFilesDialog() {
             focusable={false}
             aria-label={switcher ? "Open files" : "Recent files"}
             empty={
-              paths && (
+              loaded && (
                 <span>
                   {switcher
                     ? tx("No open files")
@@ -538,33 +524,11 @@ function withSnippets(list: RecentLocation[], recorded: readonly RecentLocation[
   });
 }
 
-function breadcrumbOf(outline: readonly OutlineItem[] | undefined, l: RecentLocation): string {
-  return outline ? locationBreadcrumb(outlinePathAt(outline, { line: l.line, col: l.col })) : "";
-}
-
 /** Strips the common indentation so snippets line up at the left edge. */
 function dedent(lines: readonly string[]): string[] {
   const indents = lines.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length);
   const min = indents.length ? Math.min(...indents) : 0;
   return lines.map((l) => l.slice(Math.min(min, l.length - l.trimStart().length)));
-}
-
-/** Outlines of the open documents among `paths` (breadcrumbs); closed files get none. */
-function useOpenOutlines(paths: readonly string[]): ReadonlyMap<string, OutlineItem[]> {
-  const [outlines, setOutlines] = useState<ReadonlyMap<string, OutlineItem[]>>(() => new Map());
-  const requested = useRef(new Set<string>());
-  useEffect(() => {
-    for (const path of new Set(paths)) {
-      if (requested.current.has(path)) continue;
-      const doc = editorsFor(path)[0]?.ctx.doc;
-      if (doc === undefined) continue;
-      requested.current.add(path);
-      call(commands.docOutline(doc))
-        .then((items) => setOutlines((m) => new Map(m).set(path, items)))
-        .catch(() => {});
-    }
-  }, [paths]);
-  return outlines;
 }
 
 const tokenCache = new Map<string, CodeToken[]>();
@@ -654,8 +618,6 @@ function RecentLocationsDialog() {
     [source, query, changedOnly, root],
   );
   const active = items.length ? Math.min(index, items.length - 1) : -1;
-  const paths = useMemo(() => items.map((l) => l.path), [items]);
-  const outlines = useOpenOutlines(paths);
   // Relative times as of opening the popup.
   const [now] = useState(() => Date.now());
 
@@ -735,11 +697,9 @@ function RecentLocationsDialog() {
           empty={<span>{changedOnly ? tx("No changed locations") : tx("No recent locations")}</span>}
           renderItem={(l) => {
             const name = basename(l.rel);
-            const breadcrumb = breadcrumbOf(outlines.get(l.path), l);
             const directory = isVirtualUri(l.path)
               ? virtualContainer(l.path)
               : (materializedLibraryContainer(l.path) ?? relDir(l.rel));
-            const context = breadcrumb && breadcrumb !== name ? breadcrumb : directory;
             return (
               <div className={styles.location}>
                 <div className={styles.locationHeader} title={l.rel}>
@@ -750,7 +710,7 @@ function RecentLocationsDialog() {
                     indices={l.nameIndices}
                     tone="strong"
                   />
-                  {context && <span className={styles.dir}>{context}</span>}
+                  {directory && <span className={styles.dir}>{directory}</span>}
                   {l.changed && (
                     <span className={styles.changed}>
                       <T>changed</T>

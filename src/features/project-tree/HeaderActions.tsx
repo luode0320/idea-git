@@ -1,7 +1,5 @@
 import { shortcutLabel } from "@/platform/keymap";
 import { IconButton, type MenuItem } from "@/ui";
-import { useProject } from "@/platform/project";
-import { userScopes } from "@/platform/scopes";
 import { useEditorPrefs } from "@/platform/editorSettings";
 import { useTreeStickyScroll } from "@/ui/treeStickyScroll";
 import { isPluginProjectViewPane, projectViewPanes, useProjectViewPanes } from "@/workbench/projectViewPanes";
@@ -11,7 +9,6 @@ import {
   hasVisibleSelection,
   previewTabEnabled,
   setPreviewTabEnabled,
-  setScopeView,
   setTreeStickyScrollEnabled,
   setViewMode,
   setViewOption,
@@ -23,15 +20,12 @@ import type { SortKey } from "./model";
 /** The title's "Project ▾" pane switcher (IDEA: Project / Project Files / Open Files / …). */
 export function useProjectTitleMenu(): { label: string; items: MenuItem[]; verbatim?: boolean } {
   const mode = useProjectTree((s) => s.mode);
-  const scope = useProjectTree((s) => s.scope);
   const unity = useProjectTree((s) => s.unity);
   const unreal = useProjectTree((s) => s.unreal);
   const pluginPanes = useProjectViewPanes((s) => s.panes);
   const pluginPane = isPluginProjectViewPane(mode) ? pluginPanes.get(mode) : undefined;
   // The engine panes only exist in a project of that engine.
   const available = (id: string) => (id !== "unity" || Boolean(unity)) && (id !== "unreal" || Boolean(unreal));
-  // User scopes (Settings › Scopes) follow the built-in panes, as in IDEA.
-  const scopes = userScopes(useProject((s) => (s.settings as { scopes?: unknown } | null)?.scopes));
   const items: MenuItem[] = VIEW_MODES.filter(([id]) => available(id)).map(([id, label]) => ({
     id,
     label,
@@ -46,22 +40,8 @@ export function useProjectTitleMenu(): { label: string; items: MenuItem[]; verba
       checked: pane.id === mode,
       run: () => setViewMode(pane.id),
     });
-  if (scopes.length) {
-    items.push({ kind: "separator" });
-    for (const s of scopes)
-      items.push({
-        id: `scope:${s.name}`,
-        verbatim: true,
-        label: s.name,
-        checked: mode === "scope" && scope === s.name,
-        run: () => setScopeView(s.name),
-      });
-  }
   return {
-    label:
-      mode === "scope"
-        ? (scope ?? "Project")
-        : (pluginPane?.title ?? VIEW_MODES.find(([id]) => id === mode)?.[1] ?? "Project"),
+    label: pluginPane?.title ?? VIEW_MODES.find(([id]) => id === mode)?.[1] ?? "Project",
     ...(pluginPane ? { verbatim: true } : {}),
     items,
   };
@@ -102,7 +82,6 @@ export function flipToggle(key: ToggleOption) {
 const APPEARANCE_OPTIONS: Array<[ToggleOption, string]> = [
   ["showHidden", "Show Hidden Files"],
   ["showExcluded", "Show Excluded Files"],
-  ["showMembers", "Show Members"],
   ["showScratches", "Show Scratches and Consoles"],
   ["showRootPaths", "Show Root Paths"],
   ["showFileDetails", "File Details"],

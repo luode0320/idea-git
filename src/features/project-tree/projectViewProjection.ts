@@ -9,7 +9,7 @@ export interface DirectoryProjection {
 const MAX_NODES = 4096;
 const MAX_DEPTH = 32;
 
-const acceptsNativeNode = (node: ProjectNode) => !node.placeholder && !node.group && !node.readOnly && !node.member;
+const acceptsNativeNode = (node: ProjectNode) => !node.placeholder && !node.group && !node.readOnly;
 
 const describe = (node: ProjectNode): ProjectViewNativeNode => ({
   id: node.key,

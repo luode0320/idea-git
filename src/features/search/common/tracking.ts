@@ -1,7 +1,7 @@
 /**
- * Lightweight editor observation shared by Structure (caret / edit
- * versions), Recent Files ("edited only") and Recent Locations. One
- * CodeMirror update listener per editor; everything else reads the stores.
+ * Lightweight editor observation shared by Recent Files (order and
+ * "edited only") and Recent Locations. One CodeMirror update listener per
+ * editor; everything else reads the stores.
  */
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { create } from "zustand";
@@ -12,7 +12,7 @@ import {
   registerEditorContribution,
   useEditorRegistry,
 } from "@/editor/api";
-import { call, commands, onIdeEvent } from "@/platform/ipc";
+import { onIdeEvent } from "@/platform/ipc";
 import {
   MERGE_DISTANCE,
   recordLocation,
@@ -20,6 +20,7 @@ import {
   type DismissedLocation,
   type RecentLocation,
 } from "./locations";
+import { markRecent } from "../recent/store";
 
 export interface CaretInfo {
   path: string;
@@ -157,7 +158,7 @@ export function installTracking(): () => void {
   // Recent Files is ordered by last activation, not first open (IDEA): switching
   // to an already-open tab must move it to the top of ⌘E / ⌃⇥.
   const unsubActive = onEditorEvent((e) => {
-    if (e.type === "activeEditorChanged" && e.path) void call(commands.markRecent(e.path)).catch(() => {});
+    if (e.type === "activeEditorChanged" && e.path) markRecent(e.path);
   });
 
   const unsubPatched = onIdeEvent("docPatched", (e) => {

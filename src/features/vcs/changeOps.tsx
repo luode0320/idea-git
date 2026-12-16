@@ -1,6 +1,6 @@
 /** Local change operations: commit, rollback, add, stash. */
 import { Fragment, useEffect, useId, useState } from "react";
-import type { CommitApplyKind, CommitSelection, FileStatus, Stash } from "@/bindings";
+import type { CommitApplyKind, FileStatus, Stash } from "@/bindings";
 import { attachDocument } from "@/editor/api";
 import { executeAction } from "@/platform/actions";
 import { call, commands, IpcError, isTauri, nextRequestId } from "@/platform/ipc";
@@ -10,8 +10,8 @@ import { maybeEditorService, notifications } from "@/workbench/contributions";
 import { upsertTaskSoon } from "@/workbench/tasks";
 import { deleteNotice, deleteToTrash } from "@/workbench/trashDelete";
 import { groupOf, remainingOverrides, renamedFromPath } from "./changes";
-import { runCommitChecks, runCommitModifications, syncCommitEdits } from "./commitChecks";
-import { commitTargetsGit, contributedCheckProblems, currentPlan, selectionOf } from "./commitSelection";
+import { runCommitChecks } from "./commitChecks";
+import { commitTargetsGit, currentPlan, selectionOf, type CommitSelection } from "./commitSelection";
 import {
   captureCommitDraft,
   keepMessageAfterCommit,
@@ -34,8 +34,7 @@ import { RepoPicker } from "./RepoPicker";
 import { addFilesTitle, baseName, effectiveKind, stripSlash, vcsNameOf } from "./model";
 import { errorMessage, logConsole, runOp, saveAll } from "./ops";
 import { ensureCommitIdentity } from "./commitIdentity";
-import { startPostCommitChecks, startPostCommitTests } from "./postCommitChecks";
-import { commitTestSelection } from "./commitTests";
+import { startPostCommitChecks } from "./postCommitChecks";
 import { commitTodoRules } from "./commitTodo";
 import { confirmLeftOutOfMerge, leftOutOfMerge } from "./mergeCommitLeftOut";
 import { controlLabel, controlOperation } from "./operations";
@@ -344,8 +343,7 @@ async function prepareAndCommit(
   // IDEA: failed checks show in the commit panel; the next Commit ("Commit Anyway") skips them.
   const previous = useCommit.getState().checkResult;
   const checked = onlyChecks || !previous?.blocked || previous.stale;
-  const staticChecks = commitSettings.analyzeCode || commitSettings.checkTodo;
-  const testSelection = commitSettings.nonModal ? commitTestSelection() : null;
+  const staticChecks = commitSettings.checkTodo;
   const postpone =
     !!project &&
     isTauri() &&
@@ -353,28 +351,14 @@ async function prepareAndCommit(
     !requireSyncChecks &&
     !draft.amendTarget &&
     commitSettings.nonModal &&
-    (staticChecks || testSelection?.enabled) &&
+    staticChecks &&
     commitSettings.postponeSlowChecks &&
     (checked || previous?.deferredAdvancedChecks === true);
-  let partialModifications = checked ? [] : (previous.partialModifications ?? []);
   let pending: Promise<CommitSelection> | undefined;
-  const prepareSelection = () =>
-    (pending ??= selectionOf(plan).then((selection) => {
-      if (!partialModifications.length) return selection;
-      const modified = new Map(partialModifications.map(({ path, prepared }) => [path, prepared]));
-      for (const { options } of selection.repositories) {
-        options.partial = options.partial?.map((file) => {
-          const prepared = modified.get(stripSlash(file.path));
-          return prepared ? { ...file, prepared } : file;
-        });
-      }
-      return selection;
-    }));
+  const prepareSelection = () => (pending ??= selectionOf(plan));
   let review = null;
   if (checked) {
     useCommit.setState({ checkResult: null });
-    partialModifications = await runCommitModifications(plan.included, () => selectionOf(plan));
-    if (!current()) return;
     const result = await runCommitChecks(
       plan.included,
       amend,
@@ -383,7 +367,6 @@ async function prepareAndCommit(
     );
     review = {
       ...result,
-      ...(partialModifications.length ? { partialModifications } : {}),
       ...(postpone ? { deferredAdvancedChecks: true as const } : {}),
     };
     if (!current()) return;
@@ -395,27 +378,18 @@ async function prepareAndCommit(
     const result = await runCommitChecks(plan.included, amend, prepareSelection, { advancedChecks: "only" });
     if (!current()) return;
     if (result.blocked) {
-      useCommit.setState({ checkResult: { ...result, partialModifications } });
+      useCommit.setState({ checkResult: result });
       return;
     }
   }
-  // After the checks: their modifications (reformat…) are part of the commit.
   const selection = await prepareSelection();
-  if (review) {
-    const problems = await contributedCheckProblems(selection);
-    if (!current()) return;
-    if (problems.length) {
-      useCommit.setState({ checkResult: { ...review, problems: [...review.problems, ...problems], blocked: true } });
-      return;
-    }
-    if (onlyChecks || review.problems.length) useCommit.setState({ checkResult: review });
-  }
-  if (onlyChecks || !current()) return;
+  if (!current()) return;
+  if (review && (onlyChecks || review.problems.length)) useCommit.setState({ checkResult: review });
+  if (onlyChecks) return;
   // The commit identity is Git's (user.name / user.email); other systems have their own login.
   const gitRoots = selection.repositories.map((r) => r.root || null).filter((root) => vcsKindOf(root) === "git");
   if (gitRoots.length && !(await ensureCommitIdentity(gitRoots, amend))) return undefined;
   if (!current()) return;
-  const testTargets: { repo: string; id: string; replaced: string | null }[] = [];
   const committed = await runOp(
     amend ? "Amend commit" : "Commit",
     async () => {
@@ -427,31 +401,8 @@ async function prepareAndCommit(
         // oxlint-disable-next-line no-await-in-loop -- commits are ordered per repository: each reads its head just before committing, and results are collected in order
         const id = await call(commands.vcsCommit(root, message.trim(), repo.options));
         commits.push({ repo: root, id });
-        if (postpone && checkRoot && projectIsOpen()) {
-          if (staticChecks)
-            void startPostCommitChecks(
-              checkRoot,
-              id,
-              { analyzeCode: commitSettings.analyzeCode, todo: todoRules },
-              replaced,
-            );
-          if (testSelection?.enabled) testTargets.push({ repo: checkRoot, id, replaced });
-        }
-        for (const file of repo.options.partial ?? []) {
-          if (!file.prepared || !projectIsOpen()) continue;
-          const modification = partialModifications.find((item) => item.prepared === file.prepared);
-          if (!modification) continue;
-          const { path, workingBefore, workingEdits } = modification;
-          try {
-            // oxlint-disable-next-line no-await-in-loop -- the committed text must be read from this repository's new commit before its edits can be synced; a mismatch skips the file
-            const committedText = await call(commands.vcsFileAt(path, id));
-            if (committedText?.replace(/\r\n?/g, "\n") !== file.prepared.text) continue;
-            // oxlint-disable-next-line no-await-in-loop -- workspace edits are applied one file at a time with a project-change check
-            await syncCommitEdits(path, workingBefore, workingEdits, projectIsOpen);
-          } catch (error) {
-            logConsole("info", `Before-commit edits skipped for ${baseName(path)}: ${errorMessage(error)}`);
-          }
-        }
+        if (postpone && checkRoot && projectIsOpen() && staticChecks)
+          void startPostCommitChecks(checkRoot, id, { todo: todoRules }, replaced);
       }
       return commits;
     },
@@ -491,7 +442,6 @@ async function prepareAndCommit(
       },
     },
   );
-  if (testSelection?.enabled && testTargets.length && projectIsOpen()) startPostCommitTests(testTargets, testSelection);
   if (committed !== undefined) {
     finishCommitDraft(messageDraft, plan.included, clearMessage);
     void closeCommittedDiffs(plan.included.map((file) => file.path));

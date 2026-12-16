@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IpcError } from "@/platform/ipc";
-import { useRemote } from "@/platform/remote";
 
 const mocks = vi.hoisted(() => ({
   ask: vi.fn(),
@@ -24,7 +23,7 @@ vi.mock("@/platform/trash", async (original) => ({
 
 const { MemoryFs, setProjectFsForTests } = await import("./fs");
 const { currentModel, initProjectTree, loadDir, setSelection, useProjectTree } = await import("./store");
-const { deleteSelection, importExternal, undoLastFileOperation } = await import("./operations");
+const { deleteSelection, transfer, undoLastFileOperation } = await import("./operations");
 
 /** A volume whose Trash refuses `refused`; a permanent delete always works. */
 class NoTrashFs extends MemoryFs {
@@ -176,14 +175,9 @@ describe("Overwriting a file on import", () => {
     initProjectTree("/p", "proj");
     await loadDir("/p");
     await loadDir("/p/target");
-    // A client file dropped into a remote project: imported over the existing one.
-    useRemote.setState({
-      session: { target: { kind: "ssh", config: "ssh" }, root: "/p", host: "host", os: "linux", commands: [] },
-    });
   });
 
   afterEach(() => {
-    useRemote.setState({ session: null });
     setProjectFsForTests(null);
     initProjectTree(null);
   });
@@ -191,7 +185,7 @@ describe("Overwriting a file on import", () => {
   it("says the existing file is deleted permanently on a host without a Trash", async () => {
     mocks.trash.mockResolvedValue("none");
     mocks.ask.mockResolvedValueOnce({ button: "overwrite", checked: false });
-    await importExternal(["/p/local.txt"], "/p/target");
+    await transfer(["/p/local.txt"], "/p/target", "copy", undefined, "local");
 
     const body = (mocks.ask.mock.calls[0]![0] as { body: { props: { children: unknown[] } } }).body;
     expect(body.props.children.filter((c) => typeof c === "string")).toEqual([
@@ -203,19 +197,6 @@ describe("Overwriting a file on import", () => {
     expect(sizeOf("/p/target/local.txt")).toBe(6);
   });
 
-  it("warns that an older server may delete the existing file permanently", async () => {
-    mocks.trash.mockResolvedValue("unknown");
-    mocks.ask.mockResolvedValueOnce({ button: "skip", checked: false });
-    await importExternal(["/p/local.txt"], "/p/target");
-
-    const body = (mocks.ask.mock.calls[0]![0] as { body: { props: { children: unknown[] } } }).body;
-    expect(body.props.children.filter((c) => typeof c === "string")).toEqual([
-      "local.txt already exists in target.",
-      "This server's version may delete permanently if the Trash is unavailable. Update the server to be asked first.",
-    ]);
-    expect(sizeOf("/p/target/local.txt")).toBe(3);
-  });
-
   it("keeps the existing file when the user cancels the permanent delete the Trash forced", async () => {
     mocks.trash.mockResolvedValue("trash");
     fs.refused = new Set(["/p/target/local.txt"]);
@@ -223,7 +204,7 @@ describe("Overwriting a file on import", () => {
     mocks.ask
       .mockResolvedValueOnce({ button: "overwrite", checked: false })
       .mockResolvedValueOnce({ button: "cancel", checked: false });
-    await importExternal(["/p/local.txt"], "/p/target");
+    await transfer(["/p/local.txt"], "/p/target", "copy", undefined, "local");
 
     expect(mocks.ask.mock.calls[0]![0]).toMatchObject({ body: "local.txt already exists in target." });
     expect(mocks.ask.mock.calls[1]![0]).toMatchObject({ title: "Delete Permanently" });

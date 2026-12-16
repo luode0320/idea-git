@@ -356,7 +356,7 @@ describe("project view context menu", () => {
     ]);
   });
 
-  it("groups clipboard, search, file changes, formatting and history actions for a file", () => {
+  it("groups clipboard, search, file changes, formatting and Git actions for a file", () => {
     const items = contextMenuItems([node(`${ROOT}/src/a.py`)]);
     expect(labels(items)).toEqual([
       "New",
@@ -383,7 +383,6 @@ describe("project view context menu", () => {
       "Open in Right Split",
       "Open In",
       "-",
-      "Local History",
       "Git",
       "Reload from Disk",
       "-",
@@ -437,22 +436,6 @@ describe("project view context menu", () => {
       useRemote.setState({ session: { target, root: ROOT, host: "h", os: "linux", commands: [] } });
       expect(sub(contextMenuItems([node(`${ROOT}/src/a.py`)]), "Open In")).toEqual(["Terminal"]);
       expect(labels(contextMenuItems([library]))).not.toContain("Open In");
-    }
-  });
-
-  it("offers Download to… for remote project files only (#4718)", () => {
-    const off = registerActions([{ id: "project.downloadTo", title: "Download to…", run: () => undefined }]);
-    try {
-      const files = [node(`${ROOT}/src`, true), node(`${ROOT}/a.py`)];
-      expect(labels(contextMenuItems(files))).not.toContain("Download to…");
-      useRemote.setState({
-        session: { target: { kind: "ssh", config: "box" }, root: ROOT, host: "h", os: "linux", commands: [] },
-      });
-      const l = labels(contextMenuItems(files));
-      expect(l.indexOf("Download to…")).toBe(l.indexOf("Open In") + 1);
-      expect(labels(contextMenuItems([node(`${SCRATCHES}/s.py`)]))).not.toContain("Download to…");
-    } finally {
-      off();
     }
   });
 

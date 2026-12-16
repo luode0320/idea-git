@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetPairedProject, usePairedHost } from "@/platform/hostCommands";
 import { setInvokeRoute, setMachineRoute } from "@/platform/tauriCore";
-import type { FileStatus, RemoteSession } from "@/bindings";
+import type { FileStatus } from "@/bindings";
 import type { MenuItem } from "@/ui";
 import type { ChangeNode } from "../changes";
 
@@ -132,7 +132,7 @@ describe("Delete… in the Changes view", () => {
 
   it("uses the single-file command when the remote route has no batch command", async () => {
     mocks.confirm.mockResolvedValue(true);
-    useRemote.setState({ session: { commands: ["fs_delete"] } as RemoteSession });
+    useRemote.setState({ session: { commands: ["fs_delete"] } as never });
     await deleteFiles(["/p/a.txt", "/p/b.txt"]);
     expect(mocks.fsDeleteMany).not.toHaveBeenCalled();
     expect(deleteCalls()).toEqual([
@@ -175,7 +175,7 @@ describe("Delete… in the Changes view", () => {
   it("falls back on older servers only when the method is missing, never after a transport error", async () => {
     mocks.confirm.mockResolvedValue(true);
     const paths = ["/p/a.txt", "/p/b.txt"];
-    useRemote.setState({ session: { commands: ["fs_delete", "fs_delete_many"] } as RemoteSession });
+    useRemote.setState({ session: { commands: ["fs_delete", "fs_delete_many"] } as never });
     mocks.call.mockRejectedValueOnce(
       new IpcError({ kind: "protocol", message: "command fs_delete_many is not available remotely" }),
     );

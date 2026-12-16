@@ -1,10 +1,5 @@
 import { useProject } from "@/platform/project";
 import { onEditorEvent, type DocumentAttachment } from "@/editor/api";
-import { clearLineTokens } from "@/editor/lineTokens";
-
-export function clearPreviewCache() {
-  clearLineTokens();
-}
 
 // Closing a preview must not discard unsaved edits when autosave is off.
 const heldPreviews = new Map<string, DocumentAttachment>();

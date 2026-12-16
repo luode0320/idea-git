@@ -90,7 +90,6 @@ import {
   updateStagedLines,
   type GutterChangeTarget,
 } from "./gutter";
-import { openLocalHistory } from "./localHistoryKind";
 import { showSelectionHistory } from "./selectionHistoryKind";
 import { openLogTab, revealCommit, selectGitTab, useGitLog } from "./logStore";
 import { commitFromContext, isModalCommit, openCommit, pushAfterCommit, showLocalChanges } from "./commitUi";
@@ -413,7 +412,7 @@ function focusedBlamePane() {
   return viewer ? diffBlamePane(viewer, viewer.focusedPane()) : null;
 }
 
-/** VCS Operations popup: the change and file entries, then Git's own, then Local History. */
+/** VCS Operations popup: the change and file entries, then Git's own. */
 const OPERATIONS: MenuItem[] = [
   { kind: "header", label: "Git" },
   { kind: "action", action: "vcs.commit" },
@@ -434,15 +433,9 @@ const OPERATIONS: MenuItem[] = [
   { kind: "action", action: "vcs.addToVcs" },
   { kind: "action", action: "vcs.resolveConflicts" },
   { kind: "action", action: "vcs.revertResolved" },
-  { kind: "separator" },
-  { kind: "action", action: "vcs.localHistory" },
 ];
 
-const OPERATIONS_WITHOUT_VCS: MenuItem[] = [
-  { kind: "action", action: "vcs.createRepository" },
-  { kind: "separator" },
-  { kind: "action", action: "vcs.localHistory" },
-];
+const OPERATIONS_WITHOUT_VCS: MenuItem[] = [{ kind: "action", action: "vcs.createRepository" }];
 
 function showOperations() {
   const items = getContext().vcsAvailable ? OPERATIONS : OPERATIONS_WITHOUT_VCS;
@@ -453,9 +446,6 @@ interface TagTarget {
   tag: string;
   repo: string | null;
 }
-
-/** Actions that do not run git, registered while Git integration is off too. */
-const KEPT_WITHOUT_GIT = new Set(["vcs.localHistory"]);
 
 export function registerVcsActions(): () => void {
   const actions: Action[] = [
@@ -1146,21 +1136,6 @@ export function registerVcsActions(): () => void {
       run: ({ arg }) => annotate(arg),
     },
     {
-      id: "vcs.localHistory",
-      title: "Show Local History",
-      category: "Git",
-      icon: "clock",
-      when: "projectOpen",
-      run: ({ arg }) => {
-        const path = argPath(arg) ?? maybeEditorService()?.activePath();
-        if (!path) {
-          notifications().notify({ group: "vcs", level: "info", title: "Open a file to show its local history" });
-          return;
-        }
-        openLocalHistory(path);
-      },
-    },
-    {
       id: "vcs.branches",
       title: "Branches…",
       category: "Git",
@@ -1527,12 +1502,10 @@ export function registerVcsActions(): () => void {
   const stopTracking = trackFileHistory();
   // What only Git has is disabled and hidden for a root of another system (`vcsKind`).
   const gated = gateByVcsKind(actions);
-  const unregister = registerActions(gated.filter((a) => KEPT_WITHOUT_GIT.has(a.id)));
   // Off with Git integration, unless the project has a working copy of another system (gated by `vcsKind`).
-  const unregisterGit = whileVcsEnabled(() => registerActions(gated.filter((a) => !KEPT_WITHOUT_GIT.has(a.id))));
+  const unregisterGit = whileVcsEnabled(() => registerActions(gated));
   return () => {
     unregisterGit();
-    unregister();
     stopTracking();
   };
 }

@@ -1,7 +1,5 @@
 /**
- * Search & navigation: Search Everywhere (⇧⇧ and the Go to … choosers),
- * Recent Files / Recent Locations, Find / Replace in Files + the Find tool
- * window, the Structure tool window + File Structure popup, and bookmarks.
+ * Search & navigation: Recent Files / Recent Locations and bookmarks.
  */
 import { EditorView } from "@codemirror/view";
 import { lazyComponent, lazyWhen } from "@/ui";
@@ -12,16 +10,12 @@ import { call, commands, IpcError, isTauri, onIdeEvent } from "@/platform/ipc";
 import { shortcutLabel } from "@/platform/keymap";
 import { isSameOrInside } from "@/platform/paths";
 import { useProject } from "@/platform/project";
-import { EDIT_SCOPES_ACTION } from "@/platform/search";
 import { isVirtualUri } from "@/platform/virtualDocs";
 import {
   maybeEditorService,
-  onSearchCategoriesChanged,
-  provideFindResults,
   registerMenuGroup,
   registerOverlay,
   registerToolWindow,
-  searchCategories,
 } from "@/workbench/contributions";
 import { BookmarkPopupsOverlay } from "./bookmarks/BookmarkPopups";
 import { bookmarkGutter } from "./bookmarks/gutter";
@@ -41,23 +35,8 @@ import {
   useBookmarks,
 } from "./bookmarks/store";
 import { openLocation } from "./common/open";
-import { maybeToolWindowService } from "./common/services";
 import { installTracking, resetTracking } from "./common/tracking";
-import { hideSearchEverywhere, showSearchEverywhere, useSearchEverywhere } from "./everywhere/store";
-import { canExportFind, exportFindToTextFile } from "./find/findExport";
-import { ScopesDialogOverlay, showScopesDialog } from "./find/ScopesDialog";
-import { hideFindPopup, parseFindArg, runFindPopupCommand, showFindPopup, useFindPopup } from "./find/store";
-import {
-  disposeFindWindow,
-  openEditorResults,
-  rerunActiveFindTab,
-  rerunFindTab,
-  useFindHeaderMenu,
-  useFindWindow,
-} from "./find/windowStore";
-import { cycleSwitcher, hideRecentPopup, showRecentPopup, useRecentPopup } from "./recent/store";
-import { useFileStructurePopup } from "./structure/popupStore";
-import { useOutline, useStructureHeaderMenu, useStructureOptions } from "./structure/store";
+import { cycleSwitcher, hideRecentPopup, loadRecentFiles, showRecentPopup, useRecentPopup } from "./recent/store";
 import { tx } from "@/platform/i18n";
 
 async function removeMissingBookmarks(removed: readonly string[]) {
@@ -136,15 +115,11 @@ function selectionDescription(): string | null {
   return text || null;
 }
 
-type PopupKind = "everywhere" | "recent" | "find" | "fileStructure" | "bookmarks";
+type PopupKind = "recent" | "bookmarks";
 
 function closeAllPopups(except?: PopupKind) {
   if (except !== "bookmarks") useBookmarkPopups.setState({ chooser: null, list: false });
-  if (except !== "everywhere") hideSearchEverywhere();
   if (except !== "recent") hideRecentPopup();
-  if (except !== "find") hideFindPopup();
-  if (except !== "fileStructure" && useFileStructurePopup.getState().open)
-    useFileStructurePopup.setState({ open: false });
 }
 
 function lineText(path: string, line: number): string {
@@ -175,93 +150,25 @@ function jumpBookmark(dir: 1 | -1) {
   if (next) void openLocation(next.b.path, { line: next.b.line, col: 0 });
 }
 
-const useEverywhereOpen = () => useSearchEverywhere((s) => s.open);
 const useRecentOpen = () => useRecentPopup((s) => s.open !== null);
-const useFindOpen = () => useFindPopup((s) => s.open);
-const useFileStructureOpen = () => useFileStructurePopup((s) => s.open);
 
 export function activate(): void | (() => void) {
-  const se = (tab: Parameters<typeof showSearchEverywhere>[0]) => () => {
-    closeAllPopups("everywhere");
-    showSearchEverywhere(tab, { query: editorSelectionText() ?? undefined });
-  };
-
-  // Each plugin's Search Everywhere category gets its own action: tabs follow the enabled
-  // plugins' order, so Tab-cycling to one is unreliable, while a keymap can name it directly.
-  // No default shortcut: the user binds one in Settings › Keymap.
-  let disposeCategoryActions: () => void = () => {};
-  const registerCategoryActions = () => {
-    disposeCategoryActions();
-    const categories = searchCategories();
-    disposeCategoryActions = categories.length
-      ? registerActions(
-          categories.map((category) => ({
-            id: `navigate.searchEverywhere.${category.id.replace(/[^A-Za-z0-9_.-]/g, ".")}`,
-            title: tx`Search Everywhere: ${category.title}`,
-            category: "Navigate" as const,
-            keywords: ["search everywhere", category.title],
-            when: "projectOpen",
-            run: se(category.id),
-          })),
-        )
-      : () => {};
-  };
-  registerCategoryActions();
-
   const disposers: Array<() => void> = [
-    onSearchCategoriesChanged(registerCategoryActions),
     installTracking(),
-    provideFindResults(openEditorResults),
 
-    registerOverlay({
-      id: "search.everywhere",
-      component: lazyWhen(
-        useEverywhereOpen,
-        () => import("./everywhere/SearchEverywhere").then((m) => m.SearchEverywhereOverlay),
-        { prefetch: true },
-      ),
-    }),
     registerOverlay({
       id: "search.recent",
       component: lazyWhen(useRecentOpen, () => import("./recent/RecentPopups").then((m) => m.RecentPopupsOverlay), {
         prefetch: true,
       }),
     }),
-    registerOverlay({
-      id: "search.findInFiles",
-      component: lazyWhen(useFindOpen, () => import("./find/FindInFiles").then((m) => m.FindInFilesOverlay), {
-        prefetch: true,
-      }),
-    }),
-    registerOverlay({ id: "search.scopes", component: ScopesDialogOverlay }),
-    registerOverlay({
-      id: "search.fileStructure",
-      component: lazyWhen(
-        useFileStructureOpen,
-        () => import("./structure/StructureView").then((m) => m.FileStructureOverlay),
-        { prefetch: true },
-      ),
-    }),
     registerOverlay({ id: "search.bookmarks", component: BookmarkPopupsOverlay }),
 
-    registerToolWindow({
-      id: "structure",
-      title: "Structure",
-      icon: "toolwindow-structure",
-      anchor: "left",
-      // Left Bottom (split), as in IDEA: shows below Project.
-      secondary: true,
-      order: 20,
-      component: lazyComponent(() => import("./structure/StructureView").then((m) => m.StructureView)),
-      headerActions: lazyComponent(() => import("./structure/StructureView").then((m) => m.StructureHeaderActions)),
-      headerMenu: useStructureHeaderMenu,
-      plainTitle: true,
-    }),
     registerToolWindow({
       id: "bookmarks",
       title: "Bookmarks",
       icon: "toolwindow-bookmarks",
-      // Left Bottom (split) with Structure, as in IDEA.
+      // Left Bottom (split), as in IDEA.
       anchor: "left",
       secondary: true,
       order: 30,
@@ -270,39 +177,12 @@ export function activate(): void | (() => void) {
       headerActions: lazyComponent(() => import("./bookmarks/BookmarksView").then((m) => m.BookmarksActions)),
       useBadge: () => null,
     }),
-    registerToolWindow({
-      id: "find",
-      title: "Find",
-      icon: "toolwindow-find",
-      anchor: "bottom",
-      stripe: "onUse",
-      sessionContent: true,
-      order: 5,
-      component: lazyComponent(() => import("./find/FindToolWindow").then((m) => m.FindToolWindow)),
-      headerContent: lazyComponent(() => import("./find/FindToolWindow").then((m) => m.FindTabs)),
-      headerMenu: useFindHeaderMenu,
-    }),
 
     registerEditorContribution({
       id: "search.bookmarks",
       order: 50,
       extensions: (ctx) =>
         bookmarkGutter(ctx.path, (line) => void executeAction("navigate.toggleBookmark", { path: ctx.path, line })),
-    }),
-    registerMenuGroup({
-      // Select In › Structure: the Structure tool window follows the active editor.
-      id: "search.structure.selectIn",
-      menus: ["selectIn"],
-      items: (_menu, { paths: [path] }) =>
-        path && activeEditor()?.ctx.path === path
-          ? [
-              {
-                label: "Structure",
-                icon: "toolwindow-structure",
-                run: () => maybeToolWindowService()?.show("structure", true),
-              },
-            ]
-          : [],
     }),
     registerMenuGroup({
       id: "search.bookmarks",
@@ -353,64 +233,6 @@ export function activate(): void | (() => void) {
 
     registerActions([
       {
-        id: "navigate.searchEverywhere",
-        title: "Search Everywhere",
-        category: "Navigate",
-        icon: "search",
-        keywords: ["find", "goto", "everything"],
-        run: se("all"),
-      },
-      {
-        id: "navigate.gotoClass",
-        title: "Go to Class…",
-        category: "Navigate",
-        keywords: ["type", "interface", "struct"],
-        when: "projectOpen",
-        run: se("classes"),
-      },
-      {
-        id: "navigate.gotoFile",
-        title: "Go to File…",
-        category: "Navigate",
-        icon: "file",
-        keywords: ["open file"],
-        when: "projectOpen",
-        run: se("files"),
-      },
-      {
-        id: "navigate.gotoSymbol",
-        title: "Go to Symbol…",
-        category: "Navigate",
-        keywords: ["function", "method", "field"],
-        when: "projectOpen",
-        run: se("symbols"),
-      },
-      {
-        // The request mappings the IDE indexed (Search Everywhere's Endpoints): type a URL, open its
-        // handler. No default shortcut; RestfulToolkit users bind `Ctrl+\` in Settings › Keymap.
-        id: "navigate.gotoEndpoint",
-        title: "Go to Endpoint…",
-        category: "Navigate",
-        keywords: ["url", "route", "request mapping", "service url"],
-        when: "projectOpen",
-        run: se("endpoints"),
-      },
-      {
-        id: "navigate.findAction",
-        title: "Find Action…",
-        category: "Help",
-        keywords: ["command", "palette"],
-        run: se("actions"),
-      },
-      {
-        id: "navigate.searchText",
-        title: "Search Text Everywhere",
-        category: "Navigate",
-        keywords: ["grep", "find text"],
-        when: "projectOpen",
-        run: se("text"),
-      },
-      {
         id: "navigate.recentFiles",
         title: "Recent Files",
         category: "Navigate",
@@ -453,91 +275,6 @@ export function activate(): void | (() => void) {
         run: () => {
           closeAllPopups("recent");
           showRecentPopup("locations");
-        },
-      },
-      {
-        id: "find.inPath",
-        title: "Find in Files…",
-        category: "Find",
-        icon: "search",
-        keywords: ["grep", "search in path"],
-        when: "projectOpen",
-        run: ({ arg, ctx }) => {
-          closeAllPopups("find");
-          showFindPopup(false, { ...parseFindArg(arg, ctx), selection: editorSelectionText() });
-        },
-      },
-      {
-        // Rerun the selected search; ⌘R in the Find tool window, as in IDEA.
-        id: "find.rerun",
-        title: "Rerun Search",
-        category: "Find",
-        icon: "refresh",
-        when: "projectOpen && activeToolWindow == 'find'",
-        run: rerunActiveFindTab,
-      },
-      {
-        // IDEA's ExportToTextFile in the Find tool window (Alt+O in the results' context menu).
-        id: "find.exportToTextFile",
-        title: "Export to Text File…",
-        description: "Save the Find results as a text file",
-        category: "Find",
-        icon: "export",
-        when: "projectOpen && activeToolWindow == 'find'",
-        keywords: ["find", "results", "save", "report", "txt"],
-        enabled: () => canExportFind(),
-        run: () => exportFindToTextFile(),
-      },
-      {
-        id: EDIT_SCOPES_ACTION,
-        title: "Edit Scopes…",
-        category: "Find",
-        keywords: ["custom scope", "file pattern"],
-        when: "projectOpen",
-        run: ({ arg }) => showScopesDialog(arg),
-      },
-      {
-        id: "find.replaceInPath",
-        title: "Replace in Files…",
-        category: "Find",
-        icon: "replace",
-        when: "projectOpen",
-        run: ({ arg, ctx }) => {
-          closeAllPopups("find");
-          showFindPopup(true, { ...parseFindArg(arg, ctx), selection: editorSelectionText() });
-        },
-      },
-      // Keys of the Find in Files popup that are global shortcuts elsewhere (bound after them).
-      ...(
-        [
-          ["find.popup.nextResult", "Next Result", "nextResult"],
-          ["find.popup.previousResult", "Previous Result", "previousResult"],
-          ["find.popup.openResult", "Open Result", "openResult"],
-          ["find.popup.recentSearches", "Recent Searches", "recentSearches"],
-        ] as const
-      ).map(([id, title, command]) => ({
-        id,
-        title,
-        category: "Find",
-        hidden: true,
-        when: "findPopupOpen",
-        run: () => void runFindPopupCommand(command),
-      })),
-      {
-        id: "navigate.fileStructure",
-        title: "File Structure",
-        category: "Navigate",
-        icon: "structure",
-        keywords: ["outline", "members"],
-        run: () => {
-          // Pressed again, IDEA toggles "Show inherited members" (when the server knows supertypes).
-          if (useFileStructurePopup.getState().open) {
-            if (useOutline.getState().inheritedSupported)
-              useStructureOptions.setState((s) => ({ showInherited: !s.showInherited }));
-            return;
-          }
-          closeAllPopups("fileStructure");
-          useFileStructurePopup.setState({ open: true });
         },
       },
       {
@@ -657,8 +394,8 @@ export function activate(): void | (() => void) {
 
   const onProject = (root: string | null) => {
     closeAllPopups();
-    disposeFindWindow();
     loadBookmarks(root);
+    loadRecentFiles(root);
   };
   onProject(useProject.getState().project?.root ?? null);
   disposers.push(
@@ -666,9 +403,6 @@ export function activate(): void | (() => void) {
       if (s.project?.root === prev.project?.root) return;
       onProject(s.project?.root ?? null);
       resetTracking();
-      // A directory scope pointed into the previous project.
-      if (useFindPopup.getState().scopeTab === "directory")
-        useFindPopup.setState({ scopeTab: "project", directory: "" });
     }),
     onFilesMoved((moves) => {
       if (!moves.length) return;
@@ -679,16 +413,12 @@ export function activate(): void | (() => void) {
       }));
     }),
     onIdeEvent("fsChanged", (e) => {
-      if (e.ignoreRules?.length)
-        for (const tab of useFindWindow.getState().tabs) if (!tab.editorResults) rerunFindTab(tab.id);
       if (e.removed.length) void removeMissingBookmarks(e.removed);
     }),
   );
 
   return () => {
     closeAllPopups();
-    disposeFindWindow();
-    disposeCategoryActions();
     disposers.reverse().forEach((d) => d());
   };
 }

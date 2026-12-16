@@ -43,7 +43,6 @@ import { buildKeymapTree, keymapJson, keymapSearchLabels } from "../keymap/Keyma
 import { groupPath } from "../keymap/groups";
 import { registerEditorActions } from "@/editor/core/actions";
 import { registerLspActions } from "@/editor/lsp/actions";
-import { matchActions } from "@/features/search/everywhere/model";
 import { _resetI18nForTests, setLocale } from "@/platform/i18n";
 
 it("finds the translated declaration action by 声明 and its English title", async () => {
@@ -347,7 +346,6 @@ describe("shortcut search", () => {
         ["editor.addOrRemoveCaret", "Add or Remove Caret"],
         ["editor.createRectangularSelectionOnMouseDrag", "Create Rectangular Selection on Mouse Drag"],
       ] as const) {
-        expect(matchActions(allActions(), title, { isEnabled: () => true, recent: [id] })).toEqual([]);
         const variants: KeymapDraft["overrides"][] = [{}, { [id]: ["Alt+Button1"] }, { [id]: [] }];
         for (const overrides of variants) {
           useKeymap.setState({ preset, overrides });
@@ -359,19 +357,6 @@ describe("shortcut search", () => {
       }
     } finally {
       useKeymap.setState(originalKeymap);
-      dispose();
-    }
-  });
-
-  it("finds the identifier case action by name and by each style it converts between", () => {
-    const dispose = registerEditorActions();
-    try {
-      for (const query of ["Cycle Identifier Case", "camel", "snake", "kebab", "pascal"]) {
-        expect(matchActions(allActions(), query, { isEnabled: () => true, recent: [] }).map((a) => a.id)).toContain(
-          "code.cycleCase",
-        );
-      }
-    } finally {
       dispose();
     }
   });

@@ -13,7 +13,6 @@ import {
   filterRecentFiles,
   initialFileIndex,
   lineSegments,
-  locationBreadcrumb,
   locationTime,
   switcherItems,
   switcherPaths,
@@ -30,16 +29,6 @@ describe("recent location details", () => {
     expect(locationTime(now - 60_000, now, pretty)).toBe("1 minute ago");
     expect(locationTime(now - 14 * 60_000, now, pretty)).toBe("14 minutes ago");
     expect(locationTime(now - 26 * 3_600_000, now, pretty)).toBe("Yesterday 22:52");
-  });
-
-  it("builds the symbol breadcrumb", () => {
-    expect(
-      locationBreadcrumb([
-        { name: "Foo", kind: "class" },
-        { name: "bar", kind: "method" },
-      ]),
-    ).toBe("Foo > bar()");
-    expect(locationBreadcrumb([])).toBe("");
   });
 
   it("splits highlight tokens per line, also across line breaks", () => {

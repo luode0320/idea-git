@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileEntry } from "@/bindings";
 import { commands } from "@/bindings";
 import { registerProjectViewRoot } from "@/workbench/contributions";
-import { invalidateVirtualDocuments, virtualDocument } from "@/platform/virtualDocs";
+import { invalidateVirtualDocuments } from "@/platform/virtualDocs";
 
 vi.mock("@/workbench/messages", () => ({
   confirm: async () => true,
@@ -324,13 +324,7 @@ describe("library reveal root selection", () => {
   });
 });
 
-describe("library files in java-analyzer's cache", () => {
-  const CACHE = "/Users/me/Library/Caches/java-analyzer/sources";
-  const LIST = `${CACHE}/src/0123456789abcdef/java/util/List.java`;
-  const FOO = `${CACHE}/src/fedcba9876543210/org/demo/Foo.java`;
-  const BAR = `${CACHE}/stubs/00112233aabbccdd/org/demo/Bar.java`;
-  const BAZ = `${CACHE}/stubs/44556677eeff0011/org/demo/Baz.java`;
-  // A sources jar attached in Project Structure is listed too; jdtls still selects the class.
+describe("library entries in External Libraries", () => {
   const ROOTS = [
     "/jdk17/lib/src.zip!",
     "/jdk21/lib/src.zip!",
@@ -340,23 +334,6 @@ describe("library files in java-analyzer's cache", () => {
     "/m2/bar-1.0.jar!",
     "/libs/classes",
   ];
-  type Origin = { archive: string; entry: string; binaryArchive: string | null; decompiled: boolean };
-  const ORIGINS: Record<string, Origin> = {
-    [LIST]: {
-      archive: "/jdk21/lib/src.zip",
-      entry: "java.base/java/util/List.java",
-      binaryArchive: "/jdk21/lib/modules",
-      decompiled: false,
-    },
-    [FOO]: {
-      archive: "/m2/foo-2.0-sources.jar",
-      entry: "org/demo/Foo.java",
-      binaryArchive: "/m2/foo-2.0.jar",
-      decompiled: false,
-    },
-    [BAR]: { archive: "/m2/bar-1.0.jar", entry: "org/demo/Bar.class", binaryArchive: null, decompiled: true },
-    [BAZ]: { archive: "/libs/classes", entry: "org/demo/Baz.class", binaryArchive: null, decompiled: true },
-  };
   let unregister = () => {};
   beforeEach(() => {
     localStorage.clear();
@@ -382,74 +359,18 @@ describe("library files in java-analyzer's cache", () => {
     setProjectFsForTests(null);
     initProjectTree(null);
   });
-  const answer = (origin: (path: string) => Promise<Origin | null>) =>
-    vi
-      .spyOn(commands, "lspLibrarySourceOrigin")
-      .mockImplementation(async (path) => ({ status: "ok", data: await origin(path) }));
 
-  it.each([
-    ["a JDK class in its own JDK's src.zip", LIST, "/jdk21/lib/src.zip!/java.base/java/util/List.java"],
-    ["a dependency class in the binary jar of its version", FOO, "/m2/foo-2.0.jar!/org/demo/Foo.class"],
-    ["a generated stub's class in its jar", BAR, "/m2/bar-1.0.jar!/org/demo/Bar.class"],
-    ["a generated stub's class in its class directory", BAZ, "/libs/classes/org/demo/Baz.class"],
-  ])("selects %s", async (_, path, expected) => {
-    const origin = answer(async (p) => ORIGINS[p] ?? null);
-    expect(revealPath(path, true)).toBe(false);
-    await vi.waitFor(() => expect(useProjectTree.getState().revealRequest?.path).toBe(expected));
-    expect(origin).toHaveBeenCalledWith(path);
-    expect(useProjectTree.getState().revealRequest?.focus).toBe(true);
-  });
-
-  it.each([
-    ["has no origin for the file", async () => null],
-    ["fails", async () => Promise.reject(new Error("server gone"))],
-    [
-      "names an archive the Project view does not list",
-      async () => ({ ...ORIGINS[FOO]!, archive: "/m2/foo-3.0-sources.jar", binaryArchive: "/m2/foo-3.0.jar" }),
-    ],
-  ])("leaves the Project view alone when the server %s", async (_, origin) => {
-    const asked = answer(origin);
-    expect(revealPath(FOO)).toBe(false);
-    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
-    expect(useProjectTree.getState().revealRequest).toBeNull();
-  });
-
-  it("drops an answer that arrives after another file was revealed", async () => {
-    let finish!: (o: Origin) => void;
-    answer(() => new Promise((resolve) => (finish = resolve)));
-    revealPath(FOO);
-    expect(revealPath("/p/pom.xml")).toBe(true);
-    finish(ORIGINS[FOO]!);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(useProjectTree.getState().revealRequest?.path).toBe("/p/pom.xml");
-  });
-
-  it("drops an answer that arrives after the project changed", async () => {
-    let finish!: (o: Origin) => void;
-    answer(() => new Promise((resolve) => (finish = resolve)));
-    revealPath(FOO);
-    initProjectTree("/p", "proj");
-    finish(ORIGINS[FOO]!);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(useProjectTree.getState().revealRequest).toBeNull();
-  });
-
-  it("resolves jdtls and jar URIs without asking", () => {
-    const asked = answer(async () => null);
+  it("resolves jdtls and jar URIs", () => {
     expect(
       revealPath("jdt://contents/foo-1.0.jar/org.demo/Foo.class?=p/%5C/m2%5C/foo-1.0.jar%3Corg.demo%28Foo.class"),
     ).toBe(true);
     expect(useProjectTree.getState().revealRequest?.path).toBe("/m2/foo-1.0.jar!/org/demo/Foo.class");
-    expect(asked).not.toHaveBeenCalled();
   });
 
-  it("does not ask for virtual or untitled .java URIs", () => {
-    const asked = answer(async () => null);
+  it("leaves virtual and untitled .java URIs alone", () => {
     expect(revealPath("jar:///elsewhere/unlisted.jar!/org/demo/Foo.java")).toBe(false);
     expect(revealPath("git-revision:deadbeef/src/Main.java")).toBe(false);
     expect(revealPath("untitled:Scratch.java")).toBe(false);
-    expect(asked).not.toHaveBeenCalled();
   });
 });
 
@@ -801,8 +722,6 @@ describe("legacy kotlin-language-server temporary library copies", () => {
   it("reveals a macOS temp JDK copy inside modular JDK 9+ src.zip", async () => {
     const temp = "/private/var/folders/gx/T/kotlinlangserver1146/LocalDate1643.java";
     const read = mockTempFiles({ [temp]: "package java.time;\npublic final class LocalDate {}" });
-    const origin = vi.spyOn(commands, "lspLibrarySourceOrigin");
-
     expect(revealPath(temp, true)).toBe(false);
     await vi.waitFor(() => {
       expect(useProjectTree.getState().revealRequest).toMatchObject({ path: JDK_LOCAL_DATE, focus: true });
@@ -812,7 +731,6 @@ describe("legacy kotlin-language-server temporary library copies", () => {
       expect(visibleInfo(model, useProjectTree.getState().expanded).visible.has(key!)).toBe(true);
     });
     expect(read).toHaveBeenCalledWith(temp);
-    expect(origin).not.toHaveBeenCalled();
   });
 
   it("reveals Linux and Windows temp copies, preferring binary jars over sources jars", async () => {
@@ -1017,32 +935,6 @@ describe("C# decompiled and source-generated URIs in .NET Dependencies", () => {
       const node = model.byKey.get(targetKey!);
       expect(node?.label).toBe(expectedLabel);
       expect(visibleInfo(model, useProjectTree.getState().expanded).visible.has(targetKey!)).toBe(true);
-    });
-  });
-
-  it("uses the cached csharp/metadata assembly name when the symbol namespace differs", async () => {
-    const uri = "csharp:/p/src/App/App.csproj/decompiled/Internal.CustomType.cs";
-    vi.spyOn(commands, "lspVirtualDocument").mockResolvedValueOnce({
-      status: "ok",
-      data: {
-        uri,
-        text: "namespace Internal { public class CustomType {} }",
-        languageId: "csharp",
-        title: "Internal.CustomType.cs",
-        description: "Core",
-        decompiled: true,
-        encoding: "utf-8",
-        hasBom: false,
-        canReloadEncoding: false,
-      },
-    });
-    await virtualDocument(uri);
-    expect(revealPath(uri)).toBe(true);
-    await vi.waitFor(() => {
-      const key = useProjectTree.getState().revealRequest?.path;
-      expect(key).toBeDefined();
-      expect(currentModel().byKey.get(key!)?.label).toBe("Core");
-      expect(visibleInfo(currentModel(), useProjectTree.getState().expanded).visible.has(key!)).toBe(true);
     });
   });
 

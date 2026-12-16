@@ -9,8 +9,8 @@ import { provideNotificationService } from "@/workbench/contributions";
 import { installPostCommitChecks, startPostCommitChecks } from "../postCommitChecks";
 import { PushCheckStatus } from "../PushCheckStatus";
 
-const analyze = vi.hoisted(() => vi.fn());
-vi.mock("../commitAnalysis", () => ({ analyzeCommittedChanges: analyze }));
+const showTodoReview = vi.hoisted(() => vi.fn(() => true));
+vi.mock("@/workbench/todoReview", () => ({ showTodoReview }));
 
 let dispose: (() => void) | undefined;
 
@@ -19,8 +19,8 @@ afterEach(() => {
   dispose?.();
   useProject.setState({ project: null });
   useTodoSettings.setState(DEFAULT_TODO_SETTINGS, true);
+  showTodoReview.mockClear();
   vi.restoreAllMocks();
-  analyze.mockReset();
 });
 
 it("checks consecutive commits together and shows the result only for the selected outgoing commits", async () => {
@@ -29,12 +29,6 @@ it("checks consecutive commits together and shows the result only for the select
   provideNotificationService({ notify, expire });
   useProject.setState({ project: { root: "/p" } as NonNullable<ReturnType<typeof useProject.getState>["project"]> });
   dispose = installPostCommitChecks();
-  const review = vi.fn();
-  let finishEarlier!: (value: null) => void;
-  analyze
-    .mockReturnValueOnce(new Promise((resolve) => (finishEarlier = resolve)))
-    .mockResolvedValueOnce({ severity: "error", text: "An error remains", fix: { label: "Review", run: review } })
-    .mockResolvedValueOnce(null);
   vi.spyOn(commands, "vcsLog").mockImplementation(async (_repo, query) => ({
     status: "ok",
     data: [
@@ -44,25 +38,46 @@ it("checks consecutive commits together and shows the result only for the select
       } as Commit_Serialize,
     ],
   }));
-
-  const load = vi.spyOn(commands, "vcsCommitSelectionChanges").mockResolvedValue({ status: "ok", data: [] });
-  const settings = { analyzeCode: true, todo: null };
+  let finishEarlier!: () => void;
+  const earlierPending = new Promise<Awaited<ReturnType<typeof commands.vcsCommitSelectionChanges>>>((resolve) => {
+    finishEarlier = () => resolve({ status: "ok", data: [] });
+  });
+  const cancel = vi.spyOn(commands, "cancelRequest").mockResolvedValue(undefined);
+  const original = "Original\n";
+  const committed = "// TODO later\n";
+  const load = vi
+    .spyOn(commands, "vcsCommitSelectionChanges")
+    .mockImplementationOnce(() => earlierPending)
+    .mockResolvedValueOnce({
+      status: "ok",
+      data: [{ path: "a.ts", kind: "modified", oldPath: null, before: "before", after: "after" }],
+    })
+    .mockResolvedValueOnce({ status: "ok", data: [] });
+  vi.spyOn(commands, "vcsFileAt").mockImplementation(async (path, rev) =>
+    path.endsWith("/a.ts") && rev === "second"
+      ? { status: "ok", data: committed }
+      : { status: "ok", data: original },
+  );
+  vi.spyOn(commands, "vcsDiffEntries").mockResolvedValue({ status: "ok", data: [null] });
+  vi.spyOn(commands, "vcsDiffHunks").mockResolvedValue([
+    { kind: "modified", start: 0, lines: 1, oldStart: 0, oldLines: 1, oldText: original },
+  ]);
+  const settings = { todo: commitTodoRules({ ...DEFAULT_TODO_SETTINGS, filters: [] }) };
   const earlier = startPostCommitChecks("/p", "first", settings);
-  await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
   const outgoing = [{ repo: "/p", commits: [{ id: "first" }] }];
   const onReview = vi.fn();
   const view = render(<PushCheckStatus outgoing={outgoing} onReview={onReview} />);
   expect(screen.getByText("Post-commit checks are still running")).toBeVisible();
 
   await act(() => startPostCommitChecks("/p", "second", settings));
-  expect(analyze.mock.calls[0]?.[1].aborted).toBe(true);
+  expect(cancel).toHaveBeenCalledOnce();
   expect(load).toHaveBeenLastCalledWith("/p", ["first", "second"], expect.anything());
-  finishEarlier(null);
+  finishEarlier();
   await earlier;
-  expect(screen.getByText("An error remains", { exact: false })).toBeVisible();
-  await act(async () => screen.getByRole("button", { name: "Review" }).click());
-  expect(onReview).toHaveBeenCalledOnce();
-  expect(review).toHaveBeenCalledOnce();
+  expect(screen.getByText(/1 TODO item in committed changes/)).toBeVisible();
+  await act(async () => screen.getByRole("button", { name: "Review TODOs" }).click());
+  expect(showTodoReview).toHaveBeenCalledOnce();
   expect(notify).toHaveBeenCalledOnce();
   view.rerender(<PushCheckStatus outgoing={[{ repo: "/other", commits: [{ id: "first" }] }]} onReview={onReview} />);
   expect(screen.queryByText("Post-commit checks failed")).toBeNull();
@@ -100,7 +115,7 @@ it("keeps the captured filter and reports unreadable files beside successful sna
     { kind: "modified", start: 0, lines: 2, oldStart: 0, oldLines: 1, oldText: original },
   ]);
 
-  const check = startPostCommitChecks("/p", "after", { analyzeCode: false, todo: rules });
+  const check = startPostCommitChecks("/p", "after", { todo: rules });
   useTodoSettings.setState({ filters: [] });
   await check;
   render(<PushCheckStatus outgoing={[{ repo: "/p", commits: [{ id: "after" }] }]} onReview={() => {}} />);

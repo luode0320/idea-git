@@ -4,20 +4,12 @@ import { onLanguageListChanged } from "@/platform/languageList";
 import { registerSettingsPage, registerSettingsPages, type SettingsPageContribution } from "@/workbench/contributions";
 import { BEHAVIOR_PAGES } from "./behavior";
 import { BUILTIN_PAGES as CORE_PAGES } from "./builtins";
-import { DEPLOYMENT_PAGES } from "./deployment";
 import { EDITOR_PAGES, codeStyleLanguagePages } from "./editor";
-import { EXECUTION_PAGES } from "./execution";
-import { LANGUAGE_PAGES } from "./languages";
-import { MCP_SERVER_PAGE } from "./mcpServer";
 import { preloadBuiltinPage } from "./lazyPage";
 import { OptionsPage } from "./OptionsPage";
-import { REMOTE_DEVELOPMENT_PAGE } from "./remoteDevelopment";
-import { RUN_TARGET_PAGES } from "./runTargets";
 import { SCOPE_PAGES } from "./scopes";
 import { SETTINGS_SYNC_PAGE } from "./settingsSync";
 import { flattenOptions, specLabels, type PageSpec } from "./spec";
-import { SSH_PAGES } from "./ssh";
-import { TOOLS_PAGES } from "./tools";
 import { UPDATES_PAGE } from "./updates";
 import { VCS_PAGES } from "./vcs";
 
@@ -31,16 +23,9 @@ const BUILTIN_PAGES = [
   ...CORE_PAGES,
   ...EDITOR_PAGES,
   ...VCS_PAGES,
-  ...EXECUTION_PAGES,
-  ...DEPLOYMENT_PAGES,
-  ...RUN_TARGET_PAGES,
-  ...TOOLS_PAGES,
-  ...SSH_PAGES,
-  REMOTE_DEVELOPMENT_PAGE,
-  ...LANGUAGE_PAGES,
 ];
 // Pages whose component another feature registers; listed here so their option labels stay searchable.
-const INDEXED_PAGES = [MCP_SERVER_PAGE];
+const INDEXED_PAGES: PageSpec[] = [];
 const specs = new Map<string, PageSpec>([...BUILTIN_PAGES, ...INDEXED_PAGES].map((p) => [p.id, p]));
 
 export function builtinSpec(id: string): PageSpec | undefined {

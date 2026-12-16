@@ -8,7 +8,6 @@ import { initialTabsState } from "@/editor/core/model/tabs";
 import * as ipc from "@/platform/ipc";
 import * as keymap from "@/platform/keymap";
 import { useProject } from "@/platform/project";
-import { disableRemote, enableRemote } from "@/platform/remote";
 import * as services from "@/workbench/contributions";
 import type { MessageRequest as PromptRequest } from "@/workbench/messages";
 import { confirmLeave, installCloseGuard, quitApp, type CloseDeps } from "../closeGuard";
@@ -37,7 +36,6 @@ let uninstall: (() => void) | undefined;
 let deps: CloseDeps;
 const forget = vi.fn();
 const keep = vi.fn();
-const flushSession = vi.fn();
 
 beforeEach(() => {
   vi.spyOn(ipc, "isTauri").mockReturnValue(true);
@@ -54,11 +52,9 @@ beforeEach(() => {
   vi.spyOn(ipc.commands, "windowGroupCancelClose").mockResolvedValue(undefined);
   vi.spyOn(ipc.commands, "appCancelQuit").mockResolvedValue(undefined);
   vi.spyOn(ipc.commands, "closeProject").mockResolvedValue(undefined);
-  vi.spyOn(ipc.commands, "remoteStopBackend").mockResolvedValue({ status: "ok", data: null });
   vi.spyOn(services, "maybeEditorService").mockReturnValue({
     forgetSavedTabs: forget,
     keepSavedTabs: keep,
-    flushSession,
     dirtyDocumentIds: () => [],
     cancelClose: vi.fn(),
   } as never);
@@ -78,7 +74,6 @@ afterEach(() => {
   uninstall?.();
   uninstall = undefined;
   native.close = undefined;
-  disableRemote();
   useProject.setState(initialProject, true);
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -171,39 +166,6 @@ describe("Save All leaves a named document dirty", () => {
     await expect(confirmLeave(deps)).resolves.toBe(true);
   });
 
-  it("keeps a newly dirty remote document until an explicit Don't Save", async () => {
-    enableRemote({
-      target: { kind: "ssh", config: "devbox" },
-      root: "/project",
-      host: "devbox",
-      os: "linux",
-      commands: [],
-    });
-    vi.mocked(ipc.onIdeEvent).mockRestore();
-    const release = vi.spyOn(ipc.commands, "docClose").mockResolvedValue({ status: "ok", data: null });
-    let dirty = [7];
-    vi.mocked(services.maybeEditorService).mockReturnValue({ dirtyDocumentIds: () => dirty } as never);
-    deps.saveAll = async () => {
-      dirty = [];
-      ipc.emitLocalIdeEvent({ type: "docDirty", doc: 18, dirty: true, version: 1 });
-    };
-    vi.mocked(deps.ask)
-      .mockResolvedValueOnce({ button: "save", checked: false })
-      .mockResolvedValueOnce({ button: "discard", checked: false });
-    try {
-      const prevented = await close({ closeRemoteWindow: "keep", closeWithoutWelcome: true });
-      expect(prevented).toHaveBeenCalledOnce();
-      expect(release).not.toHaveBeenCalled();
-      expect(ipc.commands.windowReadyToClose).not.toHaveBeenCalled();
-      const retry = vi.fn();
-      await native.close!({ preventDefault: retry });
-      expect(retry).not.toHaveBeenCalled();
-      expect(release).toHaveBeenCalledExactlyOnceWith(18);
-      expect(ipc.commands.remoteStopBackend).not.toHaveBeenCalled();
-    } finally {
-      ipc.emitLocalIdeEvent({ type: "docDirty", doc: 18, dirty: false, version: 1 });
-    }
-  });
 });
 
 describe("native window close", () => {
@@ -395,69 +357,6 @@ describe("native window close", () => {
     expect(deps.onSaveFailed).toHaveBeenCalledOnce();
   });
 
-  it("flushes saved editor tabs and leaves remote processes running when closing a remote window", async () => {
-    enableRemote({
-      target: { kind: "ssh", config: "devbox" },
-      root: "/project",
-      host: "coder@devbox:22",
-      os: "linux",
-      commands: [],
-    });
-    vi.mocked(ipc.commands.windowCloseContext).mockResolvedValue({
-      quitting: false,
-      windows: 2,
-      hasDocumentWindows: false,
-      batch: false,
-    });
-    vi.mocked(deps.ask).mockResolvedValueOnce({ button: "keep", checked: false });
-    const terminate = vi.fn(async () => {});
-    deps.runningProcesses = vi.fn(async () => ["docker compose up"]);
-    deps.terminate = terminate;
-
-    const prevented = await close({});
-    expect(prevented).not.toHaveBeenCalled();
-    expect(deps.runningProcesses).not.toHaveBeenCalled();
-    expect(terminate).not.toHaveBeenCalled();
-    expect(ipc.commands.remoteStopBackend).not.toHaveBeenCalled();
-    expect(flushSession).toHaveBeenCalledOnce();
-  });
-
-  it("remembers the remote backend choice when Don't ask again is checked, and applies it without asking", async () => {
-    enableRemote({
-      target: { kind: "ssh", config: "devbox" },
-      root: "/project",
-      host: "devbox",
-      os: "linux",
-      commands: [],
-    });
-    vi.mocked(ipc.commands.windowCloseContext).mockResolvedValue({
-      quitting: false,
-      windows: 2,
-      hasDocumentWindows: false,
-      batch: false,
-    });
-    const remember = vi.fn(async () => {});
-    deps.rememberRemoteClose = remember;
-    deps.ask = vi.fn(async () => ({ button: "stop", checked: true }));
-    await close({});
-    expect(deps.ask).toHaveBeenCalledWith(expect.objectContaining({ checkbox: "Don't ask again" }));
-    expect(remember).toHaveBeenCalledWith("stop");
-    expect(ipc.commands.remoteStopBackend).toHaveBeenCalledOnce();
-
-    for (const [choice, stops] of [
-      ["stop", 1],
-      ["keep", 0],
-    ] as const) {
-      uninstall?.();
-      vi.mocked(ipc.commands.remoteStopBackend).mockClear();
-      deps.ask = vi.fn(async () => ({ button: "cancel", checked: false }));
-      // oxlint-disable-next-line no-await-in-loop -- each close installs and fires its own guard
-      const prevented = await close({ closeRemoteWindow: choice });
-      expect(prevented).not.toHaveBeenCalled();
-      expect(deps.ask).not.toHaveBeenCalled();
-      expect(ipc.commands.remoteStopBackend).toHaveBeenCalledTimes(stops);
-    }
-  });
 });
 
 // A quit can start outside the window (Dock, logout, another window): its prompts are drawn
@@ -756,38 +655,4 @@ describe("quitting from outside the window", () => {
     expect(armAutoResume).toHaveBeenCalledWith(["t1"], true);
   });
 
-  it("skips the agent pause prompt when keeping a remote backend running, and prompts when stopping it", async () => {
-    enableRemote({
-      target: { kind: "ssh", config: "devbox" },
-      root: "/srv/app",
-      host: "devbox",
-      os: "linux",
-      commands: [],
-    });
-    const runningAgentTasks = vi.fn(async () => [{ id: "r1", title: "Remote build" }]);
-    deps.runningAgentTasks = runningAgentTasks;
-
-    // Keep Backend Running: remote agents continue on the daemon, so no agent pause dialog is shown.
-    deps.ask = vi.fn(async () => ({ button: "keep", checked: false }));
-    await close({ closeWithoutWelcome: true });
-    expect(runningAgentTasks).not.toHaveBeenCalled();
-
-    // Stop Backend: stopping the remote daemon interrupts remote agents, so the agent pause dialog is shown.
-    uninstall?.();
-    const prompts: PromptRequest[] = [];
-    const answers = [
-      { button: "stop", checked: false },
-      { button: "pause", checked: false },
-    ];
-    deps.ask = vi.fn(async (req) => {
-      prompts.push(req);
-      return answers.shift() ?? { button: "cancel", checked: false };
-    });
-    await close({ closeWithoutWelcome: true });
-    expect(runningAgentTasks).toHaveBeenCalledOnce();
-    expect(prompts.map((p) => p.title)).toEqual([
-      "Close Remote Development Window",
-      "Agent Task 'Remote build' Is Running",
-    ]);
-  });
 });

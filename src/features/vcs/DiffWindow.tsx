@@ -18,7 +18,6 @@ import { projectFolder, useProject } from "@/platform/project";
 import { installDiffWindowSave } from "./diffWindowSave";
 import { installInclusionSync } from "./inclusionSync";
 import { hasMachineRoute } from "@/platform/tauriCore";
-import { restoreRemote } from "@/platform/remote";
 import { usePlatform } from "@/platform/platformInfo";
 import { Spinner, T, isPopupOpen, lazyComponent } from "@/ui";
 import { ask, showError } from "@/workbench/messages";
@@ -282,7 +281,6 @@ export function activateDiffWindow(parent: string): () => void {
   };
   void (async () => {
     await savingReady;
-    await restoreRemote();
     const project = await commands.projectCurrent();
     if (!project) throw new Error(tx("The diff’s project is no longer open"));
     // Settings only: restoring the project's editor session here would overwrite the main window's tabs.

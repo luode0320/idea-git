@@ -74,7 +74,7 @@ const stemOf = (name: string, suffix: string): string | null => {
   return name.slice(0, name.length - suffix.length);
 };
 
-const nestable = (node: ProjectNode) => !node.dir && !node.placeholder && !node.group && !node.member;
+const nestable = (node: ProjectNode) => !node.dir && !node.placeholder && !node.group;
 
 export interface NestedSiblings {
   /** The directory's rows with nested children taken out (original order kept). */

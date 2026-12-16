@@ -6,8 +6,7 @@
 import { create } from "zustand";
 import type { UnrealProjectInfo, UnityProjectInfo } from "@/bindings";
 import { call } from "@/platform/ipc";
-import { commands, type FileEntry, type OutlineItem } from "@/bindings";
-import { withDocument } from "@/editor/lsp/files";
+import { commands, type FileEntry } from "@/bindings";
 import { IpcError } from "@/platform/ipc";
 import {
   cachedVirtualDescription,
@@ -18,7 +17,6 @@ import {
   parseCSharpVirtualUri,
   parseJvmSourceHeader,
   parseKotlinTempLibraryPath,
-  sourceOriginEntryPaths,
   type CSharpVirtualUri,
   type KotlinTempLibraryPath,
 } from "@/platform/virtualDocs";
@@ -39,7 +37,6 @@ import { useProjectRoots } from "@/platform/projectRoots";
 import { webResourceRoots } from "@/platform/projectFacets";
 import { isConfiguredLibraryDirectory } from "./addLibrary";
 import { ipcPath } from "@/platform/paths";
-import { projectLocation } from "@/platform/remote";
 import {
   DEFAULT_TREE_OPTIONS,
   GROUP_PREFIX,
@@ -90,8 +87,6 @@ export interface ViewOptions extends TreeOptions {
   singleClickOpen: boolean;
   /** Single click on a folder row expands / collapses it. */
   singleClickExpand: boolean;
-  /** Show a file's declarations as expandable rows below it. */
-  showMembers: boolean;
   /** Show the location of each project root beside its name. */
   showRootPaths: boolean;
   /** Show each file's size and modification date beside its name. */
@@ -108,7 +103,6 @@ export const DEFAULT_VIEW_OPTIONS: ViewOptions = {
   autoscrollToSource: false,
   singleClickOpen: false,
   singleClickExpand: false,
-  showMembers: false,
   showRootPaths: true,
   showFileDetails: false,
   showScratches: true,
@@ -131,8 +125,7 @@ type BuiltinViewMode =
   | "projectFiles"
   | "openFiles"
   | "changedFiles"
-  | "scratches"
-  | "scope";
+  | "scratches";
 
 export type ViewMode = BuiltinViewMode | ProjectViewPaneId;
 type CachedDirectoryProjection = DirectoryProjection & { options: ViewOptions };
@@ -148,7 +141,7 @@ export const VIEW_MODES: ReadonlyArray<[BuiltinViewMode, string]> = [
 ];
 
 /** Modes listing just some files (expanded as they appear). */
-export const isFilteredMode = (mode: ViewMode) => mode === "openFiles" || mode === "changedFiles" || mode === "scope";
+export const isFilteredMode = (mode: ViewMode) => mode === "openFiles" || mode === "changedFiles";
 
 export type Editing =
   | { kind: "new"; parent: string; nodeKind: "file" | "dir"; pkg?: PackageKind }
@@ -157,8 +150,6 @@ export type Editing =
 export interface Clipboard {
   paths: string[];
   cut: boolean;
-  /** Server paths cannot be represented by the client's OS file list. */
-  remote?: boolean;
   /** Pending OS hand-off, so a read cannot invalidate this copy before its write finishes. */
   osWrite?: Promise<boolean>;
 }
@@ -199,12 +190,6 @@ interface ProjectTreeState {
   openFiles: readonly string[];
   /** Files with VCS changes (All Changed Files mode). */
   changedFiles: readonly string[];
-  /** The user scope a "scope" pane shows (Settings › Scopes), by name. */
-  scope: string | null;
-  /** The files of `scope`. */
-  scopeFiles: readonly string[];
-  /** Loaded document outlines per file path, for the "Show Members" rows (empty for unsupported files). */
-  outlines: ReadonlyMap<string, readonly OutlineItem[]>;
   /** Project/workspace roots whose directory cannot currently be read (unmounted volume, etc.). */
   unavailableRoots: ReadonlySet<string>;
 }
@@ -214,7 +199,6 @@ const EMPTY_PROJECTIONS: ProjectTreeState["projectViewProjections"] = new Map();
 
 const OPTIONS_KEY = "openidea.projectTree.options";
 const MODE_KEY = "openidea.projectTree.mode";
-const SCOPE_KEY = "openidea.projectTree.scope";
 const expandedKey = (root: string) => `openidea.projectTree.expanded:${root}`;
 const MAX_PERSISTED = 3000;
 
@@ -259,15 +243,11 @@ export const useProjectTree = create<ProjectTreeState>(() => ({
   projectViewProjections: EMPTY_PROJECTIONS,
   openFiles: [],
   changedFiles: [],
-  scope: readJson<string>(SCOPE_KEY),
-  scopeFiles: [],
-  outlines: new Map(),
   unavailableRoots: EMPTY_UNAVAILABLE,
 }));
 
 function readMode(): ViewMode {
   const m = readJson<string>(MODE_KEY);
-  if (m === "scope" && readJson<string>(SCOPE_KEY)) return "scope";
   return VIEW_MODES.find(([id]) => id === m)?.[0] ?? "project";
 }
 
@@ -305,9 +285,7 @@ const filesOf = (s: ProjectTreeState) =>
     ? s.openFiles
     : s.mode === "changedFiles"
       ? s.changedFiles
-      : s.mode === "scope"
-        ? s.scopeFiles
-        : null;
+      : null;
 
 function treeOptions(s: ProjectTreeState): TreeOptions {
   if (s.mode === "unity" && s.unity && s.root) return { ...s.options, compact: false, unityRoot: s.root };
@@ -567,7 +545,6 @@ export function initProjectTree(
   pending.clear();
   if (visibleFlush !== undefined) cancelAnimationFrame(visibleFlush);
   visibleFlush = undefined;
-  outlineInflight.clear();
   clearTimeout(persistTimer);
   modeExpanded.clear();
   autoExpanded.clear();
@@ -608,7 +585,6 @@ export function initProjectTree(
     clipboard: null,
     revealRequest: null,
     dropTarget: null,
-    outlines: new Map(),
     unavailableRoots: EMPTY_UNAVAILABLE,
   });
 }
@@ -630,11 +606,8 @@ function initialExpanded(root: string | null, mode: ViewMode, members = get().me
   // The tree as the user left it, like IDEA: a collapsed project root stays collapsed, and
   // nodes outside it (content roots, contributed roots) stay open.
   // Keys of nodes that no longer exist are inert. Only a first open expands the roots.
-  const scope = projectLocation(root) ?? root;
   const persisted =
-    mode === "project" || mode === "unity" || mode === "unreal"
-      ? (readJson<string[]>(expandedKey(scope)) ?? (scope !== root ? readJson<string[]>(expandedKey(root)) : null))
-      : null;
+    mode === "project" || mode === "unity" || mode === "unreal" ? readJson<string[]>(expandedKey(root)) : null;
   if (persisted) return new Set(persisted);
   return new Set(members ?? [root]);
 }
@@ -645,7 +618,7 @@ function persistExpanded() {
   persistTimer = setTimeout(() => {
     const { root, expanded, mode } = get();
     if (root && (mode === "project" || mode === "unity" || mode === "unreal"))
-      writeJson(expandedKey(projectLocation(root) ?? root), [...expanded].slice(0, MAX_PERSISTED));
+      writeJson(expandedKey(root), [...expanded].slice(0, MAX_PERSISTED));
   }, 300);
 }
 
@@ -889,25 +862,6 @@ export function autoExpand(model: TreeModel) {
 export function setOpenFiles(paths: readonly string[]) {
   const prev = get().openFiles;
   if (prev.length !== paths.length || prev.some((p, i) => p !== paths[i])) set({ openFiles: [...paths] });
-}
-
-/** Shows the user scope `name` as a pane of the Project view (IDEA's scope views). */
-export function setScopeView(name: string) {
-  const s = get();
-  if (s.mode === "scope" && s.scope === name) return;
-  writeJson(SCOPE_KEY, name);
-  if (s.mode === "scope") {
-    autoExpanded.clear();
-    set({ scope: name, scopeFiles: [], expanded: new Set(), selected: new Set(), lead: null, editing: null });
-    return;
-  }
-  set({ scope: name, scopeFiles: [] });
-  setViewMode("scope");
-}
-
-export function setScopeFiles(paths: readonly string[]) {
-  const prev = get().scopeFiles;
-  if (prev.length !== paths.length || prev.some((p, i) => p !== paths[i])) set({ scopeFiles: [...paths] });
 }
 
 export function setChangedFiles(paths: readonly string[]) {
@@ -1320,21 +1274,6 @@ export async function applyFsChange(event: {
       });
     }
   }
-  // Member rows go stale when the file changes on disk: drop and refetch.
-  if (event.modified.length) dropOutlines(event.modified);
-  const outlineRemoved =
-    nowUnavailable.size > 0 ? removedEvents.filter((p) => !isPathUnavailable(p, nowUnavailable)) : removedEvents;
-  if (outlineRemoved.length) {
-    const outlines = new Map(get().outlines);
-    const inRemoved = insideAnyOf(outlineRemoved);
-    let changed = false;
-    for (const key of [...outlines.keys()])
-      if (inRemoved(key)) {
-        outlines.delete(key);
-        changed = true;
-      }
-    if (changed) set({ outlines });
-  }
 }
 
 async function reloadLoadedUnder(root: string) {
@@ -1394,62 +1333,11 @@ export async function reloadAll() {
 }
 
 // ---------------------------------------------------------------------------
-// Members ("Show Members")
-
-const outlineInflight = new Map<string, { promise: Promise<void> }>();
-
-/**
- * Loads a file's outline for its member rows; unsupported files (no language
- * support, binary, …) cache an empty list so the chevron collapses away.
- */
-export function loadOutline(path: string, force = false): Promise<void> {
-  if (isUnavailablePath(path)) return Promise.resolve();
-  const { outlines } = get();
-  if (!force && outlines.has(path)) return Promise.resolve();
-  const running = outlineInflight.get(path);
-  if (running) return running.promise;
-  const gen = generation;
-  const request = { promise: Promise.resolve() };
-  outlineInflight.set(path, request);
-  request.promise = (async () => {
-    try {
-      const items = await withDocument(path, (doc) => call(commands.docOutline(doc)));
-      if (gen !== generation || outlineInflight.get(path) !== request) return;
-      set({ outlines: new Map(get().outlines).set(path, items) });
-    } catch (e) {
-      if (gen !== generation || outlineInflight.get(path) !== request) return;
-      console.warn(`project view: cannot read members of ${path}`, e);
-      set({ outlines: new Map(get().outlines).set(path, []) });
-    } finally {
-      if (outlineInflight.get(path) === request) outlineInflight.delete(path);
-    }
-  })();
-  return request.promise;
-}
-
-/** Drops the cached outlines of `paths`; expanded files are re-read at once. */
-export function dropOutlines(paths: readonly string[]) {
-  const s = get();
-  const touched = [...new Set(paths)].filter((p) => s.outlines.has(p) || outlineInflight.has(p));
-  if (!touched.length) return;
-  const outlines = new Map(s.outlines);
-  for (const p of touched) {
-    outlines.delete(p);
-    outlineInflight.delete(p);
-  }
-  set({ outlines });
-  for (const p of touched)
-    if (s.options.showMembers && [...s.expanded].some((k) => pathOfKey(k) === p)) void loadOutline(p);
-}
-
-// ---------------------------------------------------------------------------
 // Reveal / expand
 
 let revealSeq = 0;
-/** Bumped by every reveal and project change, so a late `sourceOrigin` answer for an earlier file is dropped. */
+/** Bumped by every reveal and project change, so a late lookup for an earlier file is dropped. */
 let originSeq = 0;
-
-type SourceOrigin = { archive: string; entry: string; binaryArchive: string | null };
 
 type RevealTarget =
   | { path: string; root: string; beforeProject?: boolean }
@@ -1569,7 +1457,7 @@ function resolveCSharpRevealTarget(
   };
 }
 
-function resolveRevealTarget(requested: string, origin?: SourceOrigin): RevealTarget | null {
+function resolveRevealTarget(requested: string): RevealTarget | null {
   const state = get();
   const project = state.root;
   if (!project) return null;
@@ -1597,12 +1485,12 @@ function resolveRevealTarget(requested: string, origin?: SourceOrigin): RevealTa
     return fallback ? { root: fallback } : null;
   };
   // Library documents (`jdt://`, `jar:` URIs) are shown as entries of their archive under External Libraries.
-  const candidates = origin ? sourceOriginEntryPaths(origin) : [requested, ...libraryEntryPaths(requested, archives)];
+  const candidates = [requested, ...libraryEntryPaths(requested, archives)];
   for (const p of candidates) {
     const target = rootOf(p);
     if (target) return { path: p, ...target };
   }
-  if (!origin && usesBeforeProject) {
+  if (usesBeforeProject) {
     const csharp = parseCSharpVirtualUri(requested);
     if (csharp) return resolveCSharpRevealTarget(contributed, csharp, requested);
   }
@@ -1747,14 +1635,6 @@ export function revealPath(requested: string, focus = false, explain = false, ex
           .catch(() => {});
         return false;
       }
-      // java-analyzer opens library classes as files in its cache; it tells which archive entry they came from.
-      if (requested.endsWith(".java"))
-        void call(commands.lspLibrarySourceOrigin(requested))
-          .then((origin) => {
-            const target = origin && seq === originSeq ? resolveRevealTarget(requested, origin) : null;
-            if (target) revealTarget(target, focus, explain, expand);
-          })
-          .catch(() => {});
     }
     return false;
   }

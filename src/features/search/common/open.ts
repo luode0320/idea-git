@@ -60,17 +60,6 @@ export function relDir(rel: string): string {
 
 export { basename, dirname };
 
-export { badgeKind } from "@/ui/symbolKind";
-
-const TYPE_KINDS = new Set(["class", "interface", "struct", "enum", "trait", "typeAlias"]);
-export const isTypeKind = (kind: string) => TYPE_KINDS.has(kind);
-
-const CALLABLE = new Set(["function", "method", "constructor"]);
-/** Display name, IDEA style: callables get `()`. */
-export function symbolDisplayName(name: string, kind: string): string {
-  return CALLABLE.has(kind) && !name.endsWith(")") ? `${name}()` : name;
-}
-
 export function loadJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);

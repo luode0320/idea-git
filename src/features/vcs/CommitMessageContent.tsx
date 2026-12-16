@@ -38,7 +38,7 @@ export function CommitMessageContent({
       </div>
       <div className={styles.meta}>
         {revision} {commit.author}
-        {/* Subversion and Perforce record a user name only. */}
+        {/* The author may have no email. */}
         {commit.email ? <> &lt;{commit.email}&gt;</> : null}
         {commit.timeMs ? " " + tx`on ${new Date(commit.timeMs).toLocaleString()}` : ""}
       </div>

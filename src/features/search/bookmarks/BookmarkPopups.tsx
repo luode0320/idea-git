@@ -31,7 +31,7 @@ import {
   type DialogButton,
 } from "@/ui";
 import { useTx } from "@/platform/i18n";
-import { CodePreview } from "../find/parts";
+import { CodePreview } from "../common/CodePreview";
 import { basename, loadJson, openLocation, relPath, saveJson } from "../common/open";
 import {
   MNEMONICS,

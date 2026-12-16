@@ -3,10 +3,8 @@
  * connections (HTTP Client, tool / JDK / agent downloads, update checks) reach
  * the network. A manual proxy also reaches child processes as `HTTP_PROXY`.
  */
-import { useId, useRef, useState } from "react";
-import clsx from "clsx";
-import { call, commands, isTauri } from "@/platform/ipc";
-import { tx, useTx } from "@/platform/i18n";
+import { useId } from "react";
+import { tx } from "@/platform/i18n";
 import {
   PROXY_PORT_LIMITS,
   proxyProblem,
@@ -15,7 +13,7 @@ import {
   type ProxyModeValid,
   type ProxySettingsValid,
 } from "@/platform/proxySettings";
-import { Button, Checkbox, Input, Popup, Radio, T } from "@/ui";
+import { Checkbox, Input, Radio, T } from "@/ui";
 import { FormGroup, NumberInput, Row, SearchLabel } from "../components/Form";
 import { usePageContext, useSetting } from "../components/context";
 import { stage } from "../model/staging";
@@ -165,82 +163,6 @@ function ProxyOptions() {
           <T>{problem}</T>
         </div>
       )}
-      <CheckConnection proxy={proxy} />
-    </div>
-  );
-}
-
-type CheckState = { status: "idle" | "running" } | { status: "ok" | "failed"; text: string };
-
-/** Check connection…: asks for a URL and GETs it with the settings as edited. */
-function CheckConnection({ proxy }: { proxy: ProxySettingsValid }) {
-  const t = useTx();
-  const anchor = useRef<HTMLButtonElement>(null);
-  const urlId = useId();
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState("http://");
-  const [state, setState] = useState<CheckState>({ status: "idle" });
-  const check = async () => {
-    setState({ status: "running" });
-    try {
-      const status = await call(commands.proxyCheckConnection(proxy, url));
-      setState({ status: "ok", text: t`Connection successful: ${status}` });
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      setState({
-        status: "failed",
-        text: t`Problem with connection: ${message}`,
-      });
-    }
-  };
-  const running = state.status === "running";
-  return (
-    <div className={styles.check}>
-      <Button
-        ref={anchor}
-        size="small"
-        disabled={!isTauri() || !!proxyProblem(proxy)}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <T>Check connection…</T>
-      </Button>
-      <Popup
-        open={open}
-        onClose={() => setOpen(false)}
-        anchor={anchor}
-        placement="bottom-start"
-        offset={4}
-        aria-label="Check connection"
-      >
-        <form
-          className={styles.popup}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!running && url.trim()) void check();
-          }}
-        >
-          <label htmlFor={urlId}>
-            <T>Enter any URL to check connection to:</T>
-          </label>
-          <span className={styles.urlRow}>
-            <Input id={urlId} autoFocus className={styles.wide} value={url} onChange={(e) => setUrl(e.target.value)} />
-            <Button size="small" type="submit" disabled={running || !url.trim()}>
-              <T>Check</T>
-            </Button>
-          </span>
-          <span
-            role="status"
-            className={clsx(
-              styles.result,
-              state.status === "ok" && styles.ok,
-              state.status === "failed" && styles.error,
-            )}
-          >
-            {state.status === "ok" || state.status === "failed" ? state.text : running ? t("Connecting…") : ""}
-          </span>
-        </form>
-      </Popup>
     </div>
   );
 }

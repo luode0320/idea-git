@@ -3,7 +3,7 @@
  * nodes (filtering, sorting, IDEA's "Compact Middle Packages") and plans the
  * incremental refresh for `fsChanged` events. No React, no IPC.
  */
-import type { FileEntry, OutlineItem } from "@/bindings";
+import type { FileEntry } from "@/bindings";
 import { isIgnoredName } from "@/platform/ignoredNames";
 import { ipcPath } from "@/platform/paths";
 import { useProject } from "@/platform/project";
@@ -76,8 +76,6 @@ export interface ProjectNode {
   menuPath?: string;
   /** Library sources: no new / rename / move / delete. */
   readOnly?: boolean;
-  /** A declaration of the file itself ("Show Members"); navigating lands on its `selection_range`. */
-  member?: OutlineItem;
 }
 
 export interface TreeModel {
@@ -391,59 +389,6 @@ export function keyLike(like: string, path: string): string {
   return isLibKey(like) ? like.slice(0, like.indexOf(LIB_SEP, LIB_PREFIX.length) + 1) + path : path;
 }
 
-// ---------------------------------------------------------------------------
-// "Show Members": a file's declarations as rows below the file
-
-/**
- * Key prefix of member rows (`\0sym:<file>\0<kind>:<name>#<n>`): never a path,
- * so file operations resolving keys through `byKey` skip them naturally.
- */
-export const MEMBER_PREFIX = "\0sym:";
-
-/** The key of a member row; `n` disambiguates same-named siblings. */
-export function memberKey(file: string, item: OutlineItem, n = 0): string {
-  return `${MEMBER_PREFIX}${file}\u0000${item.kind}:${item.name}${n ? `#${n}` : ""}`;
-}
-
-/** The member rows of a file's outline, nested symbols as their parent row's children. */
-export function memberNodes(file: string, items: readonly OutlineItem[]): ProjectNode[] {
-  const seen = new Map<string, number>();
-  return items.map((item) => {
-    const n = seen.get(item.name) ?? 0;
-    seen.set(item.name, n + 1);
-    return {
-      key: memberKey(file, item, n),
-      path: file,
-      chain: [],
-      label: item.name,
-      dir: false,
-      root: false,
-      entry: null,
-      ignored: false,
-      excluded: false,
-      symlink: false,
-      member: item,
-    };
-  });
-}
-
-const JVM_SOURCE = /\.(java|kt)$/;
-const TYPE_KINDS: ReadonlySet<OutlineItem["kind"]> = new Set(["class", "interface", "enum", "struct"]);
-
-/**
- * The member rows under a file with Show Members. A Java or Kotlin file whose only top-level
- * declaration is a type named after the file is shown as that type, so its rows are the
- * type's members, as in IntelliJ IDEA, not the type again.
- */
-export function fileMemberNodes(file: string, items: readonly OutlineItem[]): ProjectNode[] {
-  if (JVM_SOURCE.test(file)) {
-    const stem = file.slice(file.lastIndexOf("/") + 1).replace(JVM_SOURCE, "");
-    const declared = items.filter((i) => i.kind !== "package" && i.kind !== "module");
-    const sole = declared.length === 1 ? declared[0]! : null;
-    if (sole && sole.name === stem && TYPE_KINDS.has(sole.kind)) return memberNodes(file, sole.children);
-  }
-  return memberNodes(file, items);
-}
 
 /**
  * Adds contributed roots (folders outside the project, e.g. scratches, and

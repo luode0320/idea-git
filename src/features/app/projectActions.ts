@@ -8,12 +8,10 @@ import { isPowerSaveMode } from "@/platform/editorSettings";
 import { call, commands, isTauri } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { notifications, registerEditorBanner } from "@/workbench/contributions";
-import { pickItems, promptInput } from "@/workbench/inputDialogs";
+import { promptInput } from "@/workbench/inputDialogs";
 import { loadRecent } from "@/features/welcome/recent";
 import { importJetBrainsSettings, recentImportSummary } from "./jetbrainsSettings";
-import { showNewProject } from "./NewProject";
 import { tx } from "@/platform/i18n";
-import { showNewModule } from "./NewModule";
 
 /** localStorage prefixes of IDE-level state exported with the settings (templates, macros, layouts). */
 export const EXPORTED_STORAGE = [
@@ -119,21 +117,10 @@ async function importSettings() {
 
 /** The settings folder of the JetBrains IDE the user picks; undefined when none is installed or the pick is cancelled. */
 async function pickJetBrainsIde(title: string): Promise<string | undefined> {
-  const ides = await call(commands.settingsListJetbrainsIdes());
-  if (!ides.length) {
-    notifications().notify({
-      level: "warning",
-      title: "No JetBrains IDE settings were found on this computer",
-      key: "app.settingsImport",
-    });
-    return;
-  }
-  const picked = await pickItems({
-    title,
-    items: ides.map((ide) => ({ key: ide.path, label: ide.ide })),
-    multiple: false,
-  });
-  return picked?.[0];
+  const { open } = await import("@/platform/dialog");
+  const picked = await open({ title, directory: true, multiple: false });
+  if (typeof picked === "string") return picked;
+  return Array.isArray(picked) ? picked[0] : undefined;
 }
 
 /** Import Settings from a JetBrains IDE installed on this computer, without exporting a `settings.zip` first. */
@@ -214,23 +201,6 @@ const desktop = (run: () => Promise<void>) => () => {
 
 export function projectActions(): Action[] {
   return [
-    {
-      id: "project.newModule",
-      title: "New Module…",
-      category: "Project",
-      icon: "module",
-      when: "projectOpen",
-      keywords: ["create module", "submodule"],
-      run: ({ arg }) => showNewModule(arg),
-    },
-    {
-      id: "file.newProject",
-      title: "New Project…",
-      category: "File",
-      icon: "folder-open",
-      keywords: ["create project", "empty project", "git init"],
-      run: desktop(async () => showNewProject()),
-    },
     {
       id: "file.renameProject",
       title: "Rename Project…",

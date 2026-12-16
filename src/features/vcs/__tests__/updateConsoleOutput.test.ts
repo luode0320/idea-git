@@ -1,5 +1,5 @@
 /**
- * Issue #7433: Update Project in several working copies shows every update's output in the
+ * Issue #7433: Update Project in several working copies shows every repository's output in the
  * console. A Tauri channel stops delivering once the command it was given to ends, so each
  * repository's command needs its own channel.
  */
@@ -15,7 +15,7 @@ const { EndingChannel } = vi.hoisted(() => ({
 }));
 type EndingChannel = InstanceType<typeof EndingChannel>;
 
-/** What svn prints for each working copy. */
+/** What Git prints for each repository. */
 const OUTPUT: Record<string, string[]> = {
   "/w/boot": ["Updating '.':", "U    src/a.ts", "Updated to revision 22537."],
   "/w/antd": ["Updating '.':", "A    lib/new.ts", "D    lib/old.ts", "Updated to revision 22537."],
@@ -53,10 +53,10 @@ import { useVcs } from "../store";
 afterEach(() => useVcs.setState({ roots: [], root: null, kinds: {}, remoteBusy: null }));
 
 describe("Update Project output in the console", () => {
-  it("shows svn's output for every working copy, not only the first", async () => {
+  it("shows Git's output for every repository, not only the first", async () => {
     provideNotificationService({ notify: () => {}, expire: () => {} });
     const roots = Object.keys(OUTPUT);
-    useVcs.setState({ roots, root: "/w", kinds: Object.fromEntries(roots.map((r) => [r, "subversion"])) });
+    useVcs.setState({ roots, root: "/w", kinds: Object.fromEntries(roots.map((r) => [r, "git"])) });
     const earlier = useVcsConsole.getState().lines.length;
     const op = { op: "updateProjectBranch", rebase: false } as const;
     await runRemoteRound(roots.map((repo) => ({ repo, op })));
@@ -65,12 +65,13 @@ describe("Update Project output in the console", () => {
       .lines.slice(earlier)
       .map(({ text }) => text);
     expect(lines).toEqual([
-      "svn update (boot)",
+      "git pull (boot)",
       ...OUTPUT["/w/boot"]!,
-      "svn update (antd)",
+      "git pull (antd)",
       ...OUTPUT["/w/antd"]!,
-      "svn update (sapp)",
+      "git pull (sapp)",
       ...OUTPUT["/w/sapp"]!,
+      "Restore shelved changes",
     ]);
   });
 });

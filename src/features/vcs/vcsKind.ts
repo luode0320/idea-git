@@ -12,10 +12,9 @@ import type { Action } from "@/platform/actions";
 
 // Written as "not another system": a context without the keys (before the first status, a
 // window without a project) is Git's, as it was before other systems existed.
-const GIT = "vcsKind != subversion && vcsKind != perforce";
+const GIT = "vcsKind != subversion";
 const ANY_GIT = "vcsAnyGit != false";
 /** The shelf keeps patches of Git repositories and Subversion working copies. */
-const SHELF = "vcsKind != perforce";
 const ANY_SHELF = "(vcsAnyGit != false || vcsKind == subversion)";
 
 /** Git concepts: remotes, the index, rewriting history, tags, submodules, LFS. */
@@ -108,7 +107,6 @@ const GIT_ONLY = new Set([
 ]);
 
 /** Shelve the selected root's files; Unshelve and Show Shelf over the project's shelf. */
-const SHELF_ACTIONS = new Set(["vcs.shelve", "vcs.shelveSilently"]);
 const ANY_SHELF_ACTIONS = new Set(["vcs.unshelve", "vcs.showShelf"]);
 
 /** Git features that span the project's repositories. */
@@ -138,11 +136,9 @@ export function gateByVcsKind(actions: Action[]): Action[] {
       ? GIT
       : ANY_GIT_ONLY.has(a.id)
         ? ANY_GIT
-        : SHELF_ACTIONS.has(a.id)
-          ? SHELF
-          : ANY_SHELF_ACTIONS.has(a.id)
-            ? ANY_SHELF
-            : null;
+        : ANY_SHELF_ACTIONS.has(a.id)
+          ? ANY_SHELF
+          : null;
     return condition ? { ...a, when: and(a.when, condition), visibleWhen: and(a.visibleWhen, condition) } : a;
   });
 }

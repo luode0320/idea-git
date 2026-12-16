@@ -1,8 +1,7 @@
 import type { EditorInput, OpenEditorTab, ToolWindowContribution } from "@/workbench/contributions";
-import type { OutlineItem } from "@/platform/ipc";
 import { formatTimestamp } from "@/platform/dateFormat";
 import type { CodeToken } from "@/editor/lsp/markdown";
-import { basename, relDir, symbolDisplayName } from "../common/open";
+import { basename, relDir } from "../common/open";
 import type { RecentLocation } from "../common/locations";
 import { matchText } from "../common/rank";
 import { materializedLibraryContainer } from "@/platform/libraryOrigin";
@@ -218,11 +217,6 @@ export function locationTime(
   if (minutes >= 0 && minutes < 1) return "Just now";
   if (minutes >= 1 && minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
   return format(ms, now);
-}
-
-/** Breadcrumb of the symbols around a location ("OrderController > list()"). */
-export function locationBreadcrumb(path: readonly Pick<OutlineItem, "name" | "kind">[]): string {
-  return path.map((s) => symbolDisplayName(s.name, s.kind)).join(" > ");
 }
 
 export interface CodeSegment {

@@ -4,24 +4,31 @@
  * `revision` changes with the message, Amend and the inclusion, so an in-flight check
  * reports the draft it started from.
  */
-import type { CommitOptions, CommitSelection, FileStatus, PartialCommitFile, PartialCommitHunk } from "@/bindings";
+import type { CommitOptions, FileStatus, PartialCommitFile, PartialCommitHunk } from "@/bindings";
 import { EditorView } from "@codemirror/view";
 import { useMemo } from "react";
 import { registerEditorContribution } from "@/editor/api";
 import { call, commands, onIdeEvent } from "@/platform/ipc";
 import { tx } from "@/platform/i18n";
 import { onWorkflowSettingsChange, useWorkflowSettings, workflowSettings } from "@/platform/workflowSettings";
-import { maybeEditorService, useCommitCheckProviders } from "@/workbench/contributions";
 import { commitRepos, planCommit, type CommitPlan } from "./changes";
-import type { CommitProblem } from "./commitChecks";
 import { dialogListChecks, useChangelists } from "./changelists";
 import { protectedAmendBranches } from "./amendTargets";
 import { inclusionChecks, stagedRepositories, stagedRepositoryScope, stagingAreaOn, statusForCommit } from "./staging";
 import { sameCommitDraft, setAmend, useCommit } from "./commitStore";
 import { currentHunkText, hunkKeys, lineStarts } from "./hunks";
-import { baseName, rootOf, stripSlash } from "./model";
+import { rootOf, stripSlash } from "./model";
 import { currentRepo, useVcs, vcsKindOf, type VcsState } from "./store";
 import { staleDiff } from "./stagingDiffEdits";
+
+/** What a window's Commit view would commit: per repository, the options `vcs_commit` would get. */
+export interface CommitSelection {
+  /** Changes whenever the message, the included changes or Amend do. */
+  revision: number;
+  message: string;
+  amend: boolean;
+  repositories: { root: string; options: CommitOptions }[];
+}
 
 let revision = 1;
 
@@ -303,37 +310,4 @@ export async function selectionOf(plan: PlannedCommit): Promise<CommitSelection>
     return { root: repo ?? fallback, options };
   });
   return { revision: rev, message: message.trim(), amend, repositories };
-}
-
-/** Problems of the contributed before-commit checks that are turned on. */
-export async function contributedCheckProblems(selection: CommitSelection): Promise<CommitProblem[]> {
-  const off = new Set(workflowSettings().vcs.commit.disabledPluginChecks);
-  const problems: CommitProblem[] = [];
-  for (const provider of useCommitCheckProviders.getState().providers) {
-    const keys = provider
-      .checks()
-      .map((c) => c.key)
-      .filter((k) => !off.has(k));
-    if (!keys.length) continue;
-    // oxlint-disable-next-line no-await-in-loop -- contributed checks are plugin code; providers run in registration order and their problems are collected in that order
-    for (const p of await provider.run(selection, keys)) {
-      const at = p.path ? `${baseName(p.path)}${p.line === undefined ? "" : `:${p.line + 1}`}` : null;
-      const path = p.path;
-      problems.push({
-        title: p.title,
-        text: p.message,
-        details: path
-          ? {
-              label: at ?? "Show",
-              run: () =>
-                void maybeEditorService()?.openFile(path, {
-                  selection: p.line === undefined ? undefined : { line: p.line, col: 0 },
-                  focus: true,
-                }),
-            }
-          : undefined,
-      });
-    }
-  }
-  return problems;
 }

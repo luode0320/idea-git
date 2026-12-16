@@ -19,7 +19,7 @@ import {
   type MenuItem,
 } from "@/ui";
 import { basename, openLocation, relPath, saveJson } from "../common/open";
-import { CodePreview } from "../find/parts";
+import { CodePreview } from "../common/CodePreview";
 import {
   BOOKMARK_PREVIEW_KEY,
   bookmarkLabel,

@@ -4,7 +4,6 @@ import { useLspPopup } from "@/editor/lsp/popupStore";
 import { executeAction, getAction, registerActions } from "@/platform/actions";
 import { setContext } from "@/platform/context";
 import { _resetI18nForTests, setLocale } from "@/platform/i18n";
-import type { RemoteSession } from "@/platform/ipc";
 import { usePlatform } from "@/platform/platformInfo";
 import { useRemote } from "@/platform/remote";
 import { resolveMenuItems, useContextMenuStore, type MenuItem } from "@/ui";
@@ -24,7 +23,7 @@ vi.mock("@/platform/ipc", async (importOriginal) => ({
 }));
 
 const labels = (items: MenuItem[]) => resolveMenuItems(items).map((r) => (r.kind === "separator" ? "-" : r.label));
-const SSH: RemoteSession = {
+const SSH = {
   target: { kind: "ssh", config: "box" },
   root: "/p",
   host: "box",
@@ -46,7 +45,7 @@ describe("Reveal in Finder from a remote window", () => {
     provideNotificationService({ notify });
     disposers.push(registerProjectActions(), () => setContext("projectOpen", false));
     setContext("projectOpen", true);
-    useRemote.setState({ session: SSH });
+    useRemote.setState({ session: SSH as never });
     await executeAction("project.revealInFinder", "/p/src/a.ts");
     expect(revealItemInDir).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ level: "warning" }));
@@ -134,7 +133,7 @@ describe("Select In (⌥F1)", () => {
   });
 
   it("leaves out the OS file manager in an SSH window", () => {
-    useRemote.setState({ session: SSH });
+    useRemote.setState({ session: SSH as never });
     expect(labels(selectInTargets("/p/src/a.ts"))).not.toContain(revealLabel());
   });
 

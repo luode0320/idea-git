@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   checkout: vi.fn(),
   notify: vi.fn(),
   openWorktree: vi.fn(),
-  ghAccountStatus: vi.fn(),
 }));
 vi.mock("@/platform/actions", async (original) => ({
   ...(await original<typeof import("@/platform/actions")>()),
@@ -30,7 +29,6 @@ vi.mock("@/platform/ipc", async (original) => {
       ...real.commands,
       vcsBranchInfo: mocks.head,
       vcsCheckout: mocks.checkout,
-      ghProjectAccountStatus: mocks.ghAccountStatus,
     },
   };
 });
@@ -130,28 +128,6 @@ describe("Update Selected", () => {
     expect(action.label).toBe("Open Worktree topic");
     action.run();
     expect(mocks.openWorktree).toHaveBeenCalledWith("/worktrees/topic");
-  });
-
-  it("offers GitHub account settings for an unchecked branch's HTTPS failure", async () => {
-    mocks.update.mockResolvedValue([
-      result("topic", "failed", "/p", "fatal: repository 'https://github.com/acme/private.git/' not found"),
-    ]);
-    mocks.ghAccountStatus.mockResolvedValue({
-      status: "ok",
-      data: {
-        ghInstalled: true,
-        accounts: [
-          { login: "personal", active: true },
-          { login: "work", active: false },
-        ],
-        effectiveAccount: "personal",
-      },
-    });
-    await updateBranches([target("topic", "/p")]);
-    const [action] = mocks.notify.mock.lastCall![0].actions;
-    expect(action.label).toBe("GitHub Settings");
-    action.run();
-    expect(mocks.execute).toHaveBeenCalledWith("file.settings", "vcs.github");
   });
 
   it("offers Update Selected in the context menu of a multi-selection", () => {

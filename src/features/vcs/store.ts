@@ -165,7 +165,7 @@ export function trackOtherVcsRoots(): () => void {
   const sync = (s: VcsState) => {
     const kinds = new Set(s.roots.map((root) => kindOf(s, root)));
     const [only] = kinds;
-    const menu = kinds.size > 1 ? "vcs" : only === "subversion" ? "svn" : only === "perforce" ? "vcs" : "git";
+    const menu = kinds.size > 1 ? "vcs" : only === "subversion" ? "svn" : "git";
     setOtherVcsRoots(
       [...kinds].some((kind) => kind !== "git"),
       menu,
@@ -181,11 +181,6 @@ export function trackOtherVcsRoots(): () => void {
 
 function kindOf(s: Pick<VcsState, "kinds">, root: string | null | undefined): VcsKind {
   return (root && s.kinds[root]) || "git";
-}
-
-/** Hook: the selected repository is a Perforce workspace. */
-export function usePerforce(): boolean {
-  return useVcsKind() === "perforce";
 }
 
 /** Root of the selected repository, which its log's and diffs' repository-relative paths are relative to. */
@@ -912,24 +907,6 @@ export async function discoverRoots() {
   useVcs.setState({ available: true });
   setContext("vcsAvailable", true);
   void refreshNow();
-}
-
-export const useSvnPanelRefresh = create<{ incomingVersion: number; wcInfoVersion: number }>(() => ({
-  incomingVersion: 0,
-  wcInfoVersion: 0,
-}));
-
-/** Signals Subversion panels (Incoming & Working Copies) to reload after Update / Switch. */
-export function notifySvnProjectUpdated() {
-  useSvnPanelRefresh.setState((s) => ({
-    incomingVersion: s.incomingVersion + 1,
-    wcInfoVersion: s.wcInfoVersion + 1,
-  }));
-}
-
-/** Signals the Subversion Working Copies Information tab to reload metadata. */
-export function notifySvnWorkingCopiesChanged() {
-  useSvnPanelRefresh.setState((s) => ({ wcInfoVersion: s.wcInfoVersion + 1 }));
 }
 
 /** Tracks the open project and backend events. Returns a disposer. */

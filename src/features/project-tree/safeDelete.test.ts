@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Location } from "@/bindings";
 
 const fileUsages = vi.fn();
 const askUsagesDetected = vi.fn();
@@ -19,7 +18,7 @@ vi.mock("@/workbench/messages", async (orig) => ({
 
 const { safeToDelete } = await import("./operations");
 
-const usage: Location = { path: "/p/main.rs", range: { start: { line: 1, col: 0 }, end: { line: 1, col: 1 } } };
+const usage = { path: "/p/main.rs", range: { start: { line: 1, col: 0 }, end: { line: 1, col: 1 } } };
 
 afterEach(() => vi.clearAllMocks());
 

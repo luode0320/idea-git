@@ -21,14 +21,14 @@ import {
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import type { FileEntry } from "@/bindings";
-import { revealRange, useEditorRegistry } from "@/editor/api";
+import { useEditorRegistry } from "@/editor/api";
 import { useDocMeta } from "@/editor/core/model/document";
 import { closeFilePreview, openPopup } from "@/editor/lsp/popupStore";
 import { executeAction, getAction, isActionEnabled } from "@/platform/actions";
 import { formatDateTime } from "@/platform/dateFormat";
 import { tx, useTxTemplate } from "@/platform/i18n";
 import { call, commands, isTauri } from "@/platform/ipc";
-import { canDragOut, canDragOutRemote, dragOut, dragOutRemote, isDraggingOut } from "@/platform/dragOut";
+import { canDragOut, dragOut, isDraggingOut } from "@/platform/dragOut";
 import { nativeDropPoint } from "@/platform/nativeDrop";
 import { rootFor, validateProjectStructure, type RootFolder } from "@/platform/languageSettings";
 import { useDetectedRoots, useEffectiveRoots, useProjectRoots } from "@/platform/projectRoots";
@@ -47,14 +47,12 @@ import {
 import { useFileColors } from "@/workbench/fileColors";
 import {
   FILES_DRAG,
-  REMOTE_FILES_DRAG,
   HighlightedText,
   Icon,
   Popup,
   beginDrag,
   dragSession,
   isOutsideWindow,
-  registerDropTarget,
   Tree,
   acquirePopup,
   fileIconName,
@@ -63,14 +61,12 @@ import {
   folderIconName,
   themedFolderIconName,
   showContextMenu,
-  SymbolBadge,
   T,
   type DragSession,
   type IconName,
   type TreeHandle,
   type TreeRowState,
 } from "@/ui";
-import { badgeKind } from "@/ui/symbolKind";
 import { projectScopeForPath } from "@/ui/folderPresentation";
 import { isConfiguredLibraryDirectory, prepareLibraryTargets } from "./addLibrary";
 import { contextMenuItems, newMenuItems, projectViewMenuGroupContext } from "./contextMenu";
@@ -82,7 +78,6 @@ import {
   useProjectPresentation,
   type BuildPresentation,
 } from "@/platform/projectPresentation";
-import { projectLocation, useRemote } from "@/platform/remote";
 import { relativePath, useProject } from "@/platform/project";
 import { folderKind } from "./folderKind";
 import { PROJECT_TYPES, projectTypeFolderBadge } from "@/ui/projectType";
@@ -90,8 +85,6 @@ import { useHomeDir } from "./home";
 import {
   compareNames,
   keyLike,
-  fileMemberNodes,
-  memberNodes,
   nodeKeyFor,
   pathOfKey,
   PLACEHOLDER_SUFFIX,
@@ -130,7 +123,6 @@ import {
   isUnavailablePath,
   loadDir,
   loadVisibleDirs,
-  loadOutline,
   previewTabEnabled,
   reloadLoadedDirs,
   revealPath,
@@ -176,7 +168,7 @@ export function showQuickPreview(path?: string): boolean {
   const model = selectModel(state);
   const key = path ? model.keyOfPath.get(path) : state.lead;
   const node = key ? model.byKey.get(key) : path ? null : leadNode();
-  if (!node || node.dir || node.placeholder || node.member || (!path && state.selected.size !== 1)) return false;
+  if (!node || node.dir || node.placeholder || (!path && state.selected.size !== 1)) return false;
   const row = [...document.querySelectorAll<HTMLElement>("[data-project-view] [data-project-key]")].find(
     (el) => el.dataset.projectKey === node.key,
   );
@@ -190,7 +182,7 @@ export function showQuickPreview(path?: string): boolean {
 
 const getKey = (n: ProjectNode) => n.key;
 const decoratedLabel = (n: ProjectNode, fallback = n.label) =>
-  n.placeholder || n.member || n.virtualFolder ? n.label : (getFileDecoration(n.path)?.label ?? fallback);
+  n.placeholder || n.virtualFolder ? n.label : (getFileDecoration(n.path)?.label ?? fallback);
 
 function iconFor(
   node: ProjectNode,
@@ -603,37 +595,6 @@ function DecorationSuffix({ segments, color }: DecorationSuffixProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Member rows ("Show Members")
-
-/** A declaration of the file above: navigates to the symbol, no file operations. */
-const MemberRow = memo(function MemberRow({
-  node,
-  matches,
-  onClick,
-  onPointerDown,
-}: Pick<RowProps, "node" | "matches" | "onClick" | "onPointerDown">) {
-  const item = node.member!;
-  return (
-    <span
-      className={styles.content}
-      data-project-key={node.key}
-      onClick={(e) => onClick(node, e)}
-      onPointerDown={(e) => onPointerDown(node, e)}
-    >
-      <SymbolBadge kind={badgeKind(item.kind, node.path, item.flavor)} className={styles.icon} />
-      <span className={styles.labelGroup}>
-        <HighlightedText className={styles.label} text={item.name} indices={matches} tone="accent" />
-        {item.detail && (
-          <span className={styles.detail} title={item.detail}>
-            {item.detail}
-          </span>
-        )}
-      </span>
-    </span>
-  );
-});
-
-// ---------------------------------------------------------------------------
 // Drag & drop
 
 interface DragState {
@@ -756,7 +717,7 @@ export function ProjectView() {
 
   const fileLabel = useCallback(
     (node: ProjectNode) => {
-      if (node.dir || node.group || node.member || node.placeholder || !node.label.endsWith(".java")) return node.label;
+      if (node.dir || node.group || node.placeholder || !node.label.endsWith(".java")) return node.label;
       const [stem] = splitExtension(node.label);
       if (!isJavaIdentifier(stem)) return node.label;
       const { ownerRoot, ownerRoots } = projectScopeForPath(node.path, root, roots, undefined, attached);
@@ -772,16 +733,7 @@ export function ProjectView() {
   const info = useMemo(() => visibleInfo(model, expanded), [model, expanded]);
   const mode = useProjectTree((s) => s.mode);
   const unity = useProjectTree((s) => s.unity);
-  const unityLocation = useRemote(() => unity && projectLocation(root));
-  const outlines = useProjectTree((s) => s.outlines);
-  const showMembers = options.showMembers;
-
-  // Member rows per file, rebuilt only when an outline loads or drops.
-  const outlineRows = useMemo(() => {
-    const map = new Map<string, ProjectNode[]>();
-    for (const [p, items] of outlines) map.set(p, fileMemberNodes(p, items));
-    return map;
-  }, [outlines]);
+  const unityLocation = unity ? root : null;
 
   // Open Files / All Changed Files: show new files' folders expanded.
   useEffect(() => autoExpand(model), [model]);
@@ -793,16 +745,6 @@ export function ProjectView() {
   useEffect(() => {
     loadVisibleDirs(info.pending);
   }, [info.pending]);
-
-  // Restored file expansion and enabling Show Members also need outlines.
-  useEffect(() => {
-    if (!showMembers) return;
-    for (const key of expanded) {
-      const node = model.byKey.get(key);
-      if (node && !node.dir && !node.placeholder && !node.group && !outlines.has(node.path))
-        void loadOutline(node.path);
-    }
-  }, [showMembers, expanded, model, outlines]);
 
   const setTreeHandle = useCallback((h: TreeHandle | null) => {
     handle.current = h;
@@ -878,49 +820,36 @@ export function ProjectView() {
   }, [activePath, options.autoscrollFromSource]);
 
   const isExpandable = useCallback(
-    (n: ProjectNode) =>
-      n.dir
-        ? !n.placeholder
-        : n.member
-          ? n.member.children.length > 0
-          : // A file whose outline came back empty (unsupported or no members) has nothing to show.
-            !n.placeholder &&
-            !n.group &&
-            (model.children.has(n.key) || (showMembers && (outlines.get(n.path)?.length ?? 1) > 0)),
-    [model.children, showMembers, outlines],
+    (n: ProjectNode) => (n.dir ? !n.placeholder : !n.placeholder && !n.group && model.children.has(n.key)),
+    [model.children],
   );
 
   const loadChildren = useCallback(
-    (n: ProjectNode) =>
-      n.member || n.virtualFolder ? Promise.resolve() : n.dir ? loadDir(n.path) : loadOutline(n.path),
+    (n: ProjectNode) => (n.dir && !n.virtualFolder ? loadDir(n.path) : Promise.resolve()),
     [],
   );
   const showLoadingRow = useCallback((node: ProjectNode) => !node.dir || slowListings.has(node.path), [slowListings]);
 
   const getChildren = useCallback(
     (n: ProjectNode) => {
-      if (n.member) return memberNodes(n.path, n.member.children);
       const children = model.children.get(n.key);
-      const rows = !n.dir && !n.group ? outlineRows.get(n.path) : undefined;
-      if (!children) return rows;
-      const merged = rows ? [...children, ...rows] : children;
+      if (!children) return undefined;
       if (
         model.projectedDirectories?.has(n.key) ||
         !decorationProviders.size ||
         options.sortBy !== "name" ||
         !children.some((child) => decoratedLabel(child) !== child.label)
       )
-        return merged;
+        return children;
       const labels = new Map(children.map((child) => [child, decoratedLabel(child)]));
-      const sorted = [...children].sort((a, b) => {
+      return [...children].sort((a, b) => {
         if (!!a.placeholder !== !!b.placeholder) return a.placeholder ? -1 : 1;
         if (!!a.group !== !!b.group) return a.group ? -1 : 1;
         if (options.foldersFirst && a.dir !== b.dir) return a.dir ? -1 : 1;
         return compareNames(labels.get(a)!, labels.get(b)!);
       });
-      return rows ? [...sorted, ...rows] : sorted;
     },
-    [decorationProviders, model, options.foldersFirst, options.sortBy, outlineRows],
+    [decorationProviders, model, options.foldersFirst, options.sortBy],
   );
 
   const onExpandedChange = useCallback((next: Set<string>, node: ProjectNode, open: boolean) => {
@@ -944,15 +873,11 @@ export function ProjectView() {
     )
       return;
     const opts = { preview: previewTabEnabled(), focus: false, external: false };
-    if (lead.member) {
-      void revealRange(lead.path, { start: lead.member.selection_range.start }, opts);
-    } else void openFile(lead.path, opts);
+    void openFile(lead.path, opts);
   }, []);
 
   const onActivate = useCallback((node: ProjectNode) => {
-    if (node.member) {
-      void revealRange(node.path, { start: node.member.selection_range.start }, { focus: true });
-    } else if (!node.dir && !node.placeholder && !node.group) void openFile(node.path, { focus: true });
+    if (!node.dir && !node.placeholder && !node.group) void openFile(node.path, { focus: true });
   }, []);
 
   const onContextMenu = useCallback((node: ProjectNode | null, sel: Set<string>, e: ReactMouseEvent) => {
@@ -978,7 +903,7 @@ export function ProjectView() {
       if (items.length) showContextMenu(e, items);
       return;
     }
-    if (target.every((n) => n.group && !n.virtualFolder) || target.some((n) => n.member)) return;
+    if (target.every((n) => n.group && !n.virtualFolder)) return;
     // Contributed groups and collapsed library folders may read the filesystem first (bounded wait).
     const at = { x: e.clientX, y: e.clientY };
     // The same context reaches the contributions' preparation and their items.
@@ -1016,8 +941,7 @@ export function ProjectView() {
     if (opensExternally(node.path)) return;
     if (!o.singleClickOpen && !previewTabEnabled()) return;
     const opts = { preview: o.singleClickOpen ? undefined : true, focus: false };
-    if (node.member) void revealRange(node.path, { start: node.member.selection_range.start }, opts);
-    else void openFile(node.path, opts);
+    void openFile(node.path, opts);
   }, []);
 
   // Pointer-driven drag & drop (HTML5 DnD is unreliable inside the Tauri webview).
@@ -1031,7 +955,6 @@ export function ProjectView() {
     if (
       e.button !== 0 ||
       (e.pointerType === "touch" && e.currentTarget.closest("[data-mobile-shell]")) ||
-      node.member ||
       node.placeholder ||
       node.readOnly ||
       isUnavailablePath(node.path) ||
@@ -1148,12 +1071,6 @@ export function ProjectView() {
           const out = outNodes.map((n) => n.path);
           cleanup();
           void dragOut(out);
-          return;
-        }
-        if (canDragOutRemote("remoteProject")) {
-          const out = outNodes.map((n) => ({ path: n.path, name: nameOf(n.path), isDir: n.dir }));
-          cleanup();
-          void dragOutRemote({ kind: "remoteProject" }, out);
           return;
         }
       }
@@ -1273,27 +1190,6 @@ export function ProjectView() {
     };
   }, []);
 
-  // Files and folders dragged from Remote Host download into the folder they are dropped on.
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    return registerDropTarget(el, {
-      accepts: (type) => type === REMOTE_FILES_DRAG,
-      over: (_, x, y) => {
-        const target = folderAt(el, x, y);
-        setDropTarget(target && !isReadOnlyPath(target.path) ? target.key : null);
-      },
-      leave: () => setDropTarget(null),
-      drop: (data, x, y) => {
-        setDropTarget(null);
-        const target = folderAt(el, x, y);
-        if (!target || isReadOnlyPath(target.path)) return;
-        const { server, paths } = JSON.parse(data.payload) as { server: string; paths: string[] };
-        void executeAction("deployment.downloadRemoteInto", { server, paths, target: target.path });
-      },
-    });
-  }, []);
-
   // Reconcile external files and expired Copy/Cut state when returning from another app.
   useEffect(() => {
     void refreshOsClipboard();
@@ -1336,32 +1232,29 @@ export function ProjectView() {
   );
 
   const renderNode = useCallback(
-    (node: ProjectNode, state: TreeRowState) =>
-      node.member ? (
-        <MemberRow node={node} matches={state.matches} onClick={onRowClick} onPointerDown={onRowPointerDown} />
-      ) : (
-        <Row
-          node={node}
-          roots={roots}
-          webRoots={webRoots}
-          label={fileLabel(node)}
-          matches={state.matches}
-          editing={state.sticky ? null : editing}
-          cut={cutPaths.has(node.path)}
-          dropTarget={dropTarget === node.key}
-          note={node.note}
-          detail={
-            node.detail ??
-            (rootPath(node) && options.showRootPaths ? rootPath(node) : null) ??
-            (options.showFileDetails && !node.dir ? formatFileDetails(node.entry) : null)
-          }
-          hint={rootPath(node)}
-          onEditDone={focusTree}
-          onClick={onRowClick}
-          onDoubleClick={onRowDoubleClick}
-          onPointerDown={onRowPointerDown}
-        />
-      ),
+    (node: ProjectNode, state: TreeRowState) => (
+      <Row
+        node={node}
+        roots={roots}
+        webRoots={webRoots}
+        label={fileLabel(node)}
+        matches={state.matches}
+        editing={state.sticky ? null : editing}
+        cut={cutPaths.has(node.path)}
+        dropTarget={dropTarget === node.key}
+        note={node.note}
+        detail={
+          node.detail ??
+          (rootPath(node) && options.showRootPaths ? rootPath(node) : null) ??
+          (options.showFileDetails && !node.dir ? formatFileDetails(node.entry) : null)
+        }
+        hint={rootPath(node)}
+        onEditDone={focusTree}
+        onClick={onRowClick}
+        onDoubleClick={onRowDoubleClick}
+        onPointerDown={onRowPointerDown}
+      />
+    ),
     [
       roots,
       webRoots,
@@ -1439,7 +1332,7 @@ export function ProjectView() {
         selected={selected}
         onSelectionChange={onSelectionChange}
         onActivate={onActivate}
-        showPhoneMenu={(n) => !n.placeholder && !n.member && (!n.group || !!n.virtualFolder)}
+        showPhoneMenu={(n) => !n.placeholder && (!n.group || !!n.virtualFolder)}
         onContextMenu={onContextMenu}
       />
       {drag &&

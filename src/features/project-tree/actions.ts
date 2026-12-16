@@ -47,7 +47,6 @@ import {
 } from "./operations";
 import { nameOf, parentOf } from "./paths";
 import { showFilePathPopup } from "./filePath";
-import { canDownload, downloadTo } from "./download";
 import { showNewPopup, showQuickPreview, treeHandle } from "./ProjectView";
 import { lastFileRefactoring, undoFileRefactoring } from "./fileRefactor";
 import {
@@ -398,7 +397,7 @@ export function registerProjectActions(): () => void {
       keyWhen: "!popupOpen",
       keywords: ["preview", "read", "peek", "space"],
       enabled: ({ arg }) =>
-        typeof arg === "string" ? !!nodesFrom(arg).find((n) => !n.dir && !n.member) : selectedFiles().length === 1,
+        typeof arg === "string" ? !!nodesFrom(arg).find((n) => !n.dir) : selectedFiles().length === 1,
       run: ({ arg }) => {
         showQuickPreview(typeof arg === "string" ? arg : undefined);
       },
@@ -572,17 +571,6 @@ export function registerProjectActions(): () => void {
       run: ({ arg }) => revealInFinder(nodesFrom(contextTarget(arg))),
     },
     {
-      id: "project.downloadTo",
-      title: "Download to…",
-      category: "Project View",
-      icon: "download",
-      when: OPEN,
-      enabled: () => canDownload(),
-      description: "Copy the selected files and folders of a remote project to a folder on this computer",
-      keywords: ["save to local", "copy to local", "scp", "remote"],
-      run: ({ arg }) => downloadTo(nodesFrom(contextTarget(arg)).map((n) => n.path)),
-    },
-    {
       id: "project.openWithAssociatedApp",
       title: "Open in Associated Application",
       category: "Project View",
@@ -611,17 +599,6 @@ export function registerProjectActions(): () => void {
       run: ({ arg }) => {
         const dir = folderFrom(arg);
         if (dir) delegate("find.inPath", { directory: dir });
-      },
-    },
-    {
-      id: "project.showHistory",
-      title: "Local History: Show History",
-      category: "Project View",
-      icon: "history",
-      when: OPEN,
-      run: ({ arg }) => {
-        const node = nodesFrom(arg)[0];
-        if (node) delegate("vcs.localHistory", node.path);
       },
     },
     {

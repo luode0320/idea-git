@@ -5,7 +5,8 @@
  * is shown in the commit panel without stopping it.
  */
 import type { ReactNode } from "react";
-import type { CommitSelection, FileStatus } from "@/bindings";
+import type { FileStatus } from "@/bindings";
+import type { CommitSelection } from "./commitSelection";
 import type { CommitSettingsValid, GitSettingsValid } from "@/platform/workflowSettings";
 
 export type CommitCheckSeverity = "error" | "warning" | "info";
@@ -29,22 +30,19 @@ export interface CommitCheckResult {
 
 /**
  * What a check runs on: plain data collected before the commit, not the VCS store.
- * The settings are already normalised, and `diagnostics` reports what the language
- * servers have seen so far.
+ * The settings are already normalised.
  */
 export interface CommitCheckContext {
   /** Absolute paths of the changes that still exist in the working tree. */
   existing: readonly string[];
   included: readonly FileStatus[];
-  /** The selected index, worktree files and hunks after before-commit modifications. */
+  /** The selected index, worktree files and hunks. */
   selection(): Promise<CommitSelection>;
   amend: boolean;
   /** The project root, or "" without one. */
   root: string;
   status: readonly FileStatus[];
   settings: { commit: CommitSettingsValid; git: GitSettingsValid };
-  /** Errors and warnings seen per file (Analyze code). */
-  diagnostics(paths: readonly string[]): { errors: number; warnings: number; files: number };
 }
 
 export interface CommitCheck {

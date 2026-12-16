@@ -7,7 +7,7 @@ import { BookmarkPopupsOverlay } from "../bookmarks/BookmarkPopups";
 import { BookmarksActions, BookmarksView } from "../bookmarks/BookmarksView";
 import { loadBookmarks, updateBookmarkData, useBookmarkPopups, useBookmarks } from "../bookmarks/store";
 
-vi.mock("../find/parts", () => ({
+vi.mock("../common/CodePreview", () => ({
   CodePreview: ({ path, line }: { path: string | null; line: number }) => (
     <div data-testid="bookmark-preview">
       {path ?? "No file"}:{line}

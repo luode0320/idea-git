@@ -5,7 +5,10 @@
  */
 import { Channel, type InvokeArgs, type InvokeOptions } from "@tauri-apps/api/core";
 import { invokeRuntime, setInvokeRoute, setMachineRoute, type InvokeRoute } from "@/platform/tauriCore";
-import type { ChannelFrame, ProjectInfo } from "@/platform/ipc";
+import type { ProjectInfo } from "@/platform/ipc";
+
+/** A streamed reply frame from a remote invocation (kept locally now that bindings dropped it). */
+type ChannelFrame = { id: number; data: string };
 import { resetPairedProject, usePairedHost } from "@/platform/hostCommands";
 import { encodeArgs } from "@/platform/remote";
 import { setRemoteUserFonts, uiIconFaces } from "@/platform/fonts";

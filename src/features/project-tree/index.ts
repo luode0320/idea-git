@@ -1,10 +1,7 @@
 /** Project view: the "project" tool window, its file operations and actions. */
 import type { ProjectInfo } from "@/bindings";
 import { onEditorEvent, openEditorPaths } from "@/editor/api";
-import { call, commands, isTauri, onIdeEvent } from "@/platform/ipc";
-import { tx } from "@/platform/i18n";
-import { userScopes } from "@/platform/scopes";
-import { useBuildModel } from "@/platform/buildModel";
+import { commands, isTauri, onIdeEvent } from "@/platform/ipc";
 import {
   effectiveContentRoots,
   effectiveRoots,
@@ -24,7 +21,6 @@ import {
   registerOverlay,
   registerProjectViewRoot,
   registerToolWindow,
-  notifications,
   registerUndoHandler,
   setProjectViewLead,
   useLocalChanges,
@@ -34,11 +30,8 @@ import { registerPluginPaneActions, registerProjectActions } from "./actions";
 import { clearLibraryProbeCache } from "./addLibrary";
 import { projectItemMenuItems } from "./itemMenu";
 import { AddLibraryDialogHost } from "./AddLibraryDialog";
-import { mavenExternalRoots } from "./mavenRoots";
-import { gradleModuleGroups } from "./moduleGroups";
 import { FileRefactorDialogHost } from "./FileRefactorDialogs";
 import { NewPopupHost } from "./NewPopup";
-import { RefactoringPreviewHost } from "./RefactoringPreview";
 import { ProjectHeaderActions, useProjectHeaderMenu, useProjectTitleMenu } from "./HeaderActions";
 import { FileNestingDialogHost } from "./FileNestingDialog";
 import { loadHomeDir } from "./home";
@@ -47,7 +40,6 @@ import { ProjectView } from "./ProjectView";
 import { initProjectTypes } from "./projectTypes";
 import {
   applyFsChange,
-  dropOutlines,
   expandedFolderPaths,
   initProjectTree,
   leadSelection,
@@ -57,14 +49,10 @@ import {
   reloadUnavailableRoots,
   setChangedFiles,
   setOpenFiles,
-  setScopeFiles,
   setViewMode,
   startProjectViewPanes,
   useProjectTree,
 } from "./store";
-
-/** Files a scope pane lists at most. */
-const SCOPE_FILES_LIMIT = 20000;
 
 export function activate(): () => void {
   loadHomeDir();
@@ -192,20 +180,7 @@ export function activate(): () => void {
     const { project, settings } = useProject.getState();
     const own = project && (!project.workspace || project.workspace.projects[0] === project.root);
     const paths = own ? effectiveContentRoots(validateProjectStructure(settings?.projectStructure)) : [];
-    // The Build tool window's model (one load per build change), not a load of our own.
-    const build = useBuildModel.getState();
-    const gradleBuilds = build.root === project?.root ? (build.model?.gradle ?? []) : [];
-    const groups =
-      own && project
-        ? gradleBuilds.flatMap((g) =>
-            gradleModuleGroups(g.projects, g.projects.find((p) => p.path === ":")?.name ?? "", project.root, g.dir),
-          )
-        : [];
-    const mavenRoots =
-      own && project && build.root === project.root
-        ? mavenExternalRoots(build.model?.maven?.projects ?? [], project.root)
-        : [];
-    const key = JSON.stringify([paths, groups, mavenRoots]);
+    const key = JSON.stringify(paths);
     if (key === shownRoots) return;
     shownRoots = key;
     contentRoots.forEach((d) => d());
@@ -219,26 +194,8 @@ export function activate(): () => void {
         order: -100 + i,
       }),
     );
-    mavenRoots.forEach((root, i) =>
-      contentRoots.push(
-        registerProjectViewRoot({
-          id: root.id,
-          label: root.label,
-          detail: root.detail,
-          icon: folderIconName("module"),
-          path: root.path,
-          order: -50 + i,
-        }),
-      ),
-    );
-    groups.forEach((g, i) =>
-      contentRoots.push(registerProjectViewRoot({ ...g, id: g.id!, order: -200 + i, beforeProject: true })),
-    );
   };
   syncContentRoots();
-  const unsubGradleRoots = useBuildModel.subscribe((s, prev) => {
-    if (s.model !== prev.model || s.root !== prev.root) syncContentRoots();
-  });
   const unsubContentRoots = useProject.subscribe((s, prev) => {
     if (s.settings !== prev.settings || s.project !== prev.project) syncContentRoots();
   });
@@ -258,60 +215,12 @@ export function activate(): () => void {
   syncOpenFiles();
   const unsubEditor = onEditorEvent((e) => {
     if (e.type === "docOpened" || e.type === "docClosed" || e.type === "activeEditorChanged") syncOpenFiles();
-    if (e.type === "docSaved") dropOutlines([e.path]);
   });
   // "All Changed Files": change-list files still on disk (IDEA leaves out unversioned, ignored and deleted ones).
   const syncChanged = () => setChangedFiles(localChangedPaths(useLocalChanges.getState().lists, null, true));
   syncChanged();
   const unsubDecorations = useLocalChanges.subscribe((s, prev) => {
     if (s.lists !== prev.lists) syncChanged();
-  });
-
-  // Scope panes: the files of the chosen user scope, again as files come and go.
-  let scopeTimer: ReturnType<typeof setTimeout> | undefined;
-  let scopeGeneration = 0;
-  const syncScope = () => {
-    clearTimeout(scopeTimer);
-    scopeTimer = setTimeout(() => void loadScopeFiles(++scopeGeneration), 150);
-  };
-  const loadScopeFiles = async (gen: number) => {
-    const { mode, scope } = useProjectTree.getState();
-    if (mode !== "scope" || !scope || !isTauri()) return;
-    const pattern = userScopes().find((s) => s.name === scope)?.pattern;
-    if (!pattern?.trim()) return setScopeFiles([]);
-    try {
-      const found = await call(commands.scopeFiles(pattern, SCOPE_FILES_LIMIT));
-      if (gen !== scopeGeneration) return;
-      setScopeFiles(found.paths);
-      if (found.truncated)
-        notifications().notify({
-          level: "info",
-          group: "project",
-          key: "project.scopeTruncated",
-          title: tx`The scope ${scope} has more than ${SCOPE_FILES_LIMIT} files; the Project view shows the first ones`,
-        });
-    } catch (e) {
-      if (gen !== scopeGeneration) return;
-      setScopeFiles([]);
-      notifications().notify({
-        level: "warning",
-        group: "project",
-        key: "project.scopeError",
-        title: tx`Cannot show the scope ${scope}`,
-        body: e instanceof Error ? e.message : String(e),
-      });
-    }
-  };
-  syncScope();
-  const unsubScopeMode = useProjectTree.subscribe((s, prev) => {
-    if (s.mode !== prev.mode || s.scope !== prev.scope) syncScope();
-  });
-  const unsubScopeSettings = useProject.subscribe((s, prev) => {
-    const scopes = (x: typeof s) => (x.settings as { scopes?: unknown } | null)?.scopes;
-    if (scopes(s) !== scopes(prev)) syncScope();
-  });
-  const unsubScopeFs = onIdeEvent("fsChanged", (e) => {
-    if (e.created.length || e.removed.length) syncScope();
   });
 
   // IDEA's navigation bar shows the tree's current node while the tree is the
@@ -343,10 +252,6 @@ export function activate(): () => void {
     () => clearTimeout(openTimer),
     unsubEditor,
     unsubDecorations,
-    () => clearTimeout(scopeTimer),
-    unsubScopeMode,
-    unsubScopeSettings,
-    unsubScopeFs,
     () => {
       unsubLead();
       setProjectViewLead(null);
@@ -355,7 +260,6 @@ export function activate(): () => void {
     unsubExtraRoots,
     unsubExcludes,
     unsubContentRoots,
-    unsubGradleRoots,
     () => contentRoots.forEach((d) => d()),
     disposeRoots,
     unsubRoots,
@@ -375,7 +279,6 @@ export function activate(): () => void {
     registerOverlay({ id: "project.fileRefactor", component: FileRefactorDialogHost }),
     registerOverlay({ id: "project.addLibrary", component: AddLibraryDialogHost }),
     registerOverlay({ id: "project.fileNesting", component: FileNestingDialogHost }),
-    registerOverlay({ id: "project.refactoringPreview", component: RefactoringPreviewHost }),
     registerOverlay({ id: "project.newPopup", component: NewPopupHost }),
     registerProjectActions(),
     registerPluginPaneActions(),

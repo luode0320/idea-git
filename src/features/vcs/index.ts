@@ -1,7 +1,7 @@
 /**
  * Version control (Git) feature: status decorations, title bar branch widget,
  * editor change markers / annotations, Commit and Git tool windows, diff,
- * merge and Local History editors, remote operations.
+ * merge editors, remote operations.
  */
 import { auxiliaryWindow } from "@/platform/auxWindow";
 import { installInclusionSync } from "./inclusionSync";
@@ -35,7 +35,6 @@ import {
   comparisonPaneIds,
   type BranchComparisonData,
 } from "./CompareBranches";
-import { registerPerforce } from "./perforce";
 import {
   controlLabel,
   controlOperation,
@@ -62,15 +61,12 @@ import { VcsDialogHost } from "./dialogs";
 import { installCloneFinishedEvents, installCloneHandoff } from "./clone";
 import { changeMarkers, hasLinkedHistory } from "./gutter";
 import { installHunkPopup } from "./HunkPopup";
-import { LOCAL_HISTORY_KIND } from "./localHistoryKind";
 import { DIRECTORY_COMPARE_KIND, directoryCompareTitle, type DirectoryCompareData } from "./directoryCompareKind";
 import { SELECTION_HISTORY_KIND, type SelectionHistoryData } from "./selectionHistoryKind";
-import { registerLocalHistoryActions } from "./localHistoryActions";
 import { MERGE_KIND, type MergeData } from "./mergeKind";
 import { registerMergeActions } from "./mergeActions";
 import { baseName, stripSlash } from "./model";
 import { installCommitChecks } from "./commitChecks";
-import { installDiagnosticsTracking } from "./commitAnalysis";
 import { installPostCommitChecks } from "./postCommitChecks";
 import { installCommitMessages, useCommit } from "./commitStore";
 import { installDraftRevision } from "./commitSelection";
@@ -81,7 +77,6 @@ import { MergeRebaseWidget } from "./MergeRebaseWidget";
 import { installFileConfirmations } from "./confirmations";
 import { installIncomingCheck } from "./incoming";
 import { closeLogTab, installGitLog, selectGitTab, useGitLog } from "./logStore";
-import { installSvnToolWindow } from "./svnWorkingCopies";
 import {
   currentRepoRoot,
   annotateLabel,
@@ -419,8 +414,6 @@ export function activate(): () => void {
     installOperationNoticeExpiry(() => resolvedNoticeRepo),
     installRootSync(),
     installGitLog(),
-    installSvnToolWindow(),
-    installDiagnosticsTracking(),
     installCommitChecks(),
     useTodoSettings.subscribe(() => {
       if (workflowSettings().vcs.commit.checkTodo) useCommit.setState({ checkResult: null });
@@ -452,9 +445,7 @@ export function activate(): () => void {
       (signOff) => useCommit.setState({ signOff }),
     ),
     registerVcsActions(),
-    registerPerforce(),
     activateSettingsPages(),
-    registerLocalHistoryActions(),
     installChangelists(),
     trackOperationContext(),
     registerCompareActions(),
@@ -514,12 +505,6 @@ export function activate(): () => void {
       title: (input) => directoryCompareTitle(input.data as DirectoryCompareData),
       icon: () => "diff",
       restorable: true,
-    }),
-    registerEditorKind({
-      kind: LOCAL_HISTORY_KIND,
-      component: lazyComponent(() => import("./LocalHistory").then((m) => m.LocalHistoryEditor)),
-      title: (input) => `Local History: ${baseName((input.data as { path: string }).path)}`,
-      icon: () => "clock",
     }),
     registerEditorKind({
       kind: SELECTION_HISTORY_KIND,

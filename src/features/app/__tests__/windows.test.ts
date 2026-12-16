@@ -12,8 +12,6 @@ const windowGroupJoin = vi.fn();
 const windowGroupSelect = vi.fn();
 const windowTakeLaunch = vi.fn();
 const windowCompleteLaunch = vi.fn();
-const wslResolve = vi.fn();
-const windowOpenRemote = vi.fn();
 // The phone opens a project through the paired desktop's `open_project`.
 const phoneOpenProject = vi.fn(async (path: string) => ({
   status: "ok",
@@ -27,11 +25,6 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 const holdSplash = vi.fn();
 vi.mock("@/platform/splash", () => ({ holdSplash: (...a: unknown[]) => holdSplash(...a) }));
-vi.mock("@/platform/remote", async (original) => ({
-  ...(await original<typeof import("@/platform/remote")>()),
-  isRemoteWindow: vi.fn(() => false),
-  connectRemote: vi.fn(async () => {}),
-}));
 // The backend answers with the global settings, here: whatever the test set up.
 const lightEditOpen = vi.fn(async (_path: string) => ok({ settings: useProject.getState().settings ?? {} }));
 // Paths ending in `.txt` are files, the rest folders; `/gone` does not exist.
@@ -64,8 +57,6 @@ vi.mock("@/platform/ipc", async (orig) => {
       windowGroupSelect: (...a: unknown[]) => windowGroupSelect(...a),
       windowTakeLaunch: () => windowTakeLaunch(),
       windowCompleteLaunch: () => windowCompleteLaunch(),
-      wslResolve: (p: string) => wslResolve(p),
-      windowOpenRemote: (...a: unknown[]) => windowOpenRemote(...a),
       openProject: (p: string) => phoneOpenProject(p),
       lightEditOpen: (p: string) => lightEditOpen(p),
       fsReadDir: (p: string) => fsReadDir(p),
@@ -93,7 +84,6 @@ const {
 } = await import("../windows");
 const { useProject, startupLaunchHandled, confirmLeaveProject } = await import("@/platform/project");
 const { provideEditorService, provideNotificationService } = await import("@/workbench/contributions");
-const { isRemoteWindow, connectRemote } = await import("@/platform/remote");
 const { ask, confirm } = await import("@/workbench/messages");
 const { confirmProjectTrust } = await import("@/platform/projectTrust");
 const { IpcError } = await import("@/platform/ipc");
@@ -139,15 +129,12 @@ beforeEach(() => {
     windowGroupJoin,
     windowGroupSelect,
     windowTakeLaunch,
-    wslResolve,
   ])
     f.mockReset();
   windowGroupJoin.mockResolvedValue(ok(null));
   windowGroupSelect.mockResolvedValue(ok(null));
   windowTakeLaunch.mockResolvedValue(null);
   windowCompleteLaunch.mockReset().mockResolvedValue(ok(null));
-  wslResolve.mockResolvedValue(null);
-  vi.mocked(connectRemote).mockClear();
   for (const f of [lightEditOpen, fsReadDir, openProject]) f.mockClear();
   cancelClose.mockClear();
   vi.mocked(confirmLeaveProject).mockClear();
@@ -156,7 +143,6 @@ beforeEach(() => {
   holdSplash.mockClear();
   openEditorFile.mockClear();
   openDiff.mockClear();
-  vi.mocked(isRemoteWindow).mockReturnValue(false);
   opened.length = 0;
   diffs.length = 0;
   activePath = null;
@@ -169,20 +155,6 @@ describe("openProjectInWindow", () => {
     await openProjectInWindow("/p/a", false);
     expect(windowOpenProject).toHaveBeenCalledWith("/p/a", false, [], false);
     expect(openProject).toHaveBeenCalledWith("/p/a");
-  });
-
-  it("connects to the distribution when the folder is on the WSL share", async () => {
-    const [distro, linuxPath] = ["Debian", "/srv/app"];
-    const share = `\\\\wsl.localhost\\${distro}${linuxPath.replaceAll("/", "\\")}`;
-    const target = { kind: "wsl", distro };
-    wslResolve.mockResolvedValue({ target, path: linuxPath });
-    windowOpenProject.mockResolvedValue(ok({ kind: "current" }));
-    await openProjectInWindow(share, false);
-    expect(wslResolve).toHaveBeenCalledWith(share);
-    expect(connectRemote).toHaveBeenCalledWith(target, linuxPath);
-    expect(openProject).not.toHaveBeenCalled();
-    // The remote window doesn't keep untitled buffers, so the guard counts them.
-    expect(confirmLeaveProject).toHaveBeenCalledWith(false);
   });
 
   it("asks for a new window when this one already has a project", async () => {
@@ -258,17 +230,6 @@ describe("replacing a project in this window", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("opens the local project when its path matches the remote root", async () => {
-    useProject.setState({
-      ...projectState("/same"),
-      settings: { general: { openProjectIn: "same" } },
-    } as never);
-    vi.mocked(isRemoteWindow).mockReturnValue(true);
-    windowOpenProject.mockResolvedValue(ok({ kind: "current" }));
-    await openProjectWithPolicy("/same");
-    expect(windowOpenProject).toHaveBeenCalledWith("/same", false, [], false);
-    expect(openProject).toHaveBeenCalledWith("/same");
-  });
 });
 
 describe("a recent project opened with a modifier key", () => {
@@ -311,14 +272,6 @@ describe("a recent project opened with a modifier key", () => {
     expect(windowOpenProject).toHaveBeenLastCalledWith("/p/b", true, [], false);
     await action.run({ arg: "/p/b" } as never);
     expect(windowOpenProject).toHaveBeenLastCalledWith("/p/b", false, [], false);
-  });
-
-  it("opens a Remote Development project from Open Recent on its host (#6124)", async () => {
-    windowOpenRemote.mockResolvedValue(ok({ kind: "focused" }));
-    const action = windowActions().find((a) => a.id === "file.openRecentProject")!;
-    await action.run({ arg: "wsl://Ubuntu/home/me/api" } as never);
-    expect(windowOpenRemote).toHaveBeenCalledWith({ kind: "wsl", distro: "Ubuntu" }, "/home/me/api", false, false);
-    expect(windowOpenProject).not.toHaveBeenCalled();
   });
 });
 
@@ -473,18 +426,6 @@ describe("launch", () => {
     expect(unlisten).toHaveBeenCalledOnce();
     expect(windowTakeLaunch).not.toHaveBeenCalled();
     expect(opened).toEqual([]);
-  });
-
-  it("does not report an error when a remote launch is cancelled", async () => {
-    windowTakeLaunch.mockResolvedValueOnce({
-      remote: { target: { kind: "ssh", config: "box" }, path: "/srv/idea" },
-    });
-    vi.mocked(connectRemote).mockRejectedValueOnce(
-      new IpcError({ kind: "cancelled", message: "Remote connection cancelled" }),
-    );
-    await consumeLaunch();
-    expect(connectRemote).toHaveBeenCalledWith({ kind: "ssh", config: "box" }, "/srv/idea");
-    expect(notify).not.toHaveBeenCalled();
   });
 
   it("serializes launch events while their project is opening", async () => {
@@ -1110,15 +1051,6 @@ describe("trust is asked before a new project window opens", () => {
     expect(windowOpenProject).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
     expect(useProject.getState().project?.root).toBe("/p/a");
-  });
-
-  it("leaves a WSL folder to the remote window, which asks about the distribution's project", async () => {
-    useProject.setState(projectState("/p/a") as never);
-    wslResolve.mockResolvedValue({ target: { kind: "wsl", distro: "Debian" }, path: "/srv/app" });
-    windowOpenProject.mockResolvedValue(ok({ kind: "opened", label: "project-1" }));
-    await openProjectInWindow("\\\\wsl.localhost\\Debian\\srv\\app", true);
-    expect(confirmProjectTrust).not.toHaveBeenCalled();
-    expect(windowOpenProject).toHaveBeenCalled();
   });
 
   it("asks once this window takes the project, before leaving its current one", async () => {

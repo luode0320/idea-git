@@ -13,7 +13,6 @@ import { askRemoveRecent, ProjectBadge, projectAppearanceMenu, recentMenu, unava
 import { filterRecent, loadRecent, openRecent, useRecent, type RecentMatch } from "./recent";
 import styles from "./ProjectPopup.module.css";
 import { tx } from "@/platform/i18n";
-import { parseRemoteLocation } from "@/platform/remote";
 import { projectWindowOverride, type ProjectWindowOverride } from "@/workbench/projectWindow";
 
 type Entry =
@@ -25,7 +24,6 @@ const ACTIONS: { id: string; label: string; icon: IconName }[] = [
   { id: "file.newProject", label: "New Project…", icon: "plus" },
   { id: "file.openProject", label: "Open…", icon: "folder" },
   { id: "vcs.clone", label: "Clone Repository…", icon: "branch" },
-  { id: "remote.connect", label: "Remote Development…", icon: "remote" },
   { id: "phone.closeProject", label: "Close Project", icon: "close" },
 ];
 
@@ -89,9 +87,8 @@ export function ProjectPopup({ anchor, onClose }: ProjectPopupProps) {
     onClose();
     if (e.kind === "action") void executeAction(e.id);
     // An open project goes to its window; the phone opens it alongside the desktop's.
-    else if (e.open && !import.meta.env.VITE_OPENIDEA_PHONE && !parseRemoteLocation(e.m.project.path))
+    else if (e.open && !import.meta.env.VITE_OPENIDEA_PHONE)
       void call(commands.windowOpenProject(e.m.project.path, false, [], false)).catch(() => undefined);
-    // Opening a remote location focuses the window already connected to it.
     else void openRecent(e.m.project, override);
   };
 

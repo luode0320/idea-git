@@ -1,16 +1,15 @@
 /**
  * IDEA's Rename (⇧F6), Move (F6, drag & drop, cut & paste) and Copy (copy &
- * paste, ⌥ drag) dialogs for files and folders, with "Search for references"
- * and "Search in comments and strings".
+ * paste, ⌥ drag) dialogs for files and folders.
  */
 import { useEffect, useRef, useState, type Ref } from "react";
 import { create } from "zustand";
 import type { FileMove } from "@/bindings";
-import { Checkbox, Dialog, IconButton, Input, Spinner, T } from "@/ui";
+import { Checkbox, Dialog, IconButton, Input, T } from "@/ui";
 import { choosePath } from "@/platform/choosePath";
 import { isTauri } from "@/platform/ipc";
 import { ipcPath } from "@/platform/paths";
-import { runFileRefactoring, type FileRefactorOptions } from "./fileRefactor";
+import { runFileRefactoring } from "./fileRefactor";
 import { projectFs } from "./fs";
 import {
   isSameOrInside,
@@ -25,7 +24,7 @@ import {
 import { useProjectTree } from "./store";
 import styles from "./FileRefactor.module.css";
 import { tx } from "@/platform/i18n";
-import { hostOs } from "@/platform/remote";
+import { usePlatform } from "@/platform/platformInfo";
 
 export type FileRefactorRequest =
   | {
@@ -80,10 +79,10 @@ export function pendingFileRefactorDialog(): FileRefactorRequest | null {
 // Remembered options (IDEA keeps the last choice per dialog)
 
 const OPTIONS_KEY = "openidea.projectTree.refactorOptions";
-interface StoredOptions extends FileRefactorOptions {
+interface StoredOptions {
   openInEditor: boolean;
 }
-const DEFAULT_OPTIONS: StoredOptions = { references: true, textOccurrences: true, openInEditor: false };
+const DEFAULT_OPTIONS: StoredOptions = { openInEditor: false };
 
 function loadOptions(kind: string): StoredOptions {
   try {
@@ -106,80 +105,38 @@ const caseInsensitive = typeof navigator !== "undefined" && /Mac|Win/i.test(navi
 
 // ---------------------------------------------------------------------------
 
-function useSearch() {
+function useRun() {
   const [busy, setBusy] = useState(false);
-  const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), []);
-  const run = async (moves: FileMove[], options: FileRefactorOptions, label: "Move" | "Rename") => {
-    abort.current?.abort();
-    const ctrl = new AbortController();
-    abort.current = ctrl;
+  const run = async (moves: FileMove[], label: "Move" | "Rename") => {
     setBusy(true);
     try {
-      return await runFileRefactoring(moves, options, label, {
-        signal: ctrl.signal,
-        onSearched: () => {
-          // The search is over: closing the dialog must not cancel the refactoring.
-          abort.current = null;
-          closeFileRefactorDialog();
-        },
-      });
+      return await runFileRefactoring(moves, label);
     } finally {
       setBusy(false);
-      if (abort.current === ctrl) abort.current = null;
+      closeFileRefactorDialog();
     }
   };
-  const cancel = () => {
-    abort.current?.abort();
-    closeFileRefactorDialog();
-  };
+  const cancel = () => closeFileRefactorDialog();
   return { busy, run, cancel };
 }
 
 function Options({
   value,
   onChange,
-  move,
   disabled,
 }: {
   value: StoredOptions;
   onChange: (o: StoredOptions) => void;
-  move: boolean;
   disabled: boolean;
 }) {
   return (
-    <div className={move ? styles.options : styles.renameOptions}>
+    <div className={styles.options}>
       <Checkbox
-        label="Search for references"
-        checked={value.references}
+        label="Open moved files in editor"
+        checked={value.openInEditor}
         disabled={disabled}
-        onChange={(references) => onChange({ ...value, references })}
+        onChange={(openInEditor) => onChange({ ...value, openInEditor })}
       />
-      <Checkbox
-        label="Search in comments and strings"
-        checked={value.textOccurrences}
-        disabled={disabled}
-        onChange={(textOccurrences) => onChange({ ...value, textOccurrences })}
-      />
-      {move && (
-        <Checkbox
-          label="Open moved files in editor"
-          checked={value.openInEditor}
-          disabled={disabled}
-          onChange={(openInEditor) => onChange({ ...value, openInEditor })}
-        />
-      )}
-    </div>
-  );
-}
-
-function Busy() {
-  return (
-    <div className={styles.busy} role="status">
-      <Spinner size={14} />
-      <span>
-        <T>Looking for references…</T>
-      </span>
     </div>
   );
 }
@@ -187,9 +144,8 @@ function Busy() {
 function RenameDialog({ request }: { request: Extract<FileRefactorRequest, { kind: "rename" }> }) {
   const current = nameOf(request.path);
   const [name, setName] = useState(current);
-  const [options, setOptions] = useState(() => loadOptions("rename"));
   const input = useRef<HTMLInputElement>(null);
-  const { busy, run, cancel } = useSearch();
+  const { busy, run, cancel } = useRun();
   useEffect(() => {
     const el = input.current;
     if (!el) return;
@@ -202,7 +158,7 @@ function RenameDialog({ request }: { request: Extract<FileRefactorRequest, { kin
     siblings: request.siblings,
     current,
     caseInsensitive,
-    windows: hostOs() === "windows",
+    windows: usePlatform.getState().os === "windows",
   });
   const error = name === current ? null : check.error;
   const submit = () => {
@@ -211,9 +167,8 @@ function RenameDialog({ request }: { request: Extract<FileRefactorRequest, { kin
       closeFileRefactorDialog();
       return;
     }
-    saveOptions("rename", options);
     const moves = [{ from: request.path, to: joinPath(parentOf(request.path), name) }];
-    void run(moves, options, "Rename").then((status) => status === "done" && request.onDone?.(moves));
+    void run(moves, "Rename").then((status) => status === "done" && request.onDone?.(moves));
   };
   return (
     <Dialog
@@ -221,7 +176,6 @@ function RenameDialog({ request }: { request: Extract<FileRefactorRequest, { kin
       title="Rename"
       onClose={cancel}
       width={460}
-      footerStart={busy ? <Busy /> : undefined}
       buttons={[
         { label: "Refactor", role: "default", disabled: busy || !!error, onClick: submit },
         { label: "Cancel", role: "cancel", onClick: cancel },
@@ -255,7 +209,6 @@ function RenameDialog({ request }: { request: Extract<FileRefactorRequest, { kin
             </div>
           )}
         </div>
-        <Options value={options} onChange={setOptions} move={false} disabled={busy} />
       </form>
     </Dialog>
   );
@@ -349,7 +302,7 @@ function MoveDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
   const { dest, browsing, browseError } = destination;
   const [options, setOptions] = useState(() => loadOptions("move"));
   const field = useRef<HTMLInputElement>(null);
-  const { busy, run, cancel } = useSearch();
+  const { busy, run, cancel } = useRun();
   useEffect(() => {
     const input = field.current;
     const path = request.target.replace(/[\\/]+$/, "");
@@ -375,7 +328,7 @@ function MoveDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
   const submit = async () => {
     if (busy || browsing || error) return;
     saveOptions("move", options);
-    const status = await run(moves, options, "Move");
+    const status = await run(moves, "Move");
     if (status !== "done") return;
     request.onDone?.(moves);
   };
@@ -385,7 +338,6 @@ function MoveDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
       title="Move"
       onClose={cancel}
       width={520}
-      footerStart={busy ? <Busy /> : undefined}
       buttons={[
         { label: "Refactor", role: "default", disabled: busy || browsing || !!error, onClick: () => void submit() },
         { label: "Cancel", role: "cancel", onClick: cancel },
@@ -417,7 +369,7 @@ function MoveDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
                 {browseError ?? error}
               </div>
             )}
-            <Options value={options} onChange={setOptions} move disabled={busy} />
+            <Options value={options} onChange={setOptions} disabled={busy} />
           </div>
         </div>
       </form>
@@ -494,7 +446,7 @@ function CopyDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const nameError = (siblings: string[]) =>
-    single ? validateName(name, { siblings, caseInsensitive, windows: hostOs() === "windows" }).error : null;
+    single ? validateName(name, { siblings, caseInsensitive, windows: usePlatform.getState().os === "windows" }).error : null;
   const error = request.paths.some((p) => isSameOrInside(dest, p) && dest !== parentOf(p))
     ? "Cannot copy a folder into itself"
     : nameError(taken.names);

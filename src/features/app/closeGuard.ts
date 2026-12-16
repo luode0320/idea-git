@@ -1,8 +1,7 @@
 /**
  * Window close / quit flow.
  *
- * Closing a window (traffic light, Quit closing every window) runs
- * the remote backend choice, if connected, then `decideClose`: confirm exit when this is the last window and
+ * Closing a window (traffic light, Quit closing every window) runs `decideClose`: confirm exit when this is the last window and
  * `general.confirmExit` is on, then Terminate / Cancel when Run/Debug processes
  * still run and `run.confirmTerminate` is on, then Save All / Don't Save / Cancel
  * when documents have unsaved changes. Quit confirms once, then the backend
@@ -12,9 +11,7 @@
  * `general.closeWithoutWelcome` is on, in which case it closes. When
  * `general.closeTabsWithWindow` is on, that close drops the saved editor tabs.
  */
-import { createElement } from "react";
 import {
-  call,
   IpcError,
   commands,
   isCancelled,
@@ -23,11 +20,10 @@ import {
   type ProjectInfo,
   type Settings,
 } from "@/platform/ipc";
-import { t, tx } from "@/platform/i18n";
+import { t } from "@/platform/i18n";
 import { usePairedHost } from "@/platform/hostCommands";
 import { suspendKeyboardDispatch } from "@/platform/keymap";
 import { closeProject, provideLeaveProjectGuard, useProject } from "@/platform/project";
-import { isRemoteWindow, shutdownRemoteBackend, useRemote } from "@/platform/remote";
 import { workflowSettings } from "@/platform/workflowSettings";
 import {
   maybeEditorService,
@@ -41,7 +37,6 @@ import {
   type RunningAgentTask,
 } from "@/workbench/contributions";
 import { beginTermination, endTermination } from "./termination";
-import { RemoteCloseMessage } from "./RemoteCloseMessage";
 import { ask, type Ask } from "@/workbench/messages";
 import { AUX_CLOSED, auxiliaryWindow, closeDocumentWindows, type AuxCloseResult } from "@/platform/auxWindow";
 
@@ -73,12 +68,6 @@ export function confirmTerminateAgentsEnabled(settings: Settings | null | undefi
 /** Last window closes instead of showing Welcome. Only an explicit choice does. */
 export function closeWithoutWelcomeEnabled(settings: Settings | null | undefined): boolean {
   return settings?.general?.closeWithoutWelcome === true;
-}
-
-/** The backend choice a remote window's close applies without asking, when the user chose to remember one. */
-export function remoteCloseChoice(settings: Settings | null | undefined): "keep" | "stop" | null {
-  const v = settings?.general?.closeRemoteWindow;
-  return v === "keep" || v === "stop" ? v : null;
 }
 
 /** The confirmation guards an open project; a window without one (Welcome) exits without asking. */
@@ -126,8 +115,6 @@ export interface CloseDeps {
   disableConfirmExit: () => Promise<void>;
   disableConfirmTerminate: () => Promise<void>;
   disableConfirmTerminateAgents?: () => Promise<void>;
-  /** Saves the Stop / Keep Backend choice of a remote window's close when Don't ask again is checked. */
-  rememberRemoteClose?: (choice: "keep" | "stop") => Promise<void>;
   /** Running Run/Debug process names in this window. */
   runningProcesses: () => Promise<readonly string[]>;
   /** Active AI agent tasks in this window. */
@@ -281,10 +268,6 @@ const defaultDeps: CloseDeps = {
     const r = await commands.settingsSet("global", "agents.confirmTerminateOnClose", "false");
     if (r.status === "ok") useProject.setState({ settings: r.data });
   },
-  rememberRemoteClose: async (choice) => {
-    const r = await commands.settingsSet("global", "general.closeRemoteWindow", JSON.stringify(choice));
-    if (r.status === "ok") useProject.setState({ settings: r.data });
-  },
   runningProcesses: async () => (await liveProcesses()).map((p) => p.name),
   runningAgentTasks: () => liveAgentTasks(),
   projectShared: () => commands.projectShared(),
@@ -334,8 +317,8 @@ async function agentTasksForClose(deps: CloseDeps): Promise<readonly RunningAgen
 let closing = false;
 
 /**
- * A quit can start outside this window: the Dock or a logout on macOS, another window's action, a
- * remote client. Every prompt of that flow is drawn inside the window, so a minimized or covered
+ * A quit can start outside this window: the Dock or a logout on macOS, another window's action.
+ * Every prompt of that flow is drawn inside the window, so a minimized or covered
  * one asks without showing anything and the app looks stuck. Bring the window up before asking.
  */
 async function raiseWindowForPrompts(): Promise<void> {
@@ -428,31 +411,10 @@ async function onCloseRequested(deps: CloseDeps): Promise<boolean> {
     if (ctx.hasDocumentWindows !== false && !(await closeDocumentWindows())) return await cancel();
     const s = useProject.getState();
     const welcome = returnsToWelcome(quitting, ctx.windows, hasSession(s), s.settings);
-    const remote = useRemote.getState();
-    let stop = false;
-    if (remote.session && !remote.lost) {
-      const remembered = remoteCloseChoice(s.settings);
-      if (remembered) stop = remembered === "stop";
-      else {
-        const r = await deps.ask({
-          title: tx("Close Remote Development Window"),
-          body: createElement(RemoteCloseMessage, { session: remote.session }),
-          buttons: [
-            { id: "stop", label: tx("Stop Backend") },
-            { id: "keep", label: tx("Keep Backend Running"), primary: true },
-          ],
-          checkbox: t("app.exit.dontAsk"),
-        });
-        if (r.button !== "keep" && r.button !== "stop") return await cancel();
-        stop = r.button === "stop";
-        if (r.checked) await deps.rememberRemoteClose?.(r.button).catch(() => {});
-      }
-    }
-    // Another window keeps a shared project running; quitting or stopping the backend ends it anyway.
-    const stopsProject = quitting || stop || !(await isShared(deps));
-    const confirmTerminate = !remote.session && stopsProject && workflowSettings().run.confirmTerminate;
-    const confirmTerminateAgents =
-      (!remote.session || stop) && stopsProject && confirmTerminateAgentsEnabled(s.settings);
+    // Another window keeps a shared project running; quitting ends it anyway.
+    const stopsProject = quitting || !(await isShared(deps));
+    const confirmTerminate = stopsProject && workflowSettings().run.confirmTerminate;
+    const confirmTerminateAgents = stopsProject && confirmTerminateAgentsEnabled(s.settings);
     const ok = await decideClose(
       {
         quitting,
@@ -465,25 +427,9 @@ async function onCloseRequested(deps: CloseDeps): Promise<boolean> {
         dirty: dirtyCount(),
         project: s.project?.displayName || s.project?.name || null,
       },
-      {
-        ...deps,
-        discardChanges: remote.session && !remote.lost && !stop ? discardRemoteChanges : undefined,
-      },
+      deps,
     );
     if (!ok) return await cancel();
-    if (stop) {
-      try {
-        await shutdownRemoteBackend();
-      } catch (e) {
-        maybeEditorService()?.cancelClose?.();
-        notifications().notify({
-          level: "error",
-          title: tx("Could not stop the remote backend"),
-          body: e instanceof Error ? e.message : String(e),
-        });
-        return await cancel();
-      }
-    }
     // Returning to Welcome detaches and focuses this window. Wait for any peer's dialog
     // before doing that, and hold the turn until the native transition is complete.
     if (welcome && ctx.batch && !(await acquirePromptTurn())) {
@@ -491,7 +437,7 @@ async function onCloseRequested(deps: CloseDeps): Promise<boolean> {
       return false;
     }
     forgot = forgetTabs();
-    if (!forgot && (!welcome || remote.session)) maybeEditorService()?.flushSession?.();
+    if (!forgot && !welcome) maybeEditorService()?.flushSession?.();
     if (welcome) {
       await closeProject();
       forgot = false;
@@ -523,11 +469,6 @@ async function onCloseRequested(deps: CloseDeps): Promise<boolean> {
   }
 }
 
-async function discardRemoteChanges() {
-  // Unlike an unexpected transport loss, Don't Save must not keep these buffers for reattachment.
-  await Promise.all([...dirtyDocumentIds()].map((doc) => call(commands.docClose(doc))));
-}
-
 /**
  * Unsaved changes before this window opens another project in place or closes it. `project` names
  * the project in the prompt when this window doesn't hold it (a comparison window).
@@ -541,7 +482,7 @@ export async function confirmLeave(
   if (!(await closeDocumentWindows())) return false;
   // The phone opens with keepOpen on desktops with an explicit Close Project action.
   const retained = usePairedHost.getState()?.commands.includes("mobile_close_project");
-  const local = !saveConfirmed && !isRemoteWindow() && !retained;
+  const local = !saveConfirmed && !retained;
   const processes = local && workflowSettings().run.confirmTerminate ? await processNames(deps) : [];
   const agentTasks =
     local && confirmTerminateAgentsEnabled(useProject.getState().settings) ? await agentTasksForClose(deps) : [];

@@ -26,7 +26,6 @@ import { isDialogOpen, openDialog } from "./dialogs";
 import { useBranches } from "./gitMenuDialogs";
 import { saveVcsSetting } from "./settingsUi";
 import { formatTime } from "./model";
-import { githubHttpsFailureHelp } from "./githubHttpsFailure";
 import {
   allRepos,
   gitRepos,
@@ -58,7 +57,6 @@ import { formatPushOutcomes, partialPushReport, type RepoPushOutcome } from "./p
 import {
   currentRepo,
   currentRepoRoot,
-  notifySvnProjectUpdated,
   refreshNow,
   repoName,
   useVcs,
@@ -119,9 +117,6 @@ async function updateProject(rebase: boolean, repos: Array<string | null>) {
     ...others.map((repo): RemoteTarget<RemoteOp> => ({ repo, op: { op: "updateProjectBranch", rebase: false } })),
   );
   await runRemoteRound(targets, plan.length ? detail : undefined);
-  if (others.some((repo) => vcsKindOf(repo) === "subversion")) {
-    notifySvnProjectUpdated();
-  }
 }
 
 /** Reset to the Remote Branch: after confirming, drops local commits and takes the tracked branch. */
@@ -1662,10 +1657,8 @@ async function pushFailed(
         : tx(errorMessage(failures[0]!.error)),
     );
   }
-  const help = await githubHttpsFailureHelp(failures.map(({ error }) => errorMessage(error)));
   if (useProject.getState().project !== project) return false;
-  if (help) lines.push(help.message);
-  const actions = [...(pushReviewActions(review) ?? []), ...(help ? [help.action] : [])];
+  const actions = [...(pushReviewActions(review) ?? [])];
   if (partiallyApplied.length) actions.push(gitConsoleNotificationAction());
   notifications().notify({
     group: "vcs",

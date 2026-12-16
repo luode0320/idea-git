@@ -13,20 +13,13 @@ export function PushCheckStatus({
   outgoing: readonly { repo: string; commits: readonly Pick<Commit, "id">[] }[];
   onReview: () => void;
 }) {
-  const { repositories: checks, tests } = usePostCommitChecks();
+  const { repositories: checks } = usePostCommitChecks();
   const relevant = outgoing.flatMap<{ repo: string; check: { problems: CommitProblem[] | null } }>(
     ({ repo, commits }) => {
       const check = checks.get(repo);
       return check && commits.some(({ id }) => check.ids.includes(id)) ? [{ repo, check }] : [];
     },
   );
-  if (
-    tests &&
-    tests.targets.some((target) =>
-      outgoing.some(({ repo, commits }) => repo === target.repo && commits.some(({ id }) => id === target.id)),
-    )
-  )
-    relevant.push({ repo: "", check: tests });
   return (
     <>
       {relevant.some(({ check }) => !check.problems) && (

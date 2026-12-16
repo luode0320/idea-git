@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const vcsCommitFiles = vi.fn();
 const vcsCommitsChanges = vi.fn();
 const vcsFileAt = vi.fn();
-const svnRepositoryFileAt = vi.fn();
 vi.mock("@/platform/ipc", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/platform/ipc")>();
   const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
@@ -16,7 +15,6 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
       vcsCommitFiles: (repo: unknown, id: string) => vcsCommitFiles(repo, id),
       vcsCommitsChanges: (repo: unknown, ids: string[]) => vcsCommitsChanges(repo, ids),
       vcsFileAt: (path: string, rev: string) => vcsFileAt(path, rev),
-      svnRepositoryFileAt: (repo: string, path: string, rev: string) => svnRepositoryFileAt(repo, path, rev),
       vcsTags: () => ok([]),
       vcsLog: () => ok([]),
       vcsConfigGet: () => ok(null),
@@ -26,7 +24,7 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 
 import { useProject } from "@/platform/project";
 import { provideEditorService, type EditorInput } from "@/workbench/contributions";
-import { diffInput, readDiffSide, type DiffData } from "../diffInput";
+import { diffInput } from "../diffInput";
 import { CommitDetails } from "../log/CommitDetails";
 import { toLogChanges } from "../logChanges";
 import { DEFAULT_LOG_OPTIONS, useLogOptions } from "../logOptions";
@@ -67,7 +65,6 @@ beforeEach(() => {
   vcsCommitFiles.mockReset().mockResolvedValue({ status: "ok", data: files });
   vcsCommitsChanges.mockReset();
   vcsFileAt.mockReset();
-  svnRepositoryFileAt.mockReset();
   openInput.mockClear();
   activeInput.mockClear();
 });
@@ -122,49 +119,6 @@ describe("Git Log selection preview", () => {
       }),
       expect.anything(),
     );
-  });
-
-  it("loads diffs for both files when the SVN log is scoped to one working copy", async () => {
-    const a = "/workspace/projA";
-    const b = "/workspace/projB";
-    const outside = "/trunk/projA/MainA.java";
-    const revision = { ...commit, id: "35", shortId: "35", parents: [], repo: b };
-    const selected = commitKey(revision);
-    useVcs.setState({ root: "/workspace", repo: b, roots: [a, b], kinds: { [a]: "subversion", [b]: "subversion" } });
-    useGitLog.setState({
-      commits: [revision],
-      selected,
-      selection: [selected],
-      filters: { ...emptyFilters(), repositories: [b] },
-    });
-    vcsCommitsChanges.mockResolvedValue({
-      status: "ok",
-      data: [
-        { path: outside, kind: "modified", before: "30", after: "35" },
-        { path: "MainB.java", kind: "modified", before: "33", after: "35" },
-      ],
-    });
-    svnRepositoryFileAt.mockImplementation(async (_repo, _path, rev) => ({ status: "ok", data: `A r${rev}` }));
-    vcsFileAt.mockImplementation(async (_path, rev) => ({ status: "ok", data: `B r${rev}` }));
-    diffAsEditorTab(true);
-    render(<CommitDetails commits={[revision]} />);
-    const checkDiff = async (file: string, expected: string[]) => {
-      fireEvent.doubleClick(await screen.findByText(file));
-      const data = openInput.mock.lastCall![0].data as DiffData;
-      await expect(
-        Promise.all([readDiffSide(data.path, data.left), readDiffSide(data.path, data.right)]),
-      ).resolves.toEqual(expected);
-    };
-    await checkDiff("MainA.java", ["A r30", "A r35"]);
-    await checkDiff("MainB.java", ["B r33", "B r35"]);
-    expect(svnRepositoryFileAt.mock.calls).toEqual([
-      [b, outside, "30"],
-      [b, outside, "35"],
-    ]);
-    expect(vcsFileAt.mock.calls).toEqual([
-      [`${b}/MainB.java`, "33"],
-      [`${b}/MainB.java`, "35"],
-    ]);
   });
 
   it("opens no preview tab when diffs open in a separate window", async () => {

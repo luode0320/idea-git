@@ -11,8 +11,7 @@ the report.
 
 Include what you can of:
 
-- the affected version, platform, and whether remote development (`openidea-server`)
-  or plugins are involved;
+- the affected version and platform;
 - steps to reproduce, or a proof of concept;
 - the impact you expect, and any fix you suggest.
 

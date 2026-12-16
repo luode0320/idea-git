@@ -499,7 +499,7 @@
       "High density on a 4px grid. Compact mode is a first-class variant.",
       "Controls are quiet at rest: toolbar buttons and chips have no frame until hover.",
       "Semantic colour (status, VCS, diff, syntax) carries meaning and is never decoration.",
-      "Every colour and metric is a token in `src/styles/tokens.css`. Tokens are the public theme API for plugins."
+      "Every colour and metric is a token in `src/styles/tokens.css`. Tokens are the theming contract."
     ],
     "rules": [
       {
@@ -514,7 +514,7 @@
       },
       {
         "name": "The Token Only Rule",
-        "body": "Components never contain hex, `rgb()` or named colour literals. A new colour is a new token with a value in every theme variant, named for its purpose. Run `pnpm gen:theme-docs` afterwards.",
+        "body": "Components never contain hex, `rgb()` or named colour literals. A new colour is a new token with a value in every theme variant, named for its purpose.",
         "section": "colors"
       },
       {

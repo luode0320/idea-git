@@ -85,7 +85,7 @@ pub async fn window_drag_files(window: WebviewWindow, paths: Vec<PathBuf>) -> Id
 
 ide_command::desktop_domain!(window_start_drag, window_drag_files);
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

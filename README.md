@@ -107,3 +107,5 @@ and the [releases page](https://github.com/luode0320/idea-git/releases).
 2026-12-17 02:25:00 fix: [发布链路修复] 修复 clippy 警告与发布清单平台判定
 
 2026-12-17 02:40:00 fix: [发布调度修复] 修正 job 级 continue-on-error 表达式
+
+2026-12-17 02:46:23 fix: [发布与 CI 阻断修复] 修复可复用工作流权限链与跨平台 lint

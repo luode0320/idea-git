@@ -65,6 +65,8 @@ jobs:
     if: needs.prepare.outputs.tag != ''
     permissions:
       contents: write
+      actions: read
+      checks: read
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.prepare.outputs.tag }}

@@ -78,6 +78,8 @@ jobs:
   binaries:
     permissions:
       contents: write
+      actions: read
+      checks: read
     needs: create-release
     uses: ./.github/workflows/release-build.yml
     with:

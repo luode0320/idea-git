@@ -30,15 +30,10 @@ test("editor Git submenu offers the registered file and repository actions in gr
     /Reset HEAD…/,
     /Stash Changes…/,
     /Unstash Changes…/,
-    /GitHub/,
     /Manage Remotes…/,
     /Get from Version Control…/,
   ]);
   await expect(git.getByRole("separator")).toHaveCount(6);
-  await git.getByRole("menuitem", { name: "GitHub", exact: true }).hover();
-  for (const name of ["View Pull Requests", "Create Pull Request…", "Checkout Pull Request…", "Open on GitHub"]) {
-    await expect(page.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeEnabled();
-  }
 });
 
 test("editor Git submenu keeps repository actions disabled without Git", async ({ workbench: page }) => {
@@ -75,7 +70,6 @@ test("Project view Git submenu ends with Manage Remotes and Clone", async ({ wor
     .getByRole("menu")
     .filter({ has: page.getByRole("menuitem", { name: "Get from Version Control…", exact: true }) });
   const items = git.locator('[role="menuitem"], [role="menuitemcheckbox"]');
-  await expect(items.nth(-3)).toHaveText(/GitHub/);
   await expect(items.nth(-2)).toHaveText(/Manage Remotes…/);
   await expect(items.nth(-1)).toHaveText(/Get from Version Control…/);
   await git.getByRole("menuitem", { name: "Manage Remotes…", exact: true }).click();

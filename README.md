@@ -98,3 +98,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-16 21:58:17 refactor: [未使用代码与依赖清理] 按 knip 清理保护面导出与依赖
 
 2026-12-16 21:59:33 refactor: [Rust 清理与格式化] 删除裁剪残留死代码并统一 rustfmt
+
+2026-12-16 22:00:18 test: [e2e 过时用例清理] 删除依赖已裁功能的用例并保留 Git 覆盖

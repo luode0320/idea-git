@@ -36,13 +36,6 @@ test("the gutter only offers blame without Git roots once a linked target has co
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(annotate).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.locator(".cm-content").click();
-  await page.keyboard.press("Meta+Shift+A");
-  const search = page.getByRole("combobox");
-  const action = page.getByRole("option", { name: /Annotate with Git Blame/ });
-  await search.fill("Annotate with Git Blame");
-  await expect(action).toHaveCount(0);
-  await page.keyboard.press("Escape");
   expect(await ipcCalls(page, "vcs_line_hunks")).toEqual([]);
 
   await page.evaluate(async (path) => {
@@ -51,11 +44,6 @@ test("the gutter only offers blame without Git roots once a linked target has co
     await editorService().openFile(path);
   }, linked);
   await expect.poll(() => ipcCalls(page, "vcs_line_hunks")).toContainEqual({ path: linked });
-  await page.locator(".cm-content").click();
-  await page.keyboard.press("Meta+Shift+A");
-  await search.fill("Annotate with Git Blame");
-  await expect(action).toBeVisible();
-  await page.keyboard.press("Escape");
   await gutter.click({ button: "right" });
   await annotate.click();
   await expect(page.locator(`.cm-vcs-blame [data-commit="${"a".repeat(40)}"] .cm-vcs-blame-author`)).toHaveText(

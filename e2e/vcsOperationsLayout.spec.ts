@@ -25,9 +25,9 @@ test("VCS Operations keeps its centered title visible in a short window", async 
   await expect(commit).toBeFocused();
   await expect(commit.locator('[data-menu-number="1"]')).toBeVisible();
   await page.keyboard.press("End");
-  const history = menu.getByRole("menuitem", { name: /^Show Local History/ });
-  await expect(history).toBeFocused();
-  await expect(history).toBeInViewport({ ratio: 1 });
+  const last = menu.getByRole("menuitem", { name: /^Resolve Conflicts…/ });
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
   await expect.poll(() => popup.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual((await popup.boundingBox())!.y);
   await page.keyboard.press("Escape");
@@ -62,6 +62,6 @@ test("VCS Operations offers repository setup and Local History outside Git", asy
   });
 
   const menu = page.getByRole("menu", { name: "VCS Operations", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveText([/Create Git Repository…/, /Show Local History/]);
+  await expect(menu.getByRole("menuitem")).toHaveText([/Create Git Repository…/]);
   await expect(menu.getByRole("menuitem", { name: /^Create Git Repository…/ })).toBeFocused();
 });

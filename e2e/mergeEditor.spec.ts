@@ -521,38 +521,6 @@ test("applies the non-conflicting changes on opening when asked to, and that is 
   expect(await text(result(page))).toContain("\nC\n");
 });
 
-test("Find Action runs merge commands with the editor context and clears it on external focus", async ({ page }) => {
-  await mountMerge(page);
-  await result(page).locator(".cm-content").click();
-  await page.keyboard.press("Meta+Shift+A");
-  const query = page.getByRole("combobox", { name: "Search query" });
-  await query.fill("Resolve Simple Conflicts");
-  await expect(page.locator("#se-results")).toContainText("Resolve Simple Conflicts");
-  await query.press("Enter");
-  await expect(status(page)).toHaveText("1 change left, 1 conflict");
-  await expect(query).toHaveCount(0);
-  await page.keyboard.press("Meta+Shift+A");
-  await query.fill("Revert Conflict Resolution");
-  await expect(page.locator("#se-results")).toContainText("Revert Conflict Resolution");
-  await query.press("Enter");
-  await expect(status(page)).toHaveText("3 changes left, 2 conflicts");
-  expect((await text(result(page))).trimEnd()).toBe(BASE.trimEnd());
-
-  await page.evaluate(() => {
-    const button = document.createElement("button");
-    button.id = "outside-merge";
-    document.body.append(button);
-    button.focus();
-  });
-  expect(
-    await page.evaluate(async () => {
-      const path = "/src/platform/actions.ts";
-      return (await import(path)).executeAction("merge.resolveSimple");
-    }),
-  ).toBe(false);
-  await expect(status(page)).toHaveText("3 changes left, 2 conflicts");
-});
-
 test("merge actions follow the focused instance and survive a context menu", async ({ page }) => {
   await mountMerge(page);
   await page.evaluate(async () => {

@@ -9,26 +9,11 @@ import { getAllWindows, getCurrentWindow } from "@tauri-apps/api/window";
 import { emitTo, TauriEvent } from "@tauri-apps/api/event";
 import { isTauri } from "./ipc";
 
-export type AuxKind =
-  | "settings"
-  | "comparison"
-  | "diff"
-  | "editor"
-  | "toolwindow"
-  | "new-project"
-  | "clone";
+export type AuxKind = "settings" | "comparison" | "diff" | "editor" | "toolwindow" | "new-project" | "clone";
 
 /** Kinds with several windows per parent (`<kind>-<parent>-<n>`); the others have one (`<kind>-<parent>`). */
 const MULTIPLE: ReadonlySet<AuxKind> = new Set(["comparison", "diff", "editor", "toolwindow"]);
-const KINDS: readonly AuxKind[] = [
-  "settings",
-  "comparison",
-  "diff",
-  "editor",
-  "toolwindow",
-  "new-project",
-  "clone",
-];
+const KINDS: readonly AuxKind[] = ["settings", "comparison", "diff", "editor", "toolwindow", "new-project", "clone"];
 /** Kinds that show none of the parent's documents (`AuxKind::shares_documents` in windows.rs). */
 const WITHOUT_DOCUMENTS: ReadonlySet<AuxKind> = new Set(["settings", "new-project", "clone", "toolwindow"]);
 

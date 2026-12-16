@@ -136,7 +136,6 @@ export function customScopes(): CustomScope[] {
   return scopes;
 }
 
-
 export function saveCustomScopes(scopes: CustomScope[]) {
   const root = useProject.getState().project?.root ?? null;
   const clean = validScopes(scopes).map((s) => ({ name: s.name.trim(), pattern: s.pattern.trim() }));

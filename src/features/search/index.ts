@@ -11,12 +11,7 @@ import { shortcutLabel } from "@/platform/keymap";
 import { isSameOrInside } from "@/platform/paths";
 import { useProject } from "@/platform/project";
 import { isVirtualUri } from "@/platform/virtualDocs";
-import {
-  maybeEditorService,
-  registerMenuGroup,
-  registerOverlay,
-  registerToolWindow,
-} from "@/workbench/contributions";
+import { maybeEditorService, registerMenuGroup, registerOverlay, registerToolWindow } from "@/workbench/contributions";
 import { BookmarkPopupsOverlay } from "./bookmarks/BookmarkPopups";
 import { bookmarkGutter } from "./bookmarks/gutter";
 import {

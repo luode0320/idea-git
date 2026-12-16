@@ -389,7 +389,6 @@ export function keyLike(like: string, path: string): string {
   return isLibKey(like) ? like.slice(0, like.indexOf(LIB_SEP, LIB_PREFIX.length) + 1) + path : path;
 }
 
-
 /**
  * Adds contributed roots (folders outside the project, e.g. scratches, and
  * groups of them like External Libraries) after the project root. Each folder

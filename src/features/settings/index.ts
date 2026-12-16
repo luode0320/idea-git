@@ -21,16 +21,8 @@ import { useProject } from "@/platform/project";
 import { provideSettingsSearchIndex, registerOverlay } from "@/workbench/contributions";
 import { windowBackgroundHex } from "@/workbench/theme";
 import { NEW_PROJECTS_PAGE, settingsActions } from "./actions";
-import {
-  LazySettingsDialog,
-  loadBuiltinPages,
-  unloadBuiltinPages,
-} from "./dialog/LazySettingsDialog";
-import {
-  openSettings,
-  trackPageHistoryActions,
-  useSettingsDialog,
-} from "./model/staging";
+import { LazySettingsDialog, loadBuiltinPages, unloadBuiltinPages } from "./dialog/LazySettingsDialog";
+import { openSettings, trackPageHistoryActions, useSettingsDialog } from "./model/staging";
 import {
   appearanceToggleActions,
   navigationBarActions,

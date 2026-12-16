@@ -286,7 +286,10 @@ describe("Update Project result notification", () => {
     const earlier = useVcsConsole.getState().lines.length;
     await runRemoteRound([client, server].map((repo) => ({ repo, op })));
     expect(remoteRepos).toEqual([client, server]);
-    const lines = useVcsConsole.getState().lines.slice(earlier).map(({ text }) => text);
+    const lines = useVcsConsole
+      .getState()
+      .lines.slice(earlier)
+      .map(({ text }) => text);
     expect(lines).toEqual(expect.arrayContaining(["git pull (client)", "git pull (server)"]));
   });
 

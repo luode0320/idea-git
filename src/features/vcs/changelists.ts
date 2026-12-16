@@ -4,13 +4,7 @@
  * active one); the state is persisted per project in `.openidea/changelists.json`.
  */
 import { create } from "zustand";
-import type {
-  Changelist,
-  ChangelistState,
-  CommitApplySource,
-  FileStatus,
-  PendingCommitApply,
-} from "@/bindings";
+import type { Changelist, ChangelistState, CommitApplySource, FileStatus, PendingCommitApply } from "@/bindings";
 import { call, commands, isTauri } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
 import { setLocalChanges, type LocalChangelist } from "@/workbench/contributions";

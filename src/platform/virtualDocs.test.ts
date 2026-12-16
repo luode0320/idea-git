@@ -208,8 +208,7 @@ describe("Git revision URIs", () => {
 });
 
 describe("virtualDocument cache", () => {
-  const hex = (s: string) =>
-    Array.from(new TextEncoder().encode(s), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = (s: string) => Array.from(new TextEncoder().encode(s), (b) => b.toString(16).padStart(2, "0")).join("");
   const revisionUri = (i: number) =>
     `git-revision:${hex(JSON.stringify({ repo: "/p", revision: "abc123", path: `src/a${i}.ts` }))}/a${i}.ts`;
 

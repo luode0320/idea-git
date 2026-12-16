@@ -259,7 +259,6 @@ export function validateRemote(root: unknown): RemoteSettings {
   };
 }
 
-
 export type DeploymentConnection =
   | { kind: "local" }
   | { kind: "sftp"; ssh: string }

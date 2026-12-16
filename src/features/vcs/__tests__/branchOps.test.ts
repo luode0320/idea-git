@@ -651,7 +651,6 @@ it("refreshes tracking branches in the deletion repository without replacing the
   await vi.waitFor(() => expect(mocks.restoreBranch).toHaveBeenCalledWith("/p/back", expect.anything()));
 });
 
-
 it("keeps the local open action when another worktree holds the branch", async () => {
   const path = "C:/src/project-worktree";
   useRemote.setState({ session: null });

@@ -618,7 +618,9 @@ export function copySelection(cut: boolean) {
     selectedNodes().filter((n) => (cut ? mutable(n) : !n.root && !n.group && !isUnavailablePath(n.path))),
   );
   if (!paths.length) return;
-  const osWrite = osClipboard().setFiles(paths).catch(() => false);
+  const osWrite = osClipboard()
+    .setFiles(paths)
+    .catch(() => false);
   setClipboard({ paths, cut, osWrite });
 }
 
@@ -687,8 +689,7 @@ export async function paste(target = targetFolder()) {
   const { clipboard } = get();
   // The last copy is the one the user expects to paste, so another app's files
   // win over ours — unless they are the copy we handed to the OS ourselves.
-  if (external.length && !sameFiles(external, clipboard?.paths))
-    return pasteFromOsClipboard(external, target);
+  if (external.length && !sameFiles(external, clipboard?.paths)) return pasteFromOsClipboard(external, target);
   if (!clipboard?.paths.length) {
     if (await pasteImage(target)) return;
     if (await pasteJavaCode(target)) return;

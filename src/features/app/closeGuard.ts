@@ -11,15 +11,7 @@
  * `general.closeWithoutWelcome` is on, in which case it closes. When
  * `general.closeTabsWithWindow` is on, that close drops the saved editor tabs.
  */
-import {
-  IpcError,
-  commands,
-  isCancelled,
-  isTauri,
-  onIdeEvent,
-  type ProjectInfo,
-  type Settings,
-} from "@/platform/ipc";
+import { IpcError, commands, isCancelled, isTauri, onIdeEvent, type ProjectInfo, type Settings } from "@/platform/ipc";
 import { t } from "@/platform/i18n";
 import { usePairedHost } from "@/platform/hostCommands";
 import { suspendKeyboardDispatch } from "@/platform/keymap";

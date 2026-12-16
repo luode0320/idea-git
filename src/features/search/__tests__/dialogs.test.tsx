@@ -8,9 +8,8 @@ vi.mock("../common/open", async (orig) => ({
 
 const contributions = await import("@/workbench/contributions");
 const { RecentPopupsOverlay, RECENT_FILES_SIZE_KEY } = await import("../recent/RecentPopups");
-const { cycleSwitcher, showRecentPopup, hideRecentPopup, useRecentFiles, useRecentPopup } = await import(
-  "../recent/store"
-);
+const { cycleSwitcher, showRecentPopup, hideRecentPopup, useRecentFiles, useRecentPopup } =
+  await import("../recent/store");
 const { openLocation } = await import("../common/open");
 
 const tick = () => act(() => new Promise((r) => setTimeout(r, 100)));
@@ -99,10 +98,7 @@ describe("Recent Files multi-selection", () => {
     click(2, { shiftKey: true });
     expect(options().filter((r) => r.getAttribute("aria-selected") === "true")).toHaveLength(3);
     click(1, { metaKey: true });
-    expect(options().filter((r) => r.getAttribute("aria-selected") === "true")).toEqual([
-      options()[0],
-      options()[2],
-    ]);
+    expect(options().filter((r) => r.getAttribute("aria-selected") === "true")).toEqual([options()[0], options()[2]]);
     expect(openLocation).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: "index" } });
     expect(options().filter((r) => r.getAttribute("aria-selected") === "true")).toHaveLength(1);

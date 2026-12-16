@@ -12,7 +12,7 @@ const section = [
   "",
   "| Name | Value |",
   "| --- | --- |",
-  "| row-{n} | \"<title> failed |",
+  '| row-{n} | "<title> failed |',
   "",
   "```ts",
   "const value{n} = {n} + 1;",

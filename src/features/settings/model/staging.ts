@@ -118,7 +118,7 @@ export function openSettings(pageId?: string, opts: { newProjects?: boolean; glo
     globalBase: opts.globalBase ?? base,
     newProjects,
     staged: {},
-      stagedExternal: {},
+    stagedExternal: {},
     externalApplied: {},
     history: { stack: [target.pageId], index: 0 },
     saving: false,

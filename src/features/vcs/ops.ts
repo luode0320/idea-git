@@ -431,10 +431,7 @@ export async function runRemoteRound<Op extends RemoteOp>(
                           : op.op;
       const description = target.detail ?? name ?? detail;
       logConsole("cmd", `git ${command}${description ? ` (${description})` : ""}`);
-      if (
-        (op.op === "updateProjectBranch" || (op.op === "pull" && !op.expectedBranch)) &&
-        targets.length > 1
-      ) {
+      if ((op.op === "updateProjectBranch" || (op.op === "pull" && !op.expectedBranch)) && targets.length > 1) {
         // oxlint-disable-next-line no-await-in-loop -- this check decides whether this target is skipped before the next command
         const info = await call(commands.vcsBranchInfo(repo)).catch(() => null);
         if (info && (!info.head || !info.upstream)) {
@@ -590,8 +587,7 @@ export async function runRemoteRound<Op extends RemoteOp>(
           actions: actions.length ? actions : undefined,
         });
       }
-      if (!reported && isUpdate(first) && updated.length)
-        await notifyUpdated(updated, "vcs.remote.updated");
+      if (!reported && isUpdate(first) && updated.length) await notifyUpdated(updated, "vcs.remote.updated");
       return failures;
     }
     if (restoreError !== null) {

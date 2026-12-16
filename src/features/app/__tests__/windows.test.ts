@@ -123,13 +123,7 @@ beforeEach(() => {
   workspaceAttach.mockReset();
   workspaceUpdate.mockReset();
   projectCurrent.mockReset();
-  for (const f of [
-    windowOpenProject,
-    windowOpenFiles,
-    windowGroupJoin,
-    windowGroupSelect,
-    windowTakeLaunch,
-  ])
+  for (const f of [windowOpenProject, windowOpenFiles, windowGroupJoin, windowGroupSelect, windowTakeLaunch])
     f.mockReset();
   windowGroupJoin.mockResolvedValue(ok(null));
   windowGroupSelect.mockResolvedValue(ok(null));
@@ -229,7 +223,6 @@ describe("replacing a project in this window", () => {
     expect(openProject).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
   });
-
 });
 
 describe("a recent project opened with a modifier key", () => {

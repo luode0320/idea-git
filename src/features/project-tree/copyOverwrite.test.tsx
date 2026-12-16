@@ -156,9 +156,7 @@ describe("a file pasted or dropped where it already is", () => {
     await act(() => pasteFiles("/alias/a.txt"));
     fireEvent.change(screen.getByLabelText("New name"), { target: { value: "edited.txt" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    await waitFor(() =>
-      expect(imported).toHaveBeenCalledExactlyOnceWith("/alias/a.txt", "/p/src/edited.txt"),
-    );
+    await waitFor(() => expect(imported).toHaveBeenCalledExactlyOnceWith("/alias/a.txt", "/p/src/edited.txt"));
     expect(askMock).not.toHaveBeenCalled();
   });
 
@@ -198,7 +196,6 @@ describe("a file pasted or dropped where it already is", () => {
     expect(size("/p/src/a.txt")).toBe(7);
     expect(size("/p/src/a copy.txt")).toBe(7);
   });
-
 });
 
 describe("an overwrite that fails", () => {

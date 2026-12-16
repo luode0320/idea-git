@@ -50,7 +50,6 @@ export interface DiffLine {
   text: string;
 }
 
-
 export type LspPopup =
   | {
       /** Read-only file contents shown without creating an editor tab (Project Quick Preview). */

@@ -21,13 +21,7 @@ vi.mock("@/platform/ipc", async (orig) => {
   };
 });
 
-
-const {
-  claimAutoSync,
-  installAutoSync,
-  syncedStorage,
-  writeSyncedStorage,
-} = await import("../settingsSync");
+const { claimAutoSync, installAutoSync, syncedStorage, writeSyncedStorage } = await import("../settingsSync");
 const { useProject } = await import("@/platform/project");
 
 describe("Settings Sync storage", () => {

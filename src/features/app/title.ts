@@ -31,21 +31,13 @@ export function installWindowTitle(): () => void {
     const { project, settings } = useProject.getState();
     const fullPath = settings?.appearance?.fullPathInTitle === true;
     const active = useEditorRegistry.getState().active;
-    const title = windowTitle(
-      project?.displayName || project?.name,
-      active?.tabPath ?? active?.ctx.path,
-      fullPath,
-    );
+    const title = windowTitle(project?.displayName || project?.name, active?.tabPath ?? active?.ctx.path, fullPath);
     if (title === last) return;
     last = title;
     if (typeof document !== "undefined") document.title = title;
     setNative?.(title);
   };
   update();
-  const unsubs = [
-    useProject.subscribe(update),
-    useEditorRegistry.subscribe(update),
-    useI18n.subscribe(update),
-  ];
+  const unsubs = [useProject.subscribe(update), useEditorRegistry.subscribe(update), useI18n.subscribe(update)];
   return () => unsubs.forEach((u) => u());
 }

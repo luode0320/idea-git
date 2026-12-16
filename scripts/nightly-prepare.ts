@@ -11,13 +11,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  cargoVersion,
-  edit,
-  parseVersion,
-  setCargoVersion,
-  setJsonVersion,
-} from "./release-prepare.ts";
+import { cargoVersion, edit, parseVersion, setCargoVersion, setJsonVersion } from "./release-prepare.ts";
 
 /** The nightly channel's updater manifest: the rolling `nightly` release (nightly.yml). */
 export const NIGHTLY_ENDPOINT = "https://github.com/luode0320/idea-git/releases/download/nightly/latest.json";

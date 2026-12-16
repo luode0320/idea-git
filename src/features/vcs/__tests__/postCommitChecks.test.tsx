@@ -54,9 +54,7 @@ it("checks consecutive commits together and shows the result only for the select
     })
     .mockResolvedValueOnce({ status: "ok", data: [] });
   vi.spyOn(commands, "vcsFileAt").mockImplementation(async (path, rev) =>
-    path.endsWith("/a.ts") && rev === "second"
-      ? { status: "ok", data: committed }
-      : { status: "ok", data: original },
+    path.endsWith("/a.ts") && rev === "second" ? { status: "ok", data: committed } : { status: "ok", data: original },
   );
   vi.spyOn(commands, "vcsDiffEntries").mockResolvedValue({ status: "ok", data: [null] });
   vi.spyOn(commands, "vcsDiffHunks").mockResolvedValue([

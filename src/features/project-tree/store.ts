@@ -118,14 +118,7 @@ function storedOptions(): ViewOptions {
 }
 
 /** IDEA's Project view panes ("Project ▾" in the tool window header). */
-type BuiltinViewMode =
-  | "unity"
-  | "unreal"
-  | "project"
-  | "projectFiles"
-  | "openFiles"
-  | "changedFiles"
-  | "scratches";
+type BuiltinViewMode = "unity" | "unreal" | "project" | "projectFiles" | "openFiles" | "changedFiles" | "scratches";
 
 export type ViewMode = BuiltinViewMode | ProjectViewPaneId;
 type CachedDirectoryProjection = DirectoryProjection & { options: ViewOptions };
@@ -281,11 +274,7 @@ let memo: {
 const EMPTY_MODEL: TreeModel = { roots: [], children: new Map(), byKey: new Map(), keyOfPath: new Map() };
 
 const filesOf = (s: ProjectTreeState) =>
-  s.mode === "openFiles"
-    ? s.openFiles
-    : s.mode === "changedFiles"
-      ? s.changedFiles
-      : null;
+  s.mode === "openFiles" ? s.openFiles : s.mode === "changedFiles" ? s.changedFiles : null;
 
 function treeOptions(s: ProjectTreeState): TreeOptions {
   if (s.mode === "unity" && s.unity && s.root) return { ...s.options, compact: false, unityRoot: s.root };

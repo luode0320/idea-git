@@ -661,7 +661,6 @@ const ToolWindowFrame = createContext<{ tw: ToolWindowContribution; setOwnHeader
   null,
 );
 
-
 /** A sub-page a tool window shows as a phone page: the shell's top bar leads back from it. */
 export interface ToolWindowPageNav {
   title: ReactNode;

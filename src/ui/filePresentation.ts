@@ -9,7 +9,15 @@ import { useDetectedRoots, useEffectiveRoots, useProjectRoots, type AttachedProj
 import { useProjectPresentation } from "@/platform/projectPresentation";
 import { projectScopeForPath } from "./folderPresentation";
 
-export type JvmTypeKind = "class" | "abstractClass" | "interface" | "enum" | "record" | "annotation" | "exception" | "object";
+export type JvmTypeKind =
+  | "class"
+  | "abstractClass"
+  | "interface"
+  | "enum"
+  | "record"
+  | "annotation"
+  | "exception"
+  | "object";
 
 export interface JvmPresentation {
   kind: JvmTypeKind | null;

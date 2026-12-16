@@ -1,5 +1,3 @@
-
-
 export interface GitActionContext {
   repositories: string[];
   branch: { name: string; fullRef: string; remote: boolean } | null;

@@ -446,7 +446,9 @@ function CopyDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const nameError = (siblings: string[]) =>
-    single ? validateName(name, { siblings, caseInsensitive, windows: usePlatform.getState().os === "windows" }).error : null;
+    single
+      ? validateName(name, { siblings, caseInsensitive, windows: usePlatform.getState().os === "windows" }).error
+      : null;
   const error = request.paths.some((p) => isSameOrInside(dest, p) && dest !== parentOf(p))
     ? "Cannot copy a folder into itself"
     : nameError(taken.names);

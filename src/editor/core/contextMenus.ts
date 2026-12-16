@@ -449,11 +449,7 @@ function localHistoryMenu(path: string): MenuItem {
  * navigation, clipboard, rename, run/VCS). The desktop's nested submenus (Folding, Refactor,
  * Rename, comparing, opening elsewhere) is left to the desktop.
  */
-function phoneEditorMenu(
-  slot: EditorSlot,
-  view: NonNullable<EditorSlot["view"]>,
-  caretLine: number,
-): MenuItem[] {
+function phoneEditorMenu(slot: EditorSlot, view: NonNullable<EditorSlot["view"]>, caretLine: number): MenuItem[] {
   const hasSel = !view.state.selection.main.empty;
   const editing = !view.state.readOnly;
   return [

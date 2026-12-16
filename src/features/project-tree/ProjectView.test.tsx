@@ -1288,7 +1288,6 @@ describe("ProjectView", () => {
       move(-5);
       release();
       expect(dragOut.dragOut).toHaveBeenCalledOnce();
-
     } finally {
       dragOut.canDragOut.mockReturnValue(false);
       dragOut.dragOut.mockClear();

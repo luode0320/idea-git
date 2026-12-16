@@ -416,9 +416,7 @@ function extend(slot: EditorSlot) {
   if (!view) return;
   const currents = view.state.selection.ranges.map((r) => ({ from: r.from, to: r.to }));
   const prev = stacks.get(slot) ?? [];
-  const results = currents.map((c, i) =>
-    extendSelection(prev[i] ?? emptyStack(), c, syntaxCandidates(view.state, c)),
-  );
+  const results = currents.map((c, i) => extendSelection(prev[i] ?? emptyStack(), c, syntaxCandidates(view.state, c)));
   stacks.set(
     slot,
     results.map((r) => r.state),

@@ -179,14 +179,7 @@ import { OperationBanner } from "./operations";
 import { UnavailableReposBanner } from "./UnavailableReposBanner";
 import { runOp } from "./ops";
 import { ShelfPanel, loadShelves, useShelf } from "./shelf";
-import {
-  annotateLabel,
-  existsOnDisk,
-  localChangesMayBeAside,
-  refreshNow,
-  useAnyGit,
-  useVcs,
-} from "./store";
+import { annotateLabel, existsOnDisk, localChangesMayBeAside, refreshNow, useAnyGit, useVcs } from "./store";
 import { useCommitTargetsGit } from "./commitSelection";
 import { RepoColor } from "./RepoColor";
 import { StashesPanel } from "./StashesPanel";

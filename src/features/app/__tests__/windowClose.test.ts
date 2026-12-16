@@ -165,7 +165,6 @@ describe("Save All leaves a named document dirty", () => {
     slot.model.setReadOnly(false);
     await expect(confirmLeave(deps)).resolves.toBe(true);
   });
-
 });
 
 describe("native window close", () => {
@@ -356,7 +355,6 @@ describe("native window close", () => {
     expect(keep).toHaveBeenCalledOnce();
     expect(deps.onSaveFailed).toHaveBeenCalledOnce();
   });
-
 });
 
 // A quit can start outside the window (Dock, logout, another window): its prompts are drawn
@@ -654,5 +652,4 @@ describe("quitting from outside the window", () => {
     expect(armAutoResume).toHaveBeenCalledTimes(1);
     expect(armAutoResume).toHaveBeenCalledWith(["t1"], true);
   });
-
 });

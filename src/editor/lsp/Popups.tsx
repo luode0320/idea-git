@@ -515,7 +515,6 @@ function ListPopup({ popup }: { popup: Extract<LspPopup, { kind: "list" }> }) {
   );
 }
 
-
 /** Overlay host: renders the current popup, if any. */
 export function LspPopups() {
   const popup = useLspPopup((s) => s.popup);

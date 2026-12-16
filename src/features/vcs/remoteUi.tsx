@@ -54,14 +54,7 @@ import {
 } from "./pushInspection";
 import { splitTracked, type PushOp } from "./pushTarget";
 import { formatPushOutcomes, partialPushReport, type RepoPushOutcome } from "./pushReport";
-import {
-  currentRepo,
-  currentRepoRoot,
-  refreshNow,
-  repoName,
-  useVcs,
-  vcsKindOf,
-} from "./store";
+import { currentRepo, currentRepoRoot, refreshNow, repoName, useVcs, vcsKindOf } from "./store";
 import { stripRemotePrefix, TargetBranchInput } from "./TargetBranchInput";
 import styles from "./common.module.css";
 import { useRowHeight } from "@/ui/density";

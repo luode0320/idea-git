@@ -574,7 +574,6 @@ describe("Settings dialog", () => {
       removeForward();
     }
   });
-
 });
 
 describe("native Settings window root", () => {

@@ -530,33 +530,33 @@ export function CloneDialog({
           <source.component url={url} onUrl={setUrl} onClone={(u) => void clone(u)} disabled={busy} />
         </div>
       ) : (
-          <div className={styles.fieldRow}>
-            <label htmlFor="vcs-clone-url">
-              <T>URL:</T>
-            </label>
-            <div ref={urlField} className={styles.comboField}>
-              {/* The Clone button lives outside this multi-field form. Give Enter a native submit target. */}
-              <button type="submit" hidden disabled={!!invalid || busy} />
-              <Input
-                id="vcs-clone-url"
-                data-autofocus
-                variant="bare"
-                className={styles.fieldInput}
-                value={url}
-                disabled={busy}
-                placeholder="https://github.com/user/repository.git"
-                onChange={(e) => setUrl(e.target.value)}
-              />
-              <IconButton
-                icon="chevron-down"
-                size="normal"
-                className={styles.fieldButton}
-                title={recentUrls.length ? "Recent repository URLs" : "No recent repository URLs"}
-                disabled={busy || !recentUrls.length}
-                onClick={showUrlHistory}
-              />
-            </div>
+        <div className={styles.fieldRow}>
+          <label htmlFor="vcs-clone-url">
+            <T>URL:</T>
+          </label>
+          <div ref={urlField} className={styles.comboField}>
+            {/* The Clone button lives outside this multi-field form. Give Enter a native submit target. */}
+            <button type="submit" hidden disabled={!!invalid || busy} />
+            <Input
+              id="vcs-clone-url"
+              data-autofocus
+              variant="bare"
+              className={styles.fieldInput}
+              value={url}
+              disabled={busy}
+              placeholder="https://github.com/user/repository.git"
+              onChange={(e) => setUrl(e.target.value)}
+            />
+            <IconButton
+              icon="chevron-down"
+              size="normal"
+              className={styles.fieldButton}
+              title={recentUrls.length ? "Recent repository URLs" : "No recent repository URLs"}
+              disabled={busy || !recentUrls.length}
+              onClick={showUrlHistory}
+            />
           </div>
+        </div>
       )}
 
       <div className={styles.fieldRow}>

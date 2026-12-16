@@ -8,7 +8,10 @@ it("keeps open projects missing from history and folds windows sharing a locatio
   const closed = { ...local, path: "/other/app" };
   const recent = [closed, local];
   const groups = groupProjects(recent, [a, { ...a, current: true }, extra]);
-  expect(groups.open).toEqual([local, { path: "/work/extra", name: "app (new window)", branch: null, openedAtMs: null }]);
+  expect(groups.open).toEqual([
+    local,
+    { path: "/work/extra", name: "app (new window)", branch: null, openedAtMs: null },
+  ]);
   expect(groups.recent).toEqual([closed]);
   expect(groupProjects(recent, []).recent).toEqual(recent);
 });

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>İndir</b></a>
+  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>İndir</b></a>
 </p>
 
 OpenIDEA, IntelliJ IDEA'nın çalışma biçimini (kısayol tuşlarını, araç pencerelerini,

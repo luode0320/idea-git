@@ -123,7 +123,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
               type="button"
               className={styles.link}
               onClick={() =>
-                void openExternalUrl("https://github.com/l0ng-ai/openidea/issues/new/choose").catch(() => {})
+                void openExternalUrl("https://github.com/luode0320/idea-git/issues/new/choose").catch(() => {})
               }
             >
               {t("app.about.reportIssue")}

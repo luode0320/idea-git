@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Download</b></a>
 </p>
 
 OpenIDEA brings the IntelliJ IDEA way of working — its keymap, its tool windows,
@@ -106,3 +106,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-16 23:51:36 chore: [发布第一版] 推进应用版本到 0.1.61
 
 2026-12-17 00:17:16 docs: [发布版本同步] 将计划文档版本基线更新为 0.1.61
+
+2026-12-17 01:04:30 chore: [更新源切换] 切换到本仓库更新源并配置自有签名密钥

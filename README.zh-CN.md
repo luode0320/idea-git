@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>下载</b></a>
+  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>下载</b></a>
 </p>
 
 OpenIDEA 把 IntelliJ IDEA 的使用方式（快捷键、工具窗口、随处搜索的习惯）带到一个以 Rust

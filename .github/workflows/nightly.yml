@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   prepare:
-    if: github.repository == 'l0ng-ai/openidea'
+    if: github.repository == 'luode0320/idea-git'
     permissions:
       contents: write
     runs-on: ubuntu-latest

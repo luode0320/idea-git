@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>Скачать</b></a>
+  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Скачать</b></a>
 </p>
 
 OpenIDEA переносит привычные для пользователей IntelliJ IDEA сочетания клавиш, окна инструментов

@@ -572,7 +572,7 @@ pub fn updates_configured<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
     !config_endpoints(app).is_empty() || update_endpoint_env().is_some()
 }
 
-const CNB_ENDPOINT: &str = "https://cnb.cool/l0ng-ai/openidea/-/releases/latest/download/latest.json";
+const CNB_ENDPOINT: &str = "https://github.com/luode0320/idea-git/releases/latest/download/latest.json";
 
 fn config_endpoints<R: tauri::Runtime>(app: &AppHandle<R>) -> Vec<String> {
     app.config()
@@ -586,9 +586,9 @@ fn config_endpoints<R: tauri::Runtime>(app: &AppHandle<R>) -> Vec<String> {
 }
 
 /// The Stable channel's GitHub manifest, `plugins.updater.endpoints` of a stable build.
-const STABLE_ENDPOINT: &str = "https://github.com/l0ng-ai/openidea/releases/latest/download/latest.json";
+const STABLE_ENDPOINT: &str = "https://github.com/luode0320/idea-git/releases/latest/download/latest.json";
 /// The Nightly channel's manifest, which `scripts/nightly-prepare.ts` writes into a nightly build.
-const NIGHTLY_ENDPOINT: &str = "https://github.com/l0ng-ai/openidea/releases/download/nightly/latest.json";
+const NIGHTLY_ENDPOINT: &str = "https://github.com/luode0320/idea-git/releases/download/nightly/latest.json";
 
 /// The endpoints tried in order. The build's configured endpoint serves its own channel and
 /// the other channel's manifest is the official one. Stable tries `source` first and the other

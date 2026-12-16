@@ -91,7 +91,7 @@ You can pass variables on the command line or place them in a local `.env` file 
 | `RUNNER_COUNT`       | `4`                                   | Number of concurrent runner replicas                                   |
 | `RUNNER_NAME_PREFIX` | `openidea-runner`                     | Runner name prefix; registers as `<prefix>-1`, `<prefix>-2`, …         |
 | `RUNNER_LABELS`      | `openidea-selfhosted`                 | Comma-separated labels attached to each runner                         |
-| `REPO_URL`           | `https://github.com/l0ng-ai/openidea` | Target GitHub repository URL                                           |
+| `REPO_URL`           | `https://github.com/luode0320/idea-git` | Target GitHub repository URL                                           |
 | `RUNNER_TOKEN`       | _(empty)_                             | One-time registration token (required only when registering new slots) |
 
 ## Troubleshooting & Tips

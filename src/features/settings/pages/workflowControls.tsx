@@ -8,7 +8,7 @@ import clsx from "clsx";
 import { Checkbox, IconButton, Input } from "@/ui";
 import { NumberInput, Row, SearchLabel, Toggle } from "../components/Form";
 import { useLabelMatch, useSetting } from "../components/context";
-import { selectPage, type Scope } from "../model/staging";
+import type { Scope } from "../model/staging";
 import styles from "./Workflow.module.css";
 
 export function BoundToggle({
@@ -123,15 +123,6 @@ export function RadioRow<V extends string>({
         ))}
       </div>
     </Row>
-  );
-}
-
-/** Link-style button that jumps to another settings page. */
-export function PageLink({ page, children }: { page: string; children: ReactNode }) {
-  return (
-    <button type="button" className={styles.link} onClick={() => selectPage(page)}>
-      {children}
-    </button>
   );
 }
 

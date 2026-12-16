@@ -3,7 +3,7 @@ import type { KnipConfig } from "knip";
 const config: KnipConfig = {
   // Entries come from the Vite (index.html), Vitest, Playwright and package.json script plugins.
   project: [
-    "src/**/*.{ts,tsx,css}",
+    "src/**/*.{ts,tsx,css,mdx}",
     "!src/editor/core/cm/angular/parser.terms.ts",
     "!src/editor/core/cm/jsp/parser.terms.ts",
     "!src/editor/core/cm/astro/parser.terms.ts",
@@ -14,7 +14,7 @@ const config: KnipConfig = {
   ],
   ignoreExportsUsedInFile: true,
   // System tools used by formatting and language smoke fixtures.
-  ignoreBinaries: ["rustfmt", "rustup", "composer", "make", "svn", "svnadmin", "p4"],
+  ignoreBinaries: ["rustfmt"],
   // Referenced from src/styles/fonts.css by @font-face url(), which the CSS compiler below
   // does not see.
   ignoreDependencies: ["@fontsource-variable/inter", "@fontsource-variable/jetbrains-mono"],

@@ -189,14 +189,7 @@ export function schemeGroups(
  */
 export type PluginThemePreview = (theme: PluginThemeRef | null | "selected") => void;
 
-let pluginThemePreview: PluginThemePreview | null = null;
-
-export function providePluginThemePreview(preview: PluginThemePreview): () => void {
-  pluginThemePreview = preview;
-  return () => {
-    if (pluginThemePreview === preview) pluginThemePreview = null;
-  };
-}
+const pluginThemePreview: PluginThemePreview | null = null;
 
 export function previewPluginTheme(theme: PluginThemeRef | null | "selected"): void {
   pluginThemePreview?.(theme);

@@ -1,8 +1,6 @@
 /** Shared helpers: open the workbench with the injected sample project and fail on page errors. */
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
-export const PROJECT = "acme-api";
-
 export const test = base.extend<{ workbench: Page }>({
   // Every spec presses ⌘-shortcuts; CodeMirror picks Mod-key bindings from navigator.platform, not the user agent,
   // so without this they silently become Ctrl on the Linux CI.
@@ -170,36 +168,6 @@ export async function fieldText(field: Locator): Promise<string> {
 
 export async function ipcCalls(page: Page, cmd: string): Promise<Record<string, unknown>[]> {
   return page.evaluate((cmd) => window.__ipc.calls.filter((c) => c.cmd === cmd).map((c) => c.args), cmd);
-}
-
-/** Tool windows currently laid out (visible) in the workbench. */
-export async function visibleToolWindows(page: Page): Promise<string[]> {
-  return page
-    .locator("section[aria-label]")
-    .evaluateAll((els) =>
-      els
-        .filter((e) => (e as HTMLElement).offsetParent !== null && e.getBoundingClientRect().width > 0)
-        .map((e) => e.getAttribute("aria-label") ?? ""),
-    );
-}
-
-export async function doubleShift(page: Page) {
-  // The gesture window is 300 ms (DOUBLE_TAP_STEP_MS). On a loaded CI runner two
-  // `press` calls can land further apart than that — one CI trace showed 344 ms —
-  // and the gesture is silently dropped. A real user in the same situation just
-  // taps Shift again, so retry the gesture once before giving up. The header
-  // button is not a fallback here: the shortcut itself is what callers exercise.
-  const dialog = page.getByRole("dialog", { name: "Search Everywhere" });
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await page.keyboard.press("Shift");
-    await page.keyboard.press("Shift");
-    try {
-      await dialog.waitFor({ state: "visible", timeout: 400 });
-      return;
-    } catch {
-      // The gesture missed its window; tap again.
-    }
-  }
 }
 
 /** Opens a top-level sample file from the Project tree and waits for the editor. */

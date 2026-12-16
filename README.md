@@ -94,3 +94,5 @@ and push. Builds for macOS, Windows and Linux.
 2026-12-16 21:55:59 fix: [文本目录清理] 删除过期源文本并保持双语一致
 
 2026-12-16 21:57:24 chore: [残留门禁与残留清理] 修订 check-trim 口径并清理裁剪残留
+
+2026-12-16 21:58:17 refactor: [未使用代码与依赖清理] 按 knip 清理保护面导出与依赖

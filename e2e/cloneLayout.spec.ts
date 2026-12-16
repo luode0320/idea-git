@@ -9,8 +9,15 @@ test("Clone Repository keeps URL, directory, and depth usable when the dialog na
     window.__ipc.handlers["plugin:dialog|open"] = () => "/dev/workspaces";
     window.__ipc.handlers.vcs_clone = () => new Promise(() => {});
     const contributionsPath = "/src/workbench/contributions.ts";
-    const { registerCloneSource } = await import(/* @vite-ignore */ contributionsPath);
-    registerCloneSource({ id: "team", label: "Team repositories", icon: "branch", component: () => null });
+    const { useCloneSources } = await import(/* @vite-ignore */ contributionsPath);
+    useCloneSources.setState({
+      sources: new Map(useCloneSources.getState().sources).set("team", {
+        id: "team",
+        label: "Team repositories",
+        icon: "branch",
+        component: () => null,
+      }),
+    });
     const actionsPath = "/src/platform/actions.ts";
     const { executeAction } = await import(/* @vite-ignore */ actionsPath);
     await executeAction("vcs.clone", repo);

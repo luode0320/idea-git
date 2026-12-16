@@ -170,11 +170,11 @@ function press(view: EditorView, stroke: string): string {
 }
 
 describe("IDE keys in a preview or diff pane (IntelliJ IDEA keymaps)", () => {
-  // Extend Selection (macOS) / Previous Method (Windows, Linux) need the file editor; Move Line Up and
+  // Extend Selection (macOS Alt+Up / Windows Ctrl+W) needs the file editor; Move Line Up and
   // Duplicate Line need only the view.
   it.each([
     ["intellij-macos", "Alt+Up", "Alt+Shift+Up", "Meta+D"],
-    ["intellij-windows", "Alt+Up", "Alt+Shift+Up", "Ctrl+D"],
+    ["intellij-windows", "Ctrl+W", "Alt+Shift+Up", "Ctrl+D"],
   ])(
     "%s: run the IDE's action, or nothing, never CodeMirror's own",
     async (preset, needsEditor, moveLineUp, duplicateLine) => {

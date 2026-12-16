@@ -111,12 +111,6 @@ export interface OverlayContribution {
   component: ComponentType;
 }
 
-/**
- * The newer version of each installed language server or debugger that has one, by tool name,
- * shown where servers are listed (the status bar's Language Servers).
- */
-export const useToolUpdates = create<{ latest: Readonly<Record<string, string>> }>(() => ({ latest: {} }));
-
 export interface WorkbenchBannerContribution {
   id: string;
   component: ComponentType;
@@ -168,7 +162,6 @@ export const registerOverlay = (c: OverlayContribution) => register("overlays", 
 
 export const registerEditorKind = (c: EditorKindContribution) => register("editorKinds", c.kind, c);
 export const registerTitleItem = (c: TitleItemContribution) => register("titleItems", c.id, c);
-export const registerServiceView = (c: ServiceViewContribution) => register("serviceViews", c.id, c);
 
 // ---------------------------------------------------------------------------
 // Workbench slots: single components owned by one feature.

@@ -34,10 +34,10 @@ describe("IntelliJ IDEA keymap import", () => {
     const k = parseIdeaKeymap(`<keymap name="Source" parent="$default">
       <action id="ProjectViewEditSource"><keyboard-shortcut first-keystroke="F4"/></action>
       <action id="EditSource"/>
-      <action id="XDebugger.JumpToSource"><keyboard-shortcut first-keystroke="ctrl F9"/></action>
+      <action id="FillParagraph"><keyboard-shortcut first-keystroke="ctrl F9"/></action>
     </keymap>`);
     expect(k.unknownActions).toEqual([]);
-    expect(k.overrides).toEqual({ "project.open": ["F4"], "view.jumpToSource": [], "debug.jumpToSource": ["Ctrl+F9"] });
+    expect(k.overrides).toEqual({ "project.open": ["F4"], "view.jumpToSource": [], "code.fillParagraph": ["Ctrl+F9"] });
   });
 
   it("maps listed actions over the parent preset", () => {
@@ -97,14 +97,6 @@ describe("IntelliJ IDEA keymap import", () => {
     expect(k.unknownActions).toEqual([]);
   });
 
-  it("maps New Scratch Buffer without requiring a preset shortcut", () => {
-    const k = parseIdeaKeymap(
-      `<keymap name="M" parent="Mac OS X 10.5+"><action id="NewScratchBuffer"><keyboard-shortcut first-keystroke="meta shift B"/></action></keymap>`,
-    );
-    expect(k.overrides["file.newScratchBuffer"]).toEqual([normalizeBinding("Meta+Shift+B")]);
-    expect(k.unknownActions).toEqual([]);
-  });
-
   it("maps Fill Paragraph, which has no shortcut in the presets", () => {
     const k = parseIdeaKeymap(
       `<keymap name="M" parent="Mac OS X 10.5+"><action id="FillParagraph"><keyboard-shortcut first-keystroke="alt meta Q"/></action></keymap>`,
@@ -119,15 +111,6 @@ describe("IntelliJ IDEA keymap import", () => {
     );
     expect(k.overrides["code.expandDocComments"]).toEqual([normalizeBinding("Shift+Ctrl+=")]);
     expect(k.overrides["code.collapseDocComments"]).toEqual([normalizeBinding("Shift+Ctrl+-")]);
-    expect(k.unknownActions).toEqual([]);
-  });
-
-  it("maps Remove All Breakpoints and Remove All Breakpoints In The Current File", () => {
-    const k = parseIdeaKeymap(
-      `<keymap name="M" parent="Mac OS X 10.5+"><action id="Debugger.RemoveAllBreakpoints"><keyboard-shortcut first-keystroke="shift meta F9"/></action><action id="Debugger.RemoveAllBreakpointsInFile"><keyboard-shortcut first-keystroke="alt meta F9"/></action></keymap>`,
-    );
-    expect(k.overrides["debug.removeAllBreakpoints"]).toEqual([normalizeBinding("Shift+Meta+F9")]);
-    expect(k.overrides["debug.removeAllBreakpointsInFile"]).toEqual([normalizeBinding("Alt+Meta+F9")]);
     expect(k.unknownActions).toEqual([]);
   });
 
@@ -203,14 +186,6 @@ describe("IntelliJ IDEA keymap import", () => {
     expect(k.unknownActions).toEqual([]);
   });
 
-  it("maps Save as Live Template, which has no shortcut in the presets", () => {
-    const k = parseIdeaKeymap(
-      `<keymap name="E" parent="$default"><action id="SaveAsTemplate"><keyboard-shortcut first-keystroke="ctrl alt shift T"/></action></keymap>`,
-    );
-    expect(k.overrides["code.saveAsLiveTemplate"]).toEqual([normalizeBinding("Ctrl+Alt+Shift+T")]);
-    expect(k.unknownActions).toEqual([]);
-  });
-
   it("maps Copy as Plain Text / Copy as Rich Text", () => {
     const k = parseIdeaKeymap(
       `<keymap name="E" parent="Mac OS X 10.5+"><action id="CopyAsPlainText"><keyboard-shortcut first-keystroke="control alt C"/></action><action id="CopyAsRichText"><keyboard-shortcut first-keystroke="control alt shift C"/></action></keymap>`,
@@ -227,14 +202,6 @@ describe("IntelliJ IDEA keymap import", () => {
     expect(k.overrides["code.deleteToLineStart"]).toEqual([normalizeBinding("Meta+Backspace")]);
     expect(k.overrides["code.deleteToLineEnd"]).toEqual([normalizeBinding("Shift+Meta+Delete")]);
     expect(k.overrides["code.cutLineEnd"]).toEqual([normalizeBinding("Ctrl+Alt+K")]);
-    expect(k.unknownActions).toEqual([]);
-  });
-
-  it("maps Recent Find Usages", () => {
-    const k = parseIdeaKeymap(
-      `<keymap name="R" parent="$default"><action id="ShowRecentFindUsagesGroup"><keyboard-shortcut first-keystroke="control alt shift F7"/></action></keymap>`,
-    );
-    expect(k.overrides["find.recentUsages"]).toEqual([normalizeBinding("Ctrl+Alt+Shift+F7")]);
     expect(k.unknownActions).toEqual([]);
   });
 
@@ -324,14 +291,6 @@ describe("IntelliJ IDEA keymap import", () => {
     );
     expect(k.overrides["find.wordAtCaret"]).toEqual([normalizeBinding("Alt+Meta+F3")]);
     expect(k.overrides["find.previousWordAtCaret"]).toEqual([normalizeBinding("Shift+Alt+Meta+F3")]);
-    expect(k.unknownActions).toEqual([]);
-  });
-
-  it("maps Toggle Breakpoint Enabled, which has no shortcut in the presets", () => {
-    const k = parseIdeaKeymap(
-      `<keymap name="M" parent="Mac OS X 10.5+"><action id="ToggleBreakpointEnabled"><keyboard-shortcut first-keystroke="alt meta F8"/></action></keymap>`,
-    );
-    expect(k.overrides["debug.toggleBreakpointEnabled"]).toEqual([normalizeBinding("Alt+Meta+F8")]);
     expect(k.unknownActions).toEqual([]);
   });
 

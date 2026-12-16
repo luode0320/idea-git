@@ -6,7 +6,7 @@ import styles from "./SafeDeleteUsages.module.css";
 type UsagesAnswer = "view" | "delete" | "cancel";
 
 /** `subject`: "Function 'foo'", "File 'a.ts'", "3 files" (`plural`). */
-export function usagesMessage(
+function usagesMessage(
   subject: string,
   usages: readonly Location[],
   plural = false,

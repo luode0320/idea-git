@@ -3,7 +3,6 @@
  * speaks with and what its settings list. Voices come from the device and OS (local ones need
  * no network), and some engines only report them after `voiceschanged`.
  */
-import { useSyncExternalStore } from "react";
 import type { ReadAloudSpeed } from "@/bindings";
 
 export function speechSynthesisOrNull(): SpeechSynthesis | null {
@@ -30,57 +29,6 @@ export function speechVoices(): SpeechSynthesisVoice[] {
   } catch {
     return NO_VOICES;
   }
-}
-
-const listeners = new Set<() => void>();
-let detach: (() => void) | undefined;
-
-function listen(speech: SpeechSynthesis): () => void {
-  const update = () => {
-    cached = null;
-    for (const listener of listeners) listener();
-  };
-  if (typeof speech.addEventListener === "function" && typeof speech.removeEventListener === "function") {
-    speech.addEventListener("voiceschanged", update);
-    return () => speech.removeEventListener("voiceschanged", update);
-  }
-  // Older WebKit may expose only the handler property, or no voice notifications at all.
-  if (!("onvoiceschanged" in speech)) return () => {};
-  const previous = speech.onvoiceschanged;
-  const handler = (event: Event) => {
-    if (typeof previous === "function") previous.call(speech, event);
-    update();
-  };
-  speech.onvoiceschanged = handler;
-  return () => {
-    if (speech.onvoiceschanged === handler) speech.onvoiceschanged = previous;
-  };
-}
-
-/** Settings and the Agents window share the single legacy handler and can unmount in either order. */
-export function subscribeSpeechVoices(changed: () => void): () => void {
-  try {
-    const speech = speechSynthesisOrNull();
-    if (!speech) return () => {};
-    detach ??= listen(speech);
-  } catch (error) {
-    console.warn("Voice change notifications unavailable", error);
-    return () => {};
-  }
-  listeners.add(changed);
-  return () => {
-    listeners.delete(changed);
-    if (!listeners.size) {
-      detach?.();
-      detach = undefined;
-      cached = null;
-    }
-  };
-}
-
-/** The voices installed on this device, updated when the system reports more. */
-export function useSpeechVoices(): SpeechSynthesisVoice[] {
-  return useSyncExternalStore(subscribeSpeechVoices, speechVoices, () => NO_VOICES);
 }
 
 const THAI = /[\u0E00-\u0E7F]/;

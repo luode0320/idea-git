@@ -63,18 +63,8 @@ export interface SettingsPageFocus {
 
 export const SettingsPageFocusContext = createContext<SettingsPageFocus>({ focus: null, consume: () => {} });
 
-/** The `page#focus` target of the settings page being shown (provided by the Settings dialog). */
-export function useSettingsPageFocus(): SettingsPageFocus {
-  return useContext(SettingsPageFocusContext);
-}
-
 /** Where a settings page may portal controls into the page header, beside its title. */
 export const SettingsHeaderSlotContext = createContext<HTMLElement | null>(null);
-
-/** The header slot of the settings page being shown; null outside the Settings dialog. */
-export function useSettingsHeaderSlot(): HTMLElement | null {
-  return useContext(SettingsHeaderSlotContext);
-}
 
 export const SettingsFormContext = createContext<SettingsForm | null>(null);
 
@@ -139,8 +129,4 @@ export function provideSettingsSearchIndex(index: () => Promise<SettingsSearchEn
   return () => {
     if (settingsSearchIndex === index) settingsSearchIndex = null;
   };
-}
-
-export function searchableSettings(): Promise<SettingsSearchEntry[]> {
-  return settingsSearchIndex ? settingsSearchIndex() : Promise.resolve([]);
 }

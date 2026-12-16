@@ -203,15 +203,6 @@ export type TerminalMaxFps = "unlimited" | "60" | "30" | "15" | "10" | "5";
 /** When a title the program sets (OSC 0/2) names the terminal tab, as IDEA's option. */
 export type TerminalAppTitle = "running" | "always" | "off";
 
-export const TERMINAL_MAX_FPS_OPTIONS: readonly { value: TerminalMaxFps; label: string }[] = [
-  { value: "unlimited", label: "Unlimited" },
-  { value: "60", label: "60 FPS" },
-  { value: "30", label: "30 FPS" },
-  { value: "15", label: "15 FPS" },
-  { value: "10", label: "10 FPS" },
-  { value: "5", label: "5 FPS" },
-];
-
 export interface TerminalSettingsValid {
   startDirectory: string;
   env: Record<string, string>;
@@ -914,32 +905,4 @@ export function onWorkflowSettingsChange<T>(
     prevJson = json;
     listener(next, before);
   });
-}
-
-/** Macros usable in External Tools arguments / working directory (IDEA names). */
-export const EXTERNAL_TOOL_MACROS: ReadonlyArray<{ name: string; description: string }> = [
-  { name: "$FilePath$", description: "Absolute path of the current file" },
-  { name: "$FileDir$", description: "Directory of the current file" },
-  { name: "$FileName$", description: "Name of the current file" },
-  { name: "$FileNameWithoutExtension$", description: "File name without extension" },
-  { name: "$FileExt$", description: "Extension of the current file" },
-  { name: "$FileRelativePath$", description: "Path of the current file relative to the project" },
-  { name: "$FileDirRelativeToProjectRoot$", description: "Directory of the current file relative to the project" },
-  { name: "$ProjectFileDir$", description: "Project root directory" },
-  { name: "$ProjectName$", description: "Project name" },
-  { name: "$LineNumber$", description: "Caret line number (1-based)" },
-  { name: "$ColumnNumber$", description: "Caret column number (1-based)" },
-  { name: "$SelectedText$", description: "Text selected in the editor" },
-  { name: "$Prompt$", description: "Asks for a value when the tool runs" },
-];
-
-/** Agents › IDE MCP Server limits on the Run tool window's agent tabs. */
-export function agentRunSettings(): AgentRunSettingsValid {
-  return validateAgentRuns(obj(useProject.getState().settings).mcpServer);
-}
-
-/** React hook over {@link agentRunSettings}. */
-export function useAgentRunSettings(): AgentRunSettingsValid {
-  const raw = useProject((p) => obj(p.settings).mcpServer);
-  return validateAgentRuns(raw);
 }

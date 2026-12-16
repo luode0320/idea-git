@@ -149,21 +149,3 @@ function loadSettings(): TodoSettings {
 }
 
 export const useTodoSettings = create<TodoSettings>(() => loadSettings());
-
-export function updateTodoSettings(patch: Partial<TodoSettings>) {
-  useTodoSettings.setState(patch);
-  try {
-    globalThis.localStorage?.setItem(SETTINGS_KEY, JSON.stringify(useTodoSettings.getState()));
-  } catch {
-    // ignore
-  }
-}
-
-/** Picks up changes saved by another window (the Settings window). */
-export function syncTodoSettingsFromStorage(): () => void {
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === SETTINGS_KEY) useTodoSettings.setState(loadSettings(), true);
-  };
-  window.addEventListener("storage", onStorage);
-  return () => window.removeEventListener("storage", onStorage);
-}

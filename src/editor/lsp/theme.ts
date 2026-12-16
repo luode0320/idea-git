@@ -19,8 +19,6 @@ const tooltipSurface = {
 
 const completionInsets = { edge: 4, padding: 6, icon: 16, gap: 6 };
 const lookupRowHeight = "max(var(--h-list-row), calc(var(--openidea-editor-font-size, var(--fs-code)) * 1.7))";
-export const completionLabelOffset =
-  1 + completionInsets.edge + completionInsets.padding + completionInsets.icon + completionInsets.gap;
 
 const completionRowMetrics = {
   // Rows grow with the editor font size (lookup text uses the editor font, as typed text does).
@@ -465,10 +463,10 @@ export const lspTheme = EditorView.theme({
     paddingBlock: FULL_ROW_PADDING,
     cursor: "pointer",
   },
-  ".cm-lsp-occurrence, .cm-lsp-occurrence-tail": {
+  ".cm-lsp-occurrence": {
     "--lsp-occurrence-bg": "var(--bg-identifier-under-caret, color-mix(in srgb, var(--accent) 14%, transparent))",
   },
-  ".cm-lsp-occurrence-write, .cm-lsp-occurrence-tail-write": {
+  ".cm-lsp-occurrence-write": {
     "--lsp-occurrence-bg": "var(--bg-identifier-under-caret-write, color-mix(in srgb, var(--danger) 12%, transparent))",
   },
   ".cm-line.cm-lsp-occurrence": { backgroundColor: "var(--lsp-occurrence-bg)" },
@@ -485,12 +483,6 @@ export const lspTheme = EditorView.theme({
   "span.cm-lsp-occurrence, .cm-lsp-occurrence-text": { WebkitTextFillColor: "var(--fg-identifier-under-caret)" },
   "span.cm-lsp-occurrence-write, .cm-lsp-occurrence-text-write": {
     WebkitTextFillColor: "var(--fg-identifier-under-caret-write)",
-  },
-  // First line of a highlight over several lines: from its start column to the right edge,
-  // over the line's own background (the caret row's).
-  ".cm-lsp-occurrence-tail": {
-    backgroundImage:
-      "linear-gradient(to right, transparent var(--lsp-occurrence-from), var(--lsp-occurrence-bg) var(--lsp-occurrence-from))",
   },
   // IDEA's ⌘-hover hint: a rounded popup pointing at the word. Styled here in full, as diff
   // viewers lack the editor theme and would show CodeMirror's default tooltip. A few lines at

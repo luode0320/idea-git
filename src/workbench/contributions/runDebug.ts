@@ -60,10 +60,3 @@ export function registerRunAnythingProvider(p: RunAnythingProvider): () => void 
     if (runAnythingProviders.get(p.id) === p) runAnythingProviders.delete(p.id);
   };
 }
-
-/** Registered providers in order. */
-export function runAnythingProviderList(): RunAnythingProvider[] {
-  return [...runAnythingProviders.values()].sort(
-    (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id),
-  );
-}

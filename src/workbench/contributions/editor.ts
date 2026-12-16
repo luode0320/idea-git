@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 import { PaneShownProvider, usePaneShown } from "@/ui/paneShown";
 import type { DragData } from "@/ui/pointerDrag";
 import { create } from "zustand";
@@ -138,11 +138,6 @@ export function notifyTabTitlesChanged() {
  */
 export const useEditorTabTints = create<{ revision: number }>(() => ({ revision: 0 }));
 
-/** A `tabTint` kind's colour may have changed (a data source's colour was edited). */
-export function notifyTabTintsChanged() {
-  useEditorTabTints.setState((s) => ({ revision: s.revision + 1 }));
-}
-
 /** Bumped by `notifyEditorDocumentChanged`; selectors reading `isDirty` re-run on it. */
 export const useEditorDocuments = create<{ revision: number }>(() => ({ revision: 0 }));
 export const useStandaloneEditor = create<{ title: string | null }>(() => ({ title: null }));
@@ -213,13 +208,6 @@ export interface UriOpener {
 
 const uriOpeners = new Map<string, UriOpener>();
 
-export function registerUriOpener(o: UriOpener): () => void {
-  uriOpeners.set(o.scheme, o);
-  return () => {
-    if (uriOpeners.get(o.scheme) === o) uriOpeners.delete(o.scheme);
-  };
-}
-
 export function uriOpenerFor(uri: string): UriOpener | undefined {
   const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]+):/.exec(uri)?.[1];
   return scheme ? uriOpeners.get(scheme.toLowerCase()) : undefined;
@@ -234,11 +222,6 @@ function* fileEditorCandidates(path: string) {
       console.warn(`file editor provider ${provider.id} failed`, error);
     }
   }
-}
-
-/** First provider that might claim a file, without opening it or probing its contents. */
-export function firstFileEditorCandidate(path: string): string | undefined {
-  return fileEditorCandidates(path).next().value?.id;
 }
 
 /** The non-text editor input for `path`, or null for the text editor. Provider failures fall through. */
@@ -597,15 +580,6 @@ export interface EditorDropHandler {
 
 const editorDropHandlers: EditorDropHandler[] = [];
 
-/** Registers a handler for drags dropped on editor content; returns the unregister. */
-export function registerEditorDropHandler(handler: EditorDropHandler): () => void {
-  editorDropHandlers.push(handler);
-  return () => {
-    const i = editorDropHandlers.indexOf(handler);
-    if (i >= 0) editorDropHandlers.splice(i, 1);
-  };
-}
-
 /** Whether any registered handler takes this drag. */
 export function acceptsEditorDrop(type: string, data?: DragData): boolean {
   return editorDropHandlers.some((h) => h.accepts(type, data));
@@ -678,21 +652,6 @@ export function runUndoHandlers(command: "undo" | "redo", focused: Element): boo
   return [...undoHandlers].reverse().some((h) => h(command, focused));
 }
 
-/** Registers `nav` (the latest render's) for `toolWindow` (none when `null`) while the calling view is mounted. */
-export function useOccurrenceNavigator(toolWindow: string | null, nav: OccurrenceNavigator["go"]) {
-  const latest = useRef(nav);
-  useEffect(() => {
-    latest.current = nav;
-  });
-  useEffect(
-    () =>
-      toolWindow
-        ? registerOccurrenceNavigator(toolWindow, { go: (dir, focus) => latest.current(dir, focus) })
-        : undefined,
-    [toolWindow],
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Editor notification banners (IDEA's EditorNotificationProvider): a feature
 // answers, per file, with a banner shown above its text editor, or null.
@@ -727,48 +686,4 @@ export function registerEditorBanner(banner: EditorBannerContribution): () => vo
       banners.delete(banner.id);
       return { banners };
     });
-}
-
-// File templates contributed by plugins, consumed by the templates feature.
-export const useContributedFileTemplates = create<{ templates: import("@/platform/fileTemplates").FileTemplate[] }>(
-  () => ({ templates: [] }),
-);
-
-export function addContributedFileTemplate(t: import("@/platform/fileTemplates").FileTemplate): () => void {
-  useContributedFileTemplates.setState((s) => ({ templates: [...s.templates.filter((x) => x.id !== t.id), t] }));
-  return () => useContributedFileTemplates.setState((s) => ({ templates: s.templates.filter((x) => x !== t) }));
-}
-
-/**
- * Flush contributed document indexes before workspace usages or refactoring. A refactoring
- * refuses (throws) while an index is incomplete; usages go ahead and resolve `false`, so the
- * results can say they may be incomplete.
- */
-export type DocumentIndexPurpose = "usages" | "refactor";
-type DocumentIndexSync = (path: string, purpose: DocumentIndexPurpose) => Promise<boolean | void>;
-const documentIndexSync = new Set<DocumentIndexSync>();
-export function registerDocumentIndexSync(sync: DocumentIndexSync): () => void {
-  documentIndexSync.add(sync);
-  return () => {
-    documentIndexSync.delete(sync);
-  };
-}
-export async function synchronizeDocumentIndexes(path: string, purpose: DocumentIndexPurpose): Promise<boolean> {
-  const complete = await Promise.all([...documentIndexSync].map((sync) => sync(path, purpose)));
-  return complete.every((c) => c !== false);
-}
-
-/** Read-only named snippets supplied by plugins. */
-export interface ContributedSnippet {
-  id: string;
-  pluginName: string;
-  language: string;
-  prefixes: string[];
-  body: string;
-  description: string;
-}
-export const useContributedSnippets = create<{ snippets: ContributedSnippet[] }>(() => ({ snippets: [] }));
-export function addContributedSnippets(snippets: ContributedSnippet[]): () => void {
-  useContributedSnippets.setState((s) => ({ snippets: [...s.snippets, ...snippets] }));
-  return () => useContributedSnippets.setState((s) => ({ snippets: s.snippets.filter((x) => !snippets.includes(x)) }));
 }

@@ -4,13 +4,6 @@ import { create } from "zustand";
 type GitLogChecksCell = ComponentType<{ root: string; revision: string }>;
 export const useGitLogChecks = create<{ cell: GitLogChecksCell | null }>(() => ({ cell: null }));
 
-export function registerGitLogChecks(cell: GitLogChecksCell): () => void {
-  useGitLogChecks.setState({ cell });
-  return () => {
-    if (useGitLogChecks.getState().cell === cell) useGitLogChecks.setState({ cell: null });
-  };
-}
-
 export interface WorktreeReview {
   title: string;
   open: () => Promise<void>;
@@ -105,17 +98,6 @@ export interface CloneSourceContribution {
 export const useCloneSources = create<{ sources: ReadonlyMap<string, CloneSourceContribution> }>(() => ({
   sources: new Map(),
 }));
-
-export function registerCloneSource(source: CloneSourceContribution): () => void {
-  useCloneSources.setState((s) => ({ sources: new Map(s.sources).set(source.id, source) }));
-  return () =>
-    useCloneSources.setState((s) => {
-      if (s.sources.get(source.id) !== source) return s;
-      const sources = new Map(s.sources);
-      sources.delete(source.id);
-      return { sources };
-    });
-}
 
 /** Registered clone sources in order. */
 export function cloneSourceList(sources = useCloneSources.getState().sources): CloneSourceContribution[] {

@@ -3,16 +3,6 @@ import { ipcPath, isSameOrInside } from "./paths";
 import { toBase64 } from "./base64";
 import type { FacetConfigValid, FacetKind } from "./languageSettings";
 
-export const FACET_LABELS: Record<FacetKind, string> = {
-  groovy: "Groovy",
-  hibernate: "Hibernate",
-  jpa: "JPA",
-  javaee: "JavaEE Application",
-  kotlin: "Kotlin",
-  spring: "Spring",
-  web: "Web",
-};
-
 /** Absolute Web resource roots, resolved against each facet's module. */
 export function webResourceRoots(
   root: string,

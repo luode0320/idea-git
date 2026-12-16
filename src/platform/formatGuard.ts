@@ -4,7 +4,6 @@
  * on save and the before-commit reformat skip excluded files and leave the
  * text between markers untouched.
  */
-import { editorPrefs } from "./editorSettings";
 
 export interface FormatGuardOptions {
   doNotFormat: readonly string[];
@@ -18,18 +17,6 @@ export interface TextChangeLike {
   from: number;
   to: number;
   insert: string;
-}
-
-/** The Formatter options of the effective settings. */
-export function formatGuardOptions(settings?: unknown): FormatGuardOptions {
-  const cs = editorPrefs(settings).codeStyle;
-  return {
-    doNotFormat: cs.doNotFormat,
-    formatterTagsEnabled: cs.formatterTagsEnabled,
-    formatterOffTag: cs.formatterOffTag,
-    formatterOnTag: cs.formatterOnTag,
-    formatterTagsRegexp: cs.formatterTagsRegexp,
-  };
 }
 
 function globRegExp(glob: string): RegExp {

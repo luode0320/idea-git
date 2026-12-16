@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderMath } from "@/editor/lsp/renderMarkdownMath";
 import {
@@ -553,7 +551,13 @@ describe("markdown preview re-rendering", () => {
   });
 
   it("renders a large document as a whole, sanitizing only what an edit changed", { timeout: 20_000 }, () => {
-    const asWritten = readFileSync(resolve(import.meta.dirname, "../../../../plugins/README.md"), "utf8");
+    const asWritten = Array.from(
+      { length: 80 },
+      (_, i) =>
+        i === 40
+          ? 'A parser error shows "<title> failed when the heading has no closing tag.'
+          : `Paragraph ${i} explains how the preview renderer reuses sanitized blocks across edits in a long document.`,
+    ).join("\n\n") + "\n";
     // As written, a bare `<title>` swallows the rest of the file, so it is rendered as a whole.
     for (const [readme, reuses] of [
       [asWritten.replace('"<title> failed', '"`<title>` failed'), true],

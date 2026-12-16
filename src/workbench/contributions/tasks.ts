@@ -26,46 +26,7 @@ export function progressFraction(fraction: number | null | undefined, done = fal
 
 const useProgressRenderer = create<{ component: ComponentType<ProgressSlotProps> | null }>(() => ({ component: null }));
 
-export function provideProgressRenderer(component: ComponentType<ProgressSlotProps>): () => void {
-  useProgressRenderer.setState({ component });
-  return () => {
-    if (useProgressRenderer.getState().component === component) useProgressRenderer.setState({ component: null });
-  };
-}
-
 export function ProgressSlot(props: ProgressSlotProps): ReactNode {
   const Renderer = useProgressRenderer((s) => s.component);
   return Renderer ? createElement(Renderer, props) : props.fallback;
-}
-
-export interface ProgressSkinRegistration {
-  pluginId: string;
-  view: string;
-  width: number;
-  height: number;
-}
-
-export const useProgressSkin = create<{ skin: ProgressSkinRegistration | null }>(() => ({ skin: null }));
-
-const candidates = new Set<{ skin: ProgressSkinRegistration; eligible: boolean }>();
-
-function refresh() {
-  const skin = [...candidates].find((candidate) => candidate.eligible)?.skin ?? null;
-  if (skin !== useProgressSkin.getState().skin) useProgressSkin.setState({ skin });
-}
-
-export function registerProgressSkin(skin: ProgressSkinRegistration, eligible: boolean) {
-  const candidate = { skin, eligible };
-  candidates.add(candidate);
-  refresh();
-  return {
-    setEligible(next: boolean) {
-      if (next === candidate.eligible) return;
-      candidate.eligible = next;
-      refresh();
-    },
-    dispose() {
-      if (candidates.delete(candidate)) refresh();
-    },
-  };
 }

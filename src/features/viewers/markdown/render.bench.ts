@@ -1,13 +1,25 @@
 // pnpm vitest bench --run --reporter=verbose src/features/viewers/markdown/render.bench.ts
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { test } from "vitest";
 import { createMarkdownRenderer, renderMarkdown } from "./render";
 
-// A large real document: plugins/README.md twice, about 6,200 lines. As written, a bare
-// `<title>` in one of its tables swallows everything after it (an unclosed tag the preview keeps
-// as the whole-document pass reads it); in backticks the whole document is shown.
-const readme = readFileSync(resolve(import.meta.dirname, "../../../../plugins/README.md"), "utf8");
+// A large generated document of about 6,200 lines: sections of headings, prose, tables and
+// code, so the whole-document and changed-blocks passes meet the same mix without reading a
+// file outside the desktop sources.
+const section = [
+  "## Section {n}",
+  "",
+  "A paragraph with **bold** text, `inline code`, and a [link](https://example.test/{n}).",
+  "",
+  "| Name | Value |",
+  "| --- | --- |",
+  "| row-{n} | \"<title> failed |",
+  "",
+  "```ts",
+  "const value{n} = {n} + 1;",
+  "```",
+  "",
+].join("\n");
+const readme = Array.from({ length: 520 }, (_, i) => section.replaceAll("{n}", String(i))).join("\n");
 const asWritten = `${readme}\n\n${readme}`;
 const doc = asWritten.replaceAll('"<title> failed', '"`<title>` failed');
 

@@ -5,15 +5,12 @@ import {
   activeEditor,
   editorsFor,
   focusedDiffPane,
-  whenAllSynced,
   type EditorDocContext,
   type WorkingCopyResolver,
   type WorkingCopyTarget,
 } from "@/editor/api";
 import type { Action } from "@/platform/actions";
-import { IpcError, call, isCancelled, isTauri, unavailableText } from "@/platform/ipc";
-import { hasInvokeRoute } from "@/platform/tauriCore";
-import type { IdeError } from "@/bindings";
+import { IpcError, isCancelled, unavailableText } from "@/platform/ipc";
 import { editorService } from "@/workbench/contributions";
 import { showHint } from "./hint";
 
@@ -94,28 +91,6 @@ export function alsoInDiff(
   };
 }
 
-type Result<T> = { status: "ok"; data: T } | { status: "error"; error: IdeError };
-
-/**
- * Runs an LSP command. Synchronous throws (no Tauri runtime in a plain browser)
- * become `unavailable` rejections so callers have a single error path.
- * `wanted` is checked once pending edits are synced: a request cancelled
- * meanwhile is not sent (the backend ignores cancelling an id it hasn't seen).
- */
-export async function lspRequest<T>(run: () => Promise<Result<T>>, wanted?: () => boolean): Promise<T> {
-  if (!isTauri() && !hasInvokeRoute())
-    throw new IpcError({ kind: "unavailable", message: "No language server available" });
-  try {
-    // Edits typed just before (⌘B right after typing) must reach the server first.
-    await whenAllSynced();
-    if (wanted && !wanted()) throw new IpcError({ kind: "cancelled", message: "cancelled" });
-    return await call(run());
-  } catch (e) {
-    if (e instanceof IpcError) throw e;
-    throw new IpcError({ kind: "internal", message: e instanceof Error ? e.message : String(e) });
-  }
-}
-
 export function isUnavailable(e: unknown): boolean {
   return e instanceof IpcError && e.kind === "unavailable";
 }
@@ -134,15 +109,4 @@ export function reportLspError(view: EditorView | null, e: unknown, explicit: bo
     return;
   }
   showHint(view, isUnavailable(e) ? unavailableText(e, NO_SERVER) : e instanceof Error ? e.message : String(e));
-}
-
-/** Runs `fn` once `ms` after the last call; `cancel()` drops a pending run. */
-export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {
-  let t: ReturnType<typeof setTimeout> | undefined;
-  const run = (...args: A) => {
-    clearTimeout(t);
-    t = setTimeout(() => fn(...args), ms);
-  };
-  run.cancel = () => clearTimeout(t);
-  return run;
 }

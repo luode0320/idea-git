@@ -807,12 +807,6 @@ const SYMBOL_ICONS: Partial<Record<SymbolKind, string>> = {
   text: "fileTypes/text",
 };
 
-const NOT_SYMBOLS: ReadonlySet<string> = new Set(["file", "text"]);
-
-export function isSymbolIcon(name: string): boolean {
-  if (name.startsWith("symbol-")) return true;
-  return Object.hasOwn(SYMBOL_ICONS, name) && !NOT_SYMBOLS.has(name);
-}
 
 export type IconName = BaseName | `symbol-${SymbolKind}`;
 
@@ -1346,12 +1340,13 @@ const EXT_ICONS = table({
   "file-t4": "tt ttinclude",
   "file-astro": "astro",
   "file-json":
-    "json jsonc json5 jsonl ndjson geojson topojson webmanifest har avsc code-workspace code-snippets map uproject uplugin xcstrings",
+    "json jsonc jsonl ndjson geojson topojson webmanifest har avsc code-workspace code-snippets map uproject uplugin xcstrings asmdef asmref",
   "file-md": "md mdx markdown mdown mkd mkdn mdwn ronn workbook",
   "file-word": "doc docx rtf odt",
   "file-pdf": "pdf",
   "file-rst": "rst",
-  "file-yaml": "yaml yml",
+  "file-yaml":
+    "yaml yml asset scene unity prefab mat anim controller overridecontroller lighting shadervariants",
   "file-toml": "toml",
   "file-text": "txt text",
   "file-log": "log",
@@ -1454,7 +1449,7 @@ export function setFileIconOverride(resolve: ((fileName: string) => IconName | n
 let pathIconProviders: ReadonlyArray<(path: string) => string | null> = [];
 
 /** Icons for particular files (plugin `fileIcons`), newest first: after path providers, before the icon theme's. */
-let fileIconProviders: ReadonlyArray<(fileName: string, path: string | null) => string | null> = [];
+const fileIconProviders: ReadonlyArray<(fileName: string, path: string | null) => string | null> = [];
 
 /** Bumps the file-icon revision so mounted trees and editor tabs re-resolve icons. */
 export function bumpFileIconRevision() {
@@ -1467,16 +1462,6 @@ export function addPathIconProvider(resolve: (path: string) => string | null): (
   bumpFileIconRevision();
   return () => {
     pathIconProviders = pathIconProviders.filter((p) => p !== resolve);
-    bumpFileIconRevision();
-  };
-}
-
-/** Adds a file icon provider (an `ext:` or built-in icon name or null); the returned function removes it. */
-export function addFileIconProvider(resolve: (fileName: string, path: string | null) => string | null): () => void {
-  fileIconProviders = [resolve, ...fileIconProviders];
-  bumpFileIconRevision();
-  return () => {
-    fileIconProviders = fileIconProviders.filter((p) => p !== resolve);
     bumpFileIconRevision();
   };
 }

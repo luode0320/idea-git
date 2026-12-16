@@ -73,11 +73,6 @@ export interface SqlCaseStyle {
   identifiers: SqlWordCase;
 }
 
-/** SQL › Case of Code Style; unset, keywords become upper case and identifiers stay as written (IDEA's defaults). */
-export function sqlCaseStyle(prefs: EditorExtras): SqlCaseStyle {
-  return sqlCaseOf(prefs.codeStyle.languages.sql);
-}
-
 /** The SQL › Case of the SQL code style `own`, defaults filled in. */
 export function sqlCaseOf(own: LanguageCodeStyle | undefined): SqlCaseStyle {
   const pick = (v: unknown, def: SqlWordCase): SqlWordCase =>

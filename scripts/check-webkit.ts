@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
@@ -86,7 +86,7 @@ export function checkBuild(dir: string): string[] {
   for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
     if (!file.endsWith(".js")) continue;
     const path = resolve(dir, file);
-    for (const error of checkSource(readFileSync(path, "utf8"), startup.has(path))) errors.push(`${file}: ${error}`);
+    for (const error of checkSource(readFileSync(path, "utf8"), startup.has(path))) errors.push(`${file.split(sep).join("/")}: ${error}`);
   }
   return errors;
 }

@@ -11,8 +11,6 @@ import { tx } from "@/platform/i18n";
 import { basename } from "@/platform/project";
 import { notifications } from "@/workbench/contributions";
 
-export { askUsagesDetected, usagesMessage } from "./SafeDeleteUsages";
-
 /** A usage of a symbol: the file and range it was found at. */
 export type Location = { path: string; range: Range };
 

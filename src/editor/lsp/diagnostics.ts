@@ -4,7 +4,7 @@
  * path through `@codemirror/lint` (wavy underlines, no gutter, no lint
  * tooltip — `hover.ts` renders diagnostics together with documentation).
  */
-import type { EditorState, Text } from "@codemirror/state";
+import type { Text } from "@codemirror/state";
 import { ChangeSet, EditorSelection, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { forEachDiagnostic, linter, setDiagnostics, type Diagnostic as LintDiagnostic } from "@codemirror/lint";
@@ -21,12 +21,10 @@ import { showHint } from "./hint";
 import { editorPrefs } from "@/platform/editorSettings";
 import {
   applyProfile,
-  diagnosticInspection,
   inspectionProfile,
   isTypoStyled,
   noteDiagnosticCodes,
   subscribeInspectionProfile,
-  type InspectionRef,
 } from "@/platform/inspections";
 
 export interface DiagnosticPublication {
@@ -84,23 +82,6 @@ export function diagnosticsFor(path: string): Diagnostic[] {
   if (!sources) return [];
   const profile = inspectionProfile();
   return [...sources].flatMap(([source, items]) => applyProfile(profile, source, items));
-}
-
-/** Inspections reporting a problem at `pos` of `path` (profile applied), most severe first. */
-export function inspectionsAt(path: string, doc: Text, pos: number): InspectionRef[] {
-  const sources = byPath.get(path);
-  if (!sources) return [];
-  const profile = inspectionProfile();
-  const found: { ref: InspectionRef; rank: number }[] = [];
-  for (const [producer, items] of sources) {
-    for (const d of applyProfile(profile, producer, items)) {
-      const { from, to } = rangeToOffsets(doc, d.range);
-      if (pos < from || pos > to) continue;
-      const ref = diagnosticInspection(producer, d);
-      if (ref && !found.some((f) => f.ref.id === ref.id)) found.push({ ref, rank: SEVERITY_RANK[d.severity] });
-    }
-  }
-  return found.sort((a, b) => a.rank - b.rank).map((f) => f.ref);
 }
 
 export function subscribeDiagnostics(path: string, l: Listener): () => void {
@@ -215,11 +196,6 @@ const marksField = StateField.define<readonly ProblemMark[]>({
 });
 
 const NO_MARKS: readonly ProblemMark[] = [];
-
-/** The problems the marker bar shows for `state`'s document, in document order; positions follow edits. */
-export function markerBarProblems(state: EditorState): readonly ProblemMark[] {
-  return state.field(marksField, false) ?? NO_MARKS;
-}
 
 const diagnosticsSync = ViewPlugin.fromClass(
   class {

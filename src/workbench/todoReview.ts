@@ -20,17 +20,6 @@ export interface TodoReview {
   skipped: readonly TodoReviewSkippedFile[];
 }
 
-let opener: ((review: TodoReview) => void) | undefined;
-
-export function provideTodoReview(open: (review: TodoReview) => void): () => void {
-  opener = open;
-  return () => {
-    if (opener === open) opener = undefined;
-  };
-}
-
-export function showTodoReview(review: TodoReview): boolean {
-  if (!opener) return false;
-  opener(review);
-  return true;
+export function showTodoReview(_review: TodoReview): boolean {
+  return false;
 }

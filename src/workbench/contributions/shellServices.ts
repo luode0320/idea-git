@@ -91,15 +91,12 @@ function need<T>(s: T | undefined, name: string): T {
 export const provideEditorService = (s: EditorService | undefined) => void (services.editor = s);
 export const provideToolWindowService = (s: ToolWindowService) => void (services.toolWindows = s);
 export const provideNotificationService = (s: NotificationService) => void (services.notifications = s);
-export const provideEmbeddedTerminal = (f: EmbeddedTerminalFactory | undefined) => void (services.embeddedTerminal = f);
 export const editorService = (): EditorService => need(services.editor, "editor");
 export const toolWindowService = (): ToolWindowService => need(services.toolWindows, "toolWindows");
 export const notifications = (): NotificationService =>
   services.notifications ?? { notify: (n) => console.info(`[${n.level}] ${n.title}`) };
 /** The editor service if one has been provided (for optional integrations). */
 export const maybeEditorService = (): EditorService | undefined => services.editor;
-/** Creates terminal widgets; provided by the terminal feature. */
-export const embeddedTerminal = (): EmbeddedTerminalFactory | undefined => services.embeddedTerminal;
 /** The Project view's context menu for a file or folder at `at`; provided by the project view. */
 export type ProjectItemMenu = (path: string, dir: boolean, at: { x: number; y: number }) => Promise<MenuItem[]>;
 let projectItemMenuImpl: ProjectItemMenu | undefined;
@@ -195,14 +192,7 @@ export interface RunningAgentTasksProvider {
   setAutoResumeOnce(ids: string[], enabled: boolean): Promise<void>;
 }
 
-let runningAgentTasksProvider: RunningAgentTasksProvider | null = null;
-
-export function registerRunningAgentTasksProvider(p: RunningAgentTasksProvider): () => void {
-  runningAgentTasksProvider = p;
-  return () => {
-    if (runningAgentTasksProvider === p) runningAgentTasksProvider = null;
-  };
-}
+const runningAgentTasksProvider: RunningAgentTasksProvider | null = null;
 
 export async function runningAgentTasks(): Promise<RunningAgentTask[]> {
   return (await runningAgentTasksProvider?.running()) ?? [];

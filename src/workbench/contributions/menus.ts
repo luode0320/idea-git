@@ -356,39 +356,9 @@ export function provideProjectViewExpanded(get: () => string[]): () => void {
   };
 }
 
-/** Expanded project view folders (absolute paths); empty without a project view. */
-export const projectViewExpanded = (): string[] => projectExpanded?.() ?? [];
-
 /** Called by the project view with the folders it newly expanded. */
 export function notifyProjectViewExpanded(paths: readonly string[]): void {
   for (const listener of projectExpandedListeners) listener(paths);
-}
-
-export function onProjectViewExpanded(listener: (paths: readonly string[]) => void): () => void {
-  projectExpandedListeners.add(listener);
-  return () => projectExpandedListeners.delete(listener);
-}
-
-/** One Java debug session's HotSwap reload: what it redefined, and how it went. */
-export interface JavaClassesRedefinedEvent {
-  /** The debug session's id. */
-  session: string;
-  /** Its run configuration's id; null for a session started without one (an attach). */
-  config: string | null;
-  classes: string[];
-  error: string | null;
-}
-
-const javaClassesRedefinedListeners = new Set<(event: JavaClassesRedefinedEvent) => void>();
-
-/** Called by the debugger after a session's HotSwap reload (the plugin runtime posts `java-classes-redefined`). */
-export function notifyJavaClassesRedefined(event: JavaClassesRedefinedEvent): void {
-  for (const listener of javaClassesRedefinedListeners) listener(event);
-}
-
-export function onJavaClassesRedefined(listener: (event: JavaClassesRedefinedEvent) => void): () => void {
-  javaClassesRedefinedListeners.add(listener);
-  return () => javaClassesRedefinedListeners.delete(listener);
 }
 
 // Commit / Local Changes selection while that tool window has focus. Provided by
@@ -401,9 +371,6 @@ export function provideChangesViewSelection(get: () => string[]): () => void {
     if (changesSelection === get) changesSelection = undefined;
   };
 }
-
-/** Selected change-tree paths (absolute) while Commit/Local Changes is focused. */
-export const changesViewSelection = (): string[] => changesSelection?.() ?? [];
 
 /** The project view node the user last selected; `dir` decides the icon and popup of the last crumb. */
 export interface ProjectViewLead {

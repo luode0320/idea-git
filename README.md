@@ -105,3 +105,5 @@ and the [releases page](https://github.com/luode0320/idea-git/releases).
 2026-12-17 02:10:00 docs: [fork 定位声明] 说明本仓库为仅 Git 工作流的独立分支版本
 
 2026-12-17 02:25:00 fix: [发布链路修复] 修复 clippy 警告与发布清单平台判定
+
+2026-12-17 02:40:00 fix: [发布调度修复] 修正 job 级 continue-on-error 表达式

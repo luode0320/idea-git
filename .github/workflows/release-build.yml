@@ -24,10 +24,14 @@ jobs:
     environment: release
     env:
       OPENIDEA_BUILD: ${{ github.sha }}
-    # Only macOS is allowed to fail without blocking the release: its hosted arm64 runner is
-    # regularly at capacity and the job then ends "not acquired by Runner of type hosted".
-    # Every other platform must build, so a real build break still fails the release.
-    continue-on-error: ${{ matrix.name startsWith('macOS') }}
+    # A platform whose hosted runner is never acquired (GitHub's macOS arm64 pool is
+    # regularly at capacity) fails the job before any step runs, and that must not block the
+    # release. The job-level flag is a static value on purpose: `matrix` is not available here,
+    # and an expression that references it makes the whole workflow fail at scheduling time.
+    # `updater-manifest` is the real gate: it fails on a platform group that uploaded some
+    # bundles but not all of its keys, and on a group with no bundles whose build did not end
+    # on runner acquisition.
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:

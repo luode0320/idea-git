@@ -130,3 +130,5 @@ The plugin API is still a preview.
 2026-12-16 13:14:49 refactor: [保护面残留清理] 清理保护面已裁命令调用点并提交新绑定
 
 2026-12-16 14:45:30 test: [测试面收敛] 删除非 Git 集成测试并收敛桌面阻塞命令测试
+
+2026-12-16 15:06:00 test: [测试面收敛] 保留 Git e2e 并删除 smoke、evals、perf 与对应脚本

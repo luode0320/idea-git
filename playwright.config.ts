@@ -26,18 +26,6 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "webkit",
-      testMatch: [
-        "backgroundImage.spec.ts",
-        "paneHighlightDrag.spec.ts",
-        "customEditorTabSplit.spec.ts",
-        "markdownPreviewSelection.spec.ts",
-        "selectionDomDuringDrag.spec.ts",
-        "debugValueLayout.spec.ts",
-      ],
-      use: { ...devices["Desktop Safari"], viewport: { width: 1400, height: 900 } },
-    },
-    {
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
@@ -49,7 +37,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm exec vite --port ${PORT} --strictPort`,
+    command: `node node_modules/vite/bin/vite.js --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

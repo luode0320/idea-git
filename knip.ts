@@ -1,9 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-  // Entries come from the Vite (index.html), Vitest, Playwright and package.json script plugins;
-  // standalone browser fixtures are loaded by their own HTML pages.
-  entry: ["e2e/*.fixture.{ts,tsx}", "perf/**/*.fixture.{ts,tsx}"],
+  // Entries come from the Vite (index.html), Vitest, Playwright and package.json script plugins.
   project: [
     "src/**/*.{ts,tsx,css}",
     "!src/editor/core/cm/angular/parser.terms.ts",
@@ -12,10 +10,7 @@ const config: KnipConfig = {
     "!src/editor/core/cm/django/parser.terms.ts",
     "!src/editor/core/cm/freemarker/parser.terms.ts",
     "scripts/**/*.ts",
-    "perf/**/*.ts",
-    "evals/**/*.ts",
     "e2e/**/*.ts",
-    "smoke/**/*.ts",
   ],
   ignoreExportsUsedInFile: true,
   // System tools used by formatting and language smoke fixtures.

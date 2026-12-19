@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 // 裁剪清单与剥离计划的最终裁决一致：被裁模块在保留源码、配置与 CI 中必须零命中。
 // ide-lsp 与 ide-ssh 属保留 crate（最小支撑与 SSH 传输），不在裁剪清单内。
-// 排除清单固定登记文档、门禁自身与同步产物 AGENTS.md；README.md 只跳过改动日志历史行，其余正文仍扫描。
+// 排除清单固定登记文档、门禁自身、同步产物 AGENTS.md 与三份项目记忆状态文件；README.md 只跳过改动日志历史行，其余正文仍扫描。
 export const TRIMMED_CRATES = [
   "ide-agent",
   "ide-ai",
@@ -131,7 +131,14 @@ export const TRIMMED_SHELL_MODULES = [
   "src-tauri/src/mobile.rs",
 ] as const;
 export const EXCLUDED_PREFIXES = ["doc/"] as const;
-export const EXCLUDED_FILES = ["scripts/check-trim.ts", "scripts/check-trim.test.ts", "AGENTS.md"] as const;
+export const EXCLUDED_FILES = [
+  "scripts/check-trim.ts",
+  "scripts/check-trim.test.ts",
+  "AGENTS.md",
+  "PROJECT_CURRENT.md",
+  "PROJECT_HISTORY.md",
+  "PROJECT_MEMORY.md",
+] as const;
 export const README_CHANGELOG_LINE_RE =
   /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (feat|fix|refactor|style|docs|test|chore|perf|build|ci|revert): \[[^\]]+\] .+$/;
 

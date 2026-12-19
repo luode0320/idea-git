@@ -79,3 +79,18 @@ it("排除 AGENTS.md 与 README 改动日志历史行，但扫描 README 其余�
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("排除三份项目记忆状态文件，但继续扫描其他根文件", () => {
+  const { root, paths } = fixture({
+    "PROJECT_CURRENT.md": "历史记录提到 src/features/github 与 ide-svn\n",
+    "PROJECT_HISTORY.md": "历史记录提到 ide-svn\n",
+    "PROJECT_MEMORY.md": "只读盘点提到 crates/ide-svn\n",
+    "NOTICE.md": "ide-svn\n",
+  });
+  try {
+    const hits = checkTrim(root, paths);
+    expect(hits.map((hit) => hit.file)).toEqual(["NOTICE.md"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -94,6 +94,9 @@ impl LanguageServerClient {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         process::prepare(cmd.as_std_mut());
+        // 让语言服务器自成进程组：Unix 上 `Drop` 与 `shutdown` 调用的 `kill_tree_of` 向 `-pid` 发信号，
+        // 不设进程组时信号打不到语言服务器及其子进程，只能靠 `kill_on_drop` 终止本体。
+        process::own_group(cmd.as_std_mut());
         let mut child = cmd.spawn().map_err(|error| {
             IdeError::new(ErrorKind::Io, format!("启动语言服务器 {} 失败: {error}", command.display()))
         })?;

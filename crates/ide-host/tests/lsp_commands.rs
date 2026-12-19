@@ -10,6 +10,7 @@ use ide_core::process::process_alive;
 use ide_core::{Location, Pos};
 use ide_host::Host;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// 仓库内的 Go 夹具：跨文件调用在 cmd/server/main.go，定义在 internal/store/store.go。
 const FIXTURE_ROOT: &str = "../../fixtures/go-app";
@@ -87,7 +88,17 @@ async fn the_definition_command_returns_the_definition_location() {
     // 客户端的 `Drop` 才会终止语言服务器的进程树。
     host.close_project("main");
     for pid in started {
-        assert!(!process_alive(pid), "项目关闭后语言服务器子进程 {pid} 必须退出");
+        // 关闭线程只负责终止子进程，僵尸进程要等运行时驱动轮询时异步回收；
+        // 这里在有限时间内轮询等待，超时仍未退出才判定失败。
+        let mut alive = process_alive(pid);
+        for _ in 0..100 {
+            if !alive {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            alive = process_alive(pid);
+        }
+        assert!(!alive, "项目关闭后语言服务器子进程 {pid} 必须退出");
     }
 }
 

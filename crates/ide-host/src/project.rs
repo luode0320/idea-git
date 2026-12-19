@@ -81,6 +81,8 @@ pub struct Project {
     /// A LightEdit window's loose files ([`Host::open_light`]): global settings only,
     /// nothing indexed, no language servers, repositories or project services.
     pub light: bool,
+    /// 项目的语言服务器：按需连接，随项目一起存活，项目关闭时进程随之结束。
+    pub language_servers: Arc<tokio::sync::Mutex<crate::ops::lsp::LanguageServers>>,
 }
 
 pub(crate) type UntitledBuffers = Vec<(String, String, bool)>;
@@ -531,6 +533,7 @@ impl Host {
                 .join("worktrees")
                 .join(&project_key)
         });
+        let language_servers = Arc::new(tokio::sync::Mutex::new(language_servers(&languages, &root)));
         let project = Arc::new(Project {
             trusted,
             unwatched_sync: closed.child_token(),
@@ -562,6 +565,7 @@ impl Host {
             vcs_status_flight,
             files_events_active,
             light: false,
+            language_servers,
         });
         // Before anything starts a language server or a tool in the project; a trusted project only.
         crate::xcode_env::apply(&project);
@@ -677,7 +681,8 @@ impl Host {
             vcs_status_flight: Arc::default(),
             files_events_active: Arc::new(AtomicBool::new(false)),
             light: true,
-            root: dir,
+            root: dir.clone(),
+            language_servers: Arc::new(tokio::sync::Mutex::new(crate::ops::lsp::LanguageServers::disabled(dir))),
         });
         tracing::info!("window {window} edits {} without a project", project.root.display());
         let mut carried = Vec::new();
@@ -781,6 +786,24 @@ impl Project {
             Err(e) => tracing::warn!("watching {}: {e}", dir.display()),
         }
     }
+}
+
+/// 项目可能用到的每种语言各自的语言服务器：按工作区根标记挑出候选并排好优先次序。
+///
+/// [参数] languages：语言注册表；root：工作区根目录。
+/// [返回] crate::ops::lsp::LanguageServers：托管对象，内含各语言的候选服务器。
+/// 最近修改时间：2026-12-18 16:50:00 新增项目级语言服务器候选收集。
+fn language_servers(languages: &Arc<LanguageRegistry>, root: &Path) -> crate::ops::lsp::LanguageServers {
+    let candidates: HashMap<LanguageId, Vec<crate::language::LanguageServerConfig>> = languages
+        .all()
+        .into_iter()
+        .map(|language| {
+            let candidates = languages.language_servers(&language.id, root);
+            (language.id, candidates)
+        })
+        .filter(|(_, candidates)| !candidates.is_empty())
+        .collect();
+    crate::ops::lsp::LanguageServers::new(root.to_path_buf(), candidates)
 }
 
 /// The documents of a project whose languages and UI modes `languages` detects,

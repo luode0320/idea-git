@@ -260,6 +260,15 @@ export const commands = {
 	/**  Routes frontend logs into the backend `tracing` pipeline. */
 	logFrontend: (level: LogLevel, message: string) => __TAURI_INVOKE<void>("log_frontend", { level, message }),
 	/**
+	 *  跳转到定义：问语言服务器某处符号的定义在哪里，返回定义位置列表。
+	 *
+	 *  [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+	 *  position：零基行号与 UTF-16 列号。
+	 *  [返回] IdeResult<Vec<Location>>：定义位置列表；该处没有定义时返回空列表。
+	 *  最近修改时间：2026-12-18 14:20:00 新增跳转定义命令。
+	 */
+	lspDefinition: (path: string, position: Pos) => typedError<Location[], IdeError>(__TAURI_INVOKE("lsp_definition", { path, position })),
+	/**
 	 *  Sets the menu's labels / accelerators and updates the menu when the visible
 	 *  items changed. Accelerators of actions that are not on the menu must not call
 	 *  `set_menu`, which redraws the macOS menu bar.
@@ -5135,6 +5144,21 @@ export type LocalDataInfo = {
 	customRoot: string | null,
 	/**  `OPENIDEA_LOCAL_DATA_DIR` is set and wins over everything Settings stores. */
 	envOverride: boolean,
+};
+
+/**
+ *  A range inside a specific file, or inside a virtual document (library
+ *  class contents, decompiled code…) that only a language server can provide.
+ */
+export type Location = {
+	/**
+	 *  File path; for virtual targets the URI itself (equal to `uri`), which
+	 *  the UI opens as a read-only virtual document.
+	 */
+	path: IpcPath,
+	range: Range,
+	/**  Set for non-`file:` targets, e.g. `jdt://contents/…`. */
+	uri?: string | null,
 };
 
 export type LogDetails = {

@@ -513,6 +513,7 @@
   "Cannot export keymap": "无法导出键盘映射",
   "Cannot export settings": "无法导出设置",
   "Cannot extract changes": "无法提取更改",
+  "Cannot find declaration to go to": "找不到要转到的声明",
   "Cannot find module \"{rawSpec}\" from {importerPath}": "无法从 {importerPath} 找到模块 \"{rawSpec}\"",
   "Cannot find root-relative module \"{rawSpec}\"": "无法找到根相对模块 \"{rawSpec}\"",
   "Cannot find this position in the current file": "在当前文件中找不到此位置",

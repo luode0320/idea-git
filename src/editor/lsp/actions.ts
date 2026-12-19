@@ -2,10 +2,10 @@
 import type { EditorView } from "@codemirror/view";
 import { registerActions, type Action } from "@/platform/actions";
 import { activeEditor, focusedCellEditor } from "@/editor/api";
-import { IpcError } from "@/platform/ipc";
 import { gotoDiagnostic, showErrorDescription } from "./diagnostics";
-import { alsoInDiff, NO_SERVER, reportLspError } from "./lsp";
+import { alsoInDiff } from "./lsp";
 import { showHint } from "./hint";
+import { gotoDefinition } from "./definition";
 
 /** Editor actions apply to the active text editor unless a tool window or popup owns the keyboard. */
 /** The editor tab, or a popup run on it (Find Action); not while a preview has focus (its keys are its own). */
@@ -53,6 +53,9 @@ function withEditor(run: (view: EditorView) => unknown): Action["run"] {
   };
 }
 
+/** 跳转到光标处符号的声明：由文件所属语言服务器给出定义位置。 */
+const gotoDeclaration = (view: EditorView) => gotoDefinition(view, view.state.selection.main.head);
+
 function editorAction(
   id: string,
   title: string,
@@ -63,17 +66,13 @@ function editorAction(
   return { id, title, category, when: EDITOR_WHEN, run: withEditor(run), ...extra };
 }
 
-/** Navigation that needs a language server: this build has none, so say so at the caret. */
-const noLanguageServer = (view: EditorView) =>
-  reportLspError(view, new IpcError({ kind: "unavailable", message: NO_SERVER }), true);
-
 export function registerLspActions(): () => void {
   return registerActions([
     alsoInDiff(
-      editorAction("navigate.declaration", "Go to Declaration or Usages", "Navigate", noLanguageServer, {
+      editorAction("navigate.declaration", "Go to Declaration or Usages", "Navigate", gotoDeclaration, {
         keywords: ["definition"],
       }),
-      noLanguageServer,
+      gotoDeclaration,
     ),
     editorAction("navigate.nextError", "Next Highlighted Error", "Navigate", (v) => gotoDiagnostic(v, 1)),
     editorAction("navigate.prevError", "Previous Highlighted Error", "Navigate", (v) => gotoDiagnostic(v, -1)),

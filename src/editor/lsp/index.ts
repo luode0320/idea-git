@@ -11,11 +11,12 @@ import { lspDoc } from "./lsp";
 import { hintExtension } from "./hint";
 import { diagnosticsExtension, installDiagnosticsEvents } from "./diagnostics";
 import { registerLspActions } from "./actions";
+import { definitionExtension } from "./definition";
 import { lspTheme } from "./theme";
 import { LspPopups } from "./Popups";
 
 export function lspExtensions(ctx: EditorDocContext): Extension[] {
-  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension()];
+  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension(), definitionExtension()];
 }
 
 /**
@@ -23,7 +24,7 @@ export function lspExtensions(ctx: EditorDocContext): Extension[] {
  * same document diagnostics, hints and popups as an editor tab.
  */
 export function diffLspExtensions(ctx: EditorDocContext): Extension[] {
-  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension()];
+  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension(), definitionExtension()];
 }
 
 export function activateDiffLsp(): () => void {

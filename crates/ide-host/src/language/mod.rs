@@ -11,6 +11,7 @@ use specta::Type;
 
 mod markers;
 mod registry;
+pub use ide_lsp::servers::LanguageServerConfig;
 pub use markers::{arduino_sketch_root, is_arduino_sketch_dir, marked_root, project_spelling};
 pub use registry::{FileTypes, LanguageRegistry};
 
@@ -54,6 +55,9 @@ pub struct LanguageConfig {
     /// Typing rules for the editor's generic indentation and pairing.
     #[serde(default)]
     pub editing: EditingRules,
+    /// Language servers declared for this language; empty for languages without one.
+    #[serde(default)]
+    pub language_servers: Vec<LanguageServerConfig>,
 }
 
 /// `[editing]` of a language definition: plain data for the editor's typing rules where the
@@ -188,7 +192,7 @@ impl From<&LanguageConfig> for LanguageInfo {
             indent: c.indent,
             debuggable: false,
             debug_adapter: None,
-            language_servers: Vec::new(),
+            language_servers: c.language_servers.iter().map(|server| server.name.clone()).collect(),
             filenames: c.filenames.clone(),
             first_line: c.first_line.clone(),
             scratch_template: c.scratch_template.clone(),

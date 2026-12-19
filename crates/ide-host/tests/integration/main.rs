@@ -1,6 +1,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod language_servers;
 #[cfg(windows)]
 mod properties;
 #[cfg(unix)]

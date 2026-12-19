@@ -6,6 +6,7 @@ pub mod bytes;
 pub mod doc;
 pub(crate) mod file_mask;
 pub mod fs;
+pub mod lsp;
 pub(crate) mod moves;
 pub mod project;
 pub mod refactor;
@@ -49,6 +50,7 @@ ide_command::domains!(
     doc: crate::ops::doc,
     doc_commands: crate::ops::doc::commands,
     fs: crate::ops::fs,
+    lsp: crate::ops::lsp,
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,

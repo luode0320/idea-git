@@ -1,6 +1,7 @@
-use crate::language::LanguageConfig;
+use crate::language::{LanguageConfig, LanguageServerConfig};
 use ide_core::settings::{FileSettings, FileTypeAssociation};
 use ide_core::{IdeError, IdeResult, LanguageId};
+use ide_lsp::servers::select_servers;
 use parking_lot::RwLock;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -332,6 +333,24 @@ impl LanguageRegistry {
 
     pub fn get(&self, id: &LanguageId) -> Option<LanguageConfig> {
         self.state().languages.iter().find(|l| &l.id == id).cloned()
+    }
+
+    /// The language servers that serve `language` in the project at `root`:
+    /// the declared ones whose root markers match there, preferred first.
+    ///
+    /// [参数] language：语言标识；root：工作区根目录。
+    /// [返回] Vec<LanguageServerConfig>：候选服务器，按优先次序排列。
+    /// 最近修改时间：2026-12-18 03:18:40 新增按语言与根标记挑选语言服务器。
+    pub fn language_servers(&self, language: &LanguageId, root: &Path) -> Vec<LanguageServerConfig> {
+        let state = self.state();
+        let Some(config) = state.languages.iter().find(|l| &l.id == language) else {
+            return Vec::new();
+        };
+        // 1. 根标记命中的数量决定次序：命中更多的服务器更贴合这个工作区。
+        let hits = |server: &LanguageServerConfig| {
+            server.root_markers.iter().filter(|marker| crate::language::markers::has_marker(root, marker)).count()
+        };
+        select_servers(&config.language_servers, hits).into_iter().cloned().collect()
     }
 
     /// The `framework-ui-modes` mode of a `language` file at `path`: the first
@@ -1008,6 +1027,66 @@ mod tests {
         // Loose files (LightEdit) have no project to stop at.
         let loose = reg.framework_ui_mode(&LanguageId::new("html"), &page, None);
         assert_eq!(loose.as_deref(), Some("Angular Template"));
+    }
+
+    #[test]
+    fn language_definitions_declare_their_language_servers() {
+        let reg = reg();
+        let go = reg.get(&LanguageId::new("go")).unwrap();
+        assert_eq!(go.language_servers.len(), 1, "go.toml 声明一个语言服务器");
+        assert_eq!(go.language_servers[0].name, "gopls");
+        assert_eq!(go.language_servers[0].command, "gopls");
+        assert_eq!(go.language_servers[0].root_markers, vec!["go.work".to_string(), "go.mod".to_string()]);
+
+        // 界面语言信息里的名单来自同一份定义。
+        let info = crate::language::LanguageInfo::from(&go);
+        assert_eq!(info.language_servers, vec!["gopls".to_string()]);
+
+        // 声明多个服务器的语言按文件里的次序列出。
+        let typescript = reg.get(&LanguageId::new("typescript")).unwrap();
+        assert_eq!(typescript.language_servers.len(), 7, "typescript.toml 声明七个语言服务器");
+        let names: Vec<&str> = typescript.language_servers.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names[0], "vtsls");
+        assert_eq!(names[1], "typescript-language-server");
+        assert!(typescript.language_servers[1].fallback, "备选服务器标记为 fallback");
+        assert!(typescript.language_servers[2].require_root_marker);
+
+        // 没有声明服务器的语言名单为空。
+        let plain = reg.get(&LanguageId::new("plaintext")).unwrap();
+        assert!(plain.language_servers.is_empty());
+    }
+
+    #[test]
+    fn language_servers_are_picked_by_root_markers() {
+        let reg = reg();
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+
+        // 工作区里有 go.mod：Go 的服务器被选中，且只有一个。
+        std::fs::write(root.join("go.mod"), "module example\n").unwrap();
+        let picked = reg.language_servers(&LanguageId::new("go"), root);
+        assert_eq!(picked.len(), 1);
+        assert_eq!(picked[0].name, "gopls");
+
+        // 工作区里没有 go.mod：要求根标记的服务器被排除，其余留下。
+        let empty = tempfile::tempdir().unwrap();
+        let picked = reg.language_servers(&LanguageId::new("go"), empty.path());
+        assert_eq!(picked.len(), 1);
+        assert_eq!(picked[0].name, "gopls");
+
+        // TypeScript 的首选服务器命中 tsconfig.json，备选服务器同样命中但排在后面。
+        std::fs::write(root.join("tsconfig.json"), "{}").unwrap();
+        let picked = reg.language_servers(&LanguageId::new("typescript"), root);
+        let names: Vec<&str> = picked.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names.first(), Some(&"vtsls"), "首选服务器在前: {names:?}");
+        assert!(names.contains(&"typescript-language-server"), "备选服务器仍在候选里: {names:?}");
+        assert!(!names.contains(&"eslint"), "缺少 ESLint 配置时不启用该服务器: {names:?}");
+
+        // 没有 tsconfig.json 时，要求根标记的服务器全部被排除。
+        let bare = tempfile::tempdir().unwrap();
+        let picked = reg.language_servers(&LanguageId::new("typescript"), bare.path());
+        let names: Vec<&str> = picked.iter().map(|s| s.name.as_str()).collect();
+        assert!(!names.contains(&"eslint"), "缺少 ESLint 配置时不启用该服务器: {names:?}");
     }
 
     #[test]

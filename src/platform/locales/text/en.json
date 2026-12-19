@@ -273,6 +273,7 @@
   "Cannot edit commit message": "Cannot edit commit message",
   "Cannot export keymap": "Cannot export keymap",
   "Cannot extract changes": "Cannot extract changes",
+  "Cannot find declaration to go to": "Cannot find declaration to go to",
   "Cannot find module \"{rawSpec}\" from {importerPath}": "Cannot find module \"{rawSpec}\" from {importerPath}",
   "Cannot find root-relative module \"{rawSpec}\"": "Cannot find root-relative module \"{rawSpec}\"",
   "Cannot find this position in the current file": "Cannot find this position in the current file",

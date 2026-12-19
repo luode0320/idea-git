@@ -111,7 +111,6 @@ export const TRIMMED_COMMAND_DOMAINS = [
   "heap",
   "history",
   "http",
-  "lsp",
   "notebook",
   "run",
   "scaffold",

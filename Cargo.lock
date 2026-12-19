@@ -3369,8 +3369,12 @@ name = "ide-lsp"
 version = "0.1.63"
 dependencies = [
  "ide-core",
+ "percent-encoding",
  "serde",
+ "serde_json",
  "specta",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

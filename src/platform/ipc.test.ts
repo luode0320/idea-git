@@ -1,6 +1,14 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IdeEvent } from "@/bindings";
-import { emitLocalIdeEvent, ideEventsReady, IpcError, isErrorKind, onIdeEvent, type IdeError } from "./ipc";
+import {
+  emitLocalIdeEvent,
+  ideEventsReady,
+  IpcError,
+  isErrorKind,
+  onIdeEvent,
+  unavailableText,
+  type IdeError,
+} from "./ipc";
 
 type Listener = (e: { payload: IdeEvent }) => void;
 const backend = vi.hoisted(() => ({ listener: null as Listener | null }));
@@ -86,5 +94,31 @@ describe("isErrorKind", () => {
       },
     };
     expect(isErrorKind(error, "outOfSync")).toBe(false);
+  });
+});
+
+describe("unavailableText", () => {
+  it("keeps the restricted mode message instead of reporting a missing server", () => {
+    const error = new IpcError({
+      kind: "unavailable",
+      message: "Project is in Restricted Mode. Trust the project to enable execution.",
+    });
+    expect(unavailableText(error)).toBe("Project is in Restricted Mode. Trust the project to enable execution.");
+  });
+
+  it("keeps the running server that lacks the feature", () => {
+    const error = new IpcError({ kind: "unavailable", message: "jdtls doesn't support inline completion" });
+    expect(unavailableText(error)).toBe("jdtls doesn't support inline completion");
+  });
+
+  it("falls back when no server is running", () => {
+    const error = new IpcError({ kind: "unavailable", message: "no language server" });
+    expect(unavailableText(error)).toBe("No language server available");
+    expect(unavailableText(error, "No definition provider")).toBe("No definition provider");
+  });
+
+  it("falls back for errors of another kind", () => {
+    const error = new IpcError({ kind: "notFound", message: "jdtls doesn't support inline completion" });
+    expect(unavailableText(error)).toBe("No language server available");
   });
 });

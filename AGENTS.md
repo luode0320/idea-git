@@ -9,7 +9,7 @@
 - `src/bindings.ts` — 由 tauri-specta 生成（`pnpm gen:bindings`），禁止手改。
 - `src/platform/` — IPC（`call`、`onIdeEvent`、`nextRequestId`）、action 注册表、键位与分发器、context key / `when` 条件、项目 store。
 - `src/workbench/contributions.ts` — 扩展点（工具窗口、状态项、浮层、编辑器类型）与跨 feature 服务（编辑器、工具窗口、通知）。
-- `src/ui/` — 设计系统基元。`src/features/<name>/` — 每个 feature 一个目录，导出 `activate()` 并在 `src/features/index.ts` 注册。保留的 feature：`app`、`project-tree`、`search`、`settings`、`vcs`、`viewers`、`vim`、`welcome`（另有 `src/editor/` 下的编辑器与 editor-lsp 模块）。
+- `src/ui/` — 设计系统基元。`src/features/<name>/` — 每个 feature 一个目录，导出 `activate()` 并在 `src/features/index.ts` 注册。保留的 feature：`app`、`project-trust`、`project-tree`、`search`、`settings`、`vcs`、`viewers`、`vim`、`welcome`（另有 `src/editor/` 下的编辑器与 editor-lsp 模块）。
 - `languages/<id>.toml` — 语言定义（检测、注释、LSP、DAP）。
 - `crates/ide-host` — `ide-host` 库及其 `src/bin` 下的二进制。
 - `e2e/` — Playwright UI 测试（`pnpm e2e`）。`fixtures/` — 用于手动与自动化测试的示例项目。

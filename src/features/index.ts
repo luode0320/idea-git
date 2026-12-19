@@ -4,6 +4,7 @@
  * a disposer. The editor provides the editor service; app must install its launch
  * barrier before welcome can restore a remembered project.
  */
+import { activate as projectTrust } from "./project-trust";
 import { activate as editor } from "@/editor/core";
 import { activate as editorLsp } from "@/editor/lsp";
 import { activate as app } from "./app";
@@ -18,6 +19,7 @@ import { activate as welcome } from "./welcome";
 type Activate = () => void | (() => void);
 
 const features: Array<[string, Activate]> = [
+  ["project-trust", projectTrust],
   ["editor", editor],
   ["editor-lsp", editorLsp],
   ["app", app],
@@ -49,6 +51,7 @@ function activateAll(what: string, list: Array<[string, Activate]>): () => void 
  * what is on screen.
  */
 const PHONE_STARTUP = new Set([
+  "project-trust",
   "editor",
   "editor-lsp",
   // Images, media, binary files and Markdown previews in the editor.

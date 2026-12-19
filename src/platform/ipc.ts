@@ -61,14 +61,23 @@ export function isCancelled(e: unknown): boolean {
 
 /** Backend `unavailable` message when servers run but none has the feature: "jdtls doesn't support inline completion". */
 const LACKS_FEATURE = /^\S.* doesn't support \S.*$/;
+/** 受限模式下宿主拒绝命令时返回的固定消息，需原样提示用户去信任项目。 */
+const RESTRICTED_MODE = "Project is in Restricted Mode. Trust the project to enable execution.";
 
 /**
- * What to tell the user when a language-server feature is `unavailable`: the
- * running server that lacks it, so a working server doesn't read as missing;
- * `fallback` when no server is running.
+ * 语言服务器功能报 `unavailable` 时给用户的提示：运行中的服务器缺少该功能时原样返回后端消息，
+ * 受限模式拒绝命令时也原样返回，其余情况返回 `fallback`。
+ *
+ * [参数] e：捕获到的错误；fallback：没有可用服务器时的提示文案。
+ * [返回] string：展示给用户的提示文本。
+ * 最近修改时间：2026-12-19 19:44:40 透传受限模式消息。
  */
 export function unavailableText(e: unknown, fallback = "No language server available"): string {
-  return e instanceof IpcError && e.kind === "unavailable" && LACKS_FEATURE.test(e.message) ? e.message : fallback;
+  return e instanceof IpcError &&
+    e.kind === "unavailable" &&
+    (e.message === RESTRICTED_MODE || LACKS_FEATURE.test(e.message))
+    ? e.message
+    : fallback;
 }
 
 /** True when `unavailable` means no server is running for the file, rather than a running server lacking the feature. */

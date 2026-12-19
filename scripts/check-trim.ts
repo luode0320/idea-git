@@ -78,7 +78,6 @@ export const TRIMMED_FEATURES = [
   "plots",
   "plugins",
   "profiler",
-  "project-trust",
   "pytest",
   "python-console",
   "python-packages",

@@ -318,8 +318,9 @@ export const DEFAULT_EXTERNAL_TOOL: ExternalToolValid = {
 
 export const DEFAULT_WORKFLOW: WorkflowSettings = {
   vcs: {
-    // IDEA's VcsConfiguration.SHOW_DIRTY_RECURSIVELY is off by default.
-    showDirtyDirectories: false,
+    // Show folders containing changed files by default (unlike IDEA's
+    // VcsConfiguration.SHOW_DIRTY_RECURSIVELY); mirrors ide-core workflow_settings.rs.
+    showDirtyDirectories: true,
     createChangelistsAutomatically: false,
     diffAsEditorTab: true,
     limitHistory: true,

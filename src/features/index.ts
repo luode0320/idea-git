@@ -11,6 +11,8 @@ import { activate as app } from "./app";
 import { activate as projectTree } from "./project-tree";
 import { activate as search } from "./search";
 import { activate as settings } from "./settings";
+import { activate as ssh } from "./ssh";
+import { activate as terminal } from "./terminal";
 import { activate as vcs } from "./vcs";
 import { activate as viewers } from "./viewers";
 import { activate as vim } from "./vim";
@@ -28,6 +30,8 @@ const features: Array<[string, Activate]> = [
   ["search", search],
   ["vcs", vcs],
   ["settings", settings],
+  ["ssh", ssh],
+  ["terminal", terminal],
   ["viewers", viewers],
   ["vim", vim],
 ];
@@ -78,6 +82,7 @@ const TOOL_WINDOW_FEATURE: Readonly<Record<string, string>> = {
   notifications: "app",
   commit: "vcs",
   git: "vcs",
+  terminal: "terminal",
 };
 
 /**

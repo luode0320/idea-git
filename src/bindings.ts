@@ -244,6 +244,10 @@ export const commands = {
 	 */
 	fsSynchronizeDirectories: (left: string, right: string, operations: DirectorySyncOperation[], request: RequestId, onProgress: Channel<DirectorySyncProgress>) => typedError<DirectorySyncFailure[], IdeError>(__TAURI_INVOKE("fs_synchronize_directories", { left, right, operations, request, onProgress })),
 	fsUndoDelete: (undo: DeletionUndo) => typedError<IpcPath[], IdeError>(__TAURI_INVOKE("fs_undo_delete", { undo })),
+	/**  忘记 `key` 对应的凭据（一条 `git_credentials` 记录）。 */
+	gitCredentialForget: (key: string) => __TAURI_INVOKE<void>("git_credential_forget", { key }),
+	/**  设置 › Git › 已保存凭据：每条记录的 `scheme://host`。 */
+	gitCredentials: () => __TAURI_INVOKE<string[]>("git_credentials"),
 	/**  Shows a GTK file chooser attached to `window`. `None` when the user cancels. */
 	gtkPickPaths: (options: GtkPickOptions) => typedError<IpcPath[] | null, IdeError>(__TAURI_INVOKE("gtk_pick_paths", { options })),
 	languages: () => __TAURI_INVOKE<LanguageInfo_Serialize[]>("languages"),
@@ -411,6 +415,25 @@ export const commands = {
 	settingsSyncTestConnection: () => typedError<null, IdeError>(__TAURI_INVOKE("settings_sync_test_connection")),
 	/**  When a balloon is shown and OpenIDEA is unfocused, mirror it to the OS. */
 	showSystemNotification: (title: string, body: string) => typedError<null, IdeError>(__TAURI_INVOKE("show_system_notification", { title, body })),
+	/**  应答 `IdeEvent::Askpass` 弹窗（`None` 表示取消），并通知每个窗口该提示已关闭。 */
+	sshAskpassAnswer: (id: number, answer: string | null, remember: boolean) => __TAURI_INVOKE<void>("ssh_askpass_answer", { id, answer, remember }),
+	/**  返回 `Some` 表示本机仍有明文遗留凭据（`DEC-03`：当前始终返回 `None`）。 */
+	sshLegacyPasswords: (action: LegacyPasswordAction) => typedError<string | null, IdeError>(__TAURI_INVOKE("ssh_legacy_passwords", { action })),
+	/**  用配置 `id` 连接前是否还需要先填密码。 */
+	sshNeedsSecret: (id: string) => typedError<boolean, IdeError>(__TAURI_INVOKE("ssh_needs_secret", { id })),
+	/**
+	 *  工具 › 启动 SSH 会话：用内置客户端在终端标签里打开配置 `id` 的 shell，
+	 *  凭据取配置里保存的密码、密钥或 agent。
+	 */
+	sshOpenTerminal: (id: string, cwd: string | null, cols: number, rows: number, onOutput: Channel<string>) => typedError<TerminalInfo, IdeError>(__TAURI_INVOKE("ssh_open_terminal", { id, cwd, cols, rows, onOutput })),
+	/**  `key` 下是否已保存密码（部署服务器的凭据键）。 */
+	sshPasswordSaved: (key: string) => __TAURI_INVOKE<boolean>("ssh_password_saved", { key }),
+	/**  记住配置 `id` 的密码或口令（`None` 表示忘记）。 */
+	sshSetSecret: (id: string, secret: string | null, save: boolean) => __TAURI_INVOKE<void>("ssh_set_secret", { id, secret, save }),
+	/**  测试连接：按 `config` 当前值连接（未必已保存）。 */
+	sshTest: (config: SshConfiguration, secret: string | null) => typedError<string, IdeError>(__TAURI_INVOKE("ssh_test", { config, secret })),
+	/**  信任配置 `id` 上次连接失败时的主机密钥。 */
+	sshTrustHost: (id: string) => typedError<null, IdeError>(__TAURI_INVOKE("ssh_trust_host", { id })),
 	/**
 	 *  Every installed family, sorted, each flagged monospaced or not. Read on
 	 *  first use (off the command threads), cached, and re-queried on `refresh`.
@@ -421,6 +444,32 @@ export const commands = {
 	 *  already registered to another app. Empty everywhere but Windows.
 	 */
 	systemProbeHotkeys: (combos: string[]) => typedError<string[], IdeError>(__TAURI_INVOKE("system_probe_hotkeys", { combos })),
+	/**  重新挂载到已有终端会话 `id`，返回其已缓冲的输出，并把后续数据块持续推送给 `on_output`。 */
+	termAttach: (id: TerminalId, cols: number, rows: number, onOutput: Channel<string>) => typedError<TerminalAttach, IdeError>(__TAURI_INVOKE("term_attach", { id, cols, rows, onOutput })),
+	/**  已安装的 shell，用于终端的「新建预定义会话」菜单。 */
+	termAvailableShells: () => __TAURI_INVOKE<string[]>("term_available_shells"),
+	/**  当设置里的 Shell 路径为空时使用的 shell。 */
+	termDefaultShell: () => __TAURI_INVOKE<string>("term_default_shell"),
+	/**
+	 *  会话是否正在运行某条命令（关闭其标签页前需要询问）。异步只是为了不占用主线程：
+	 *  它需要一次 `tcgetpgrp` 或进程快照。
+	 */
+	termIsBusy: (id: TerminalId) => typedError<boolean, IdeError>(__TAURI_INVOKE("term_is_busy", { id })),
+	termKill: (id: TerminalId) => typedError<null, IdeError>(__TAURI_INVOKE("term_kill", { id })),
+	/**
+	 *  本窗口项目的活动终端会话（包括该项目全部窗口的），用于重连后的重新挂载，
+	 *  以及显示其他窗口打开的终端。
+	 */
+	termList: () => __TAURI_INVOKE<TerminalSessionInfo[]>("term_list"),
+	/**
+	 *  本窗口因为离开项目而停止显示终端 `id`：除非该项目仍在其他窗口打开并可继续显示它，
+	 *  否则终端会结束。调用时该窗口可能已经显示另一个项目或没有项目。
+	 */
+	termRelease: (id: TerminalId) => typedError<null, IdeError>(__TAURI_INVOKE("term_release", { id })),
+	termResize: (id: TerminalId, cols: number, rows: number) => typedError<null, IdeError>(__TAURI_INVOKE("term_resize", { id, cols, rows })),
+	/**  异步启动以避开主线程：fork 整个 IDE 进程再启动 shell 需要数十毫秒，放在主线程会冻结界面。 */
+	termSpawn: (options: TerminalOptions, onOutput: Channel<string>) => typedError<TerminalInfo, IdeError>(__TAURI_INVOKE("term_spawn", { options, onOutput })),
+	termWrite: (id: TerminalId, data: string) => typedError<null, IdeError>(__TAURI_INVOKE("term_write", { id, data })),
 	undoWorkspaceEdit: (id: number) => typedError<null, IdeError>(__TAURI_INVOKE("undo_workspace_edit", { id })),
 	vcsAcceptConflictSide: (paths: string[], side: ConflictSide) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_accept_conflict_side", { paths, side })),
 	vcsAddToIgnore: (paths: string[], destination: IgnoreDestination) => typedError<IpcPath[], IdeError>(__TAURI_INVOKE("vcs_add_to_ignore", { paths, destination })),
@@ -5096,6 +5145,15 @@ export type Launch_Serialize = {
 	cloneUrl: string | null,
 };
 
+/**  设置页「明文密码迁移」可选动作（`DEC-03`：仅保留命令签名，不做任何迁移）。 */
+export type LegacyPasswordAction =
+/**  把明文密码迁到系统凭据库。 */
+"migrate" |
+/**  保留明文不再提示。 */
+"keep" |
+/**  删除明文密码。 */
+"delete";
+
 export type LfsStatus = {
 	/**  `git lfs` runs. */
 	installed: boolean,
@@ -7274,8 +7332,47 @@ export type SymbolKind = "file" | "module" | "namespace" | "package" | "class" |
 /**  A long-running background task shown in the status bar. */
 export type TaskId = number;
 
+/**  Snapshot and live binding returned when reattaching to an existing session. */
+export type TerminalAttach = {
+	session: TerminalSessionInfo,
+	buffered: string,
+};
+
 /**  An integrated terminal session. */
 export type TerminalId = number;
+
+export type TerminalInfo = {
+	id: TerminalId,
+	title: string,
+	pid: number | null,
+};
+
+export type TerminalOptions = {
+	cwd: IpcPath,
+	/**  Defaults to the user's login shell (passwd entry, then `$SHELL`; PowerShell or `COMSPEC` on Windows). */
+	shell: string | null,
+	args: string[],
+	env: { [key in string]: string },
+	cols: number,
+	rows: number,
+	/**  Make zsh / bash / fish report their working directory (OSC 7) at every prompt. */
+	shellIntegration?: boolean,
+};
+
+/**  Live terminal session state for reattaching across window reconnects. */
+export type TerminalSessionInfo = {
+	id: TerminalId,
+	title: string,
+	pid: number | null,
+	cwd: string,
+	appTitle: string | null,
+	commandRunning: boolean,
+	/**
+	 *  The window that listed it already shows its output (it opened or attached it); another
+	 *  window of the same project may adopt the rest.
+	 */
+	shown?: boolean,
+};
 
 /**  Tools › Terminal. */
 export type TerminalSettings = {

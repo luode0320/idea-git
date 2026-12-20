@@ -49,6 +49,7 @@ ide-vfs.workspace = true
 ide-workspace.workspace = true
 ide-vcs.workspace = true
 ide-ssh.workspace = true
+ide-terminal.workspace = true
 ide-host.workspace = true
 ide-command.workspace = true
 

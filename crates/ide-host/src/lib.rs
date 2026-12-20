@@ -30,6 +30,7 @@ pub use views::ProjectViews;
 
 use crate::language::LanguageRegistry;
 use ide_core::{CancellationToken, IdeError, IdeResult, RequestId, SharedSink};
+use ide_terminal::TerminalManager;
 use ide_workspace::SettingsStore;
 use parking_lot::{Mutex, RwLock};
 use std::collections::HashMap;
@@ -94,6 +95,10 @@ pub struct Host {
     pub global_settings: SettingsStore,
     pub dependency_versions: Arc<ide_workspace::dependencies::VersionCache>,
     pub pypi_names: Arc<ide_workspace::dependencies::pypi::NameCache>,
+    /// SSH connections of Settings › SSH Configurations.
+    pub ssh: Arc<ide_ssh::SshManager>,
+    /// Terminals of every window; what a window starts is filed under `terminal_key`.
+    pub terminals: TerminalManager,
     pub(crate) rebase_editors: Arc<ops::vcs::RebaseEditors>,
     /// What child processes get beyond this process's environment (Reload Environment, `remoteEnv`).
     pub environment: environment::Environment,
@@ -130,6 +135,7 @@ struct DetachedClose {
 }
 
 struct ShutdownWork {
+    terminals: Option<ide_terminal::DetachedTerminals>,
     retired: Option<Arc<Project>>,
 }
 
@@ -209,6 +215,8 @@ impl Host {
             Box::new(move |window| window_sink_for(window))
         });
         let global_settings = SettingsStore::load(&config_dir, None);
+        let ssh = Arc::new(ide_ssh::SshManager::new(data_dir.join("ssh-passwords.json")));
+        ssh.set_configs(global_settings.effective().ssh.configs);
         let global_sink = (sink_for)("main");
         let host = Self {
             local_desktop: false,
@@ -225,6 +233,8 @@ impl Host {
                 data_dir.join("cache/dependency-versions"),
             )),
             pypi_names: Arc::new(ide_workspace::dependencies::pypi::NameCache::new(data_dir.join("cache"))),
+            ssh,
+            terminals: TerminalManager::new(),
             rebase_editors: Default::default(),
             languages,
             config_dir,
@@ -328,6 +338,15 @@ impl Host {
     /// Detaches the project from `window` synchronously so the caller (including the UI
     /// event-loop thread) never blocks on disk I/O or process shutdown, and returns the
     /// background handle that stops its workers and processes.
+    /// What `window`'s terminals are filed under: its project, which its other windows list
+    /// too, or the window itself without one.
+    pub fn terminal_key(&self, window: &str) -> String {
+        match self.project(window) {
+            Ok(p) => p.views.key().to_owned(),
+            Err(_) => self.owner_window(window).to_owned(),
+        }
+    }
+
     fn begin_close(&self, window: &str, carried: Option<&mut project::UntitledBuffers>) -> Option<DetachedClose> {
         self.external_logs.write().remove(self.owner_window(window));
         let owner = self.owner_window(window);
@@ -361,14 +380,24 @@ impl Host {
             }
         }
         project.documents.clear_workspace_edit_history();
+        // Detach terminals synchronously so a new project opened in the same window
+        // never collides with them, then terminate them on the background thread.
+        let mut terminals = self.terminals.detach_key(project.views.key());
+        terminals.extend(self.terminals.detach_key(self.owner_window(window)));
         let root = (!project.light).then(|| project.root.clone());
-        let handle = self.spawn_project_shutdown(ShutdownWork { retired: Some(project) });
+        let handle = self.spawn_project_shutdown(ShutdownWork { terminals: Some(terminals), retired: Some(project) });
         Some(DetachedClose { root, handle })
     }
 
     /// `window` stops showing `project`, which stays open in its other windows: what the window
     /// watched stops reaching it, what it started keeps running.
     fn leave_project(&self, window: &str, project: &Project) {
+        self.terminals.drop_viewer(window);
+        // What the window started for itself ends with its view.
+        let own = self.terminals.detach_key(window);
+        if !own.is_empty() {
+            std::thread::spawn(move || own.terminate());
+        }
         tracing::info!(window, root = %project.root.display(), "window left a project open elsewhere");
     }
 
@@ -377,6 +406,9 @@ impl Host {
     /// the closer or, for a detached close, before exit.
     fn spawn_project_shutdown(&self, work: ShutdownWork) -> std::thread::JoinHandle<()> {
         std::thread::spawn(move || {
+            if let Some(terminals) = work.terminals {
+                terminals.terminate();
+            }
             // Dropping the project stops its file watcher and index worker, which first finish the
             // batch they are applying (many file events while a build writes its output), so it
             // isn't done on the closing caller's thread (the UI thread for a window close).
@@ -466,6 +498,13 @@ impl Host {
         }
     }
 
+    /// Called on desktop exit: kills the terminal shells still alive. A quit from the Dock,
+    /// the app menu or a logout exits without closing the windows, so the process trees
+    /// would outlive the app.
+    pub fn stop_processes_on_exit(&self) {
+        self.terminals.kill_all();
+    }
+
     /// Called before desktop exit, which may bypass document destructors.
     pub fn clear_workspace_edit_history_on_exit(&self) {
         for project in self.projects() {
@@ -476,6 +515,7 @@ impl Host {
     /// Stops what this host started: language servers and runs.
     pub async fn shutdown(&self) {
         self.environment.shutdown();
+        self.terminals.kill_all();
         let projects = unique(self.projects.write().drain().map(|(_, p)| p));
         for project in &projects {
             project.closed.cancel();

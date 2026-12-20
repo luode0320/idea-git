@@ -118,8 +118,9 @@ impl VcsMappings {
 impl Default for VcsSettings {
     fn default() -> Self {
         Self {
-            // IDEA's VcsConfiguration.SHOW_DIRTY_RECURSIVELY is off by default.
-            show_dirty_directories: false,
+            // Show folders containing changed files by default (unlike IDEA's
+            // VcsConfiguration.SHOW_DIRTY_RECURSIVELY); mirrors workflowSettings.ts.
+            show_dirty_directories: true,
             create_changelists_automatically: false,
             diff_as_editor_tab: true,
             limit_history: true,

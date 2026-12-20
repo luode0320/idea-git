@@ -311,6 +311,7 @@ export const intellijMacos: Record<string, string[]> = {
   "toolwindow.structure": ["Meta+7"],
   "toolwindow.git": ["Meta+9"],
   "toolwindow.commit": ["Meta+0"],
+  "toolwindow.terminal": ["Alt+F12"],
   "toolwindow.hideAll": ["Meta+Shift+F12"],
   "toolwindow.maximize": ["Meta+Shift+'"],
   "window.maximizeActiveView": [],
@@ -454,6 +455,7 @@ export const intellijMacos: Record<string, string[]> = {
   "vcs.log.refresh": ["Meta+R"],
   "project.selectOpenedFile": [],
   // Terminal (keyWhen: terminalFocus); after VCS Update / Go to Test so it wins there.
+  "terminal.new": ["Meta+T"],
   // Last: later bindings win, so ⌘N is Generate in editors with Generate actions (keyWhen)
   // and New elsewhere (the project view, other editors: the New popup for the file).
   "code.generate": ["Meta+N"],

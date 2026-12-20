@@ -31,6 +31,7 @@ const owners = (km: Record<string, string[]>, key: string) =>
 // Shared shortcuts are intentional only on these separate focused surfaces. Existing
 // parent collisions are not introduced by this preset; new pairs must be reviewed here.
 const shared = [
+  ["navigate.gotoClass", "terminal.new"],
   ["navigate.gotoLine", "vcs.log.focusTextFilter"],
   ["navigate.recentLocations", "view.jumpToSource", "project.open", "diff.jumpToSource", "find.popup.openResult"],
   ["navigate.declaration", "view.jumpToSource", "project.open", "diff.jumpToSource", "find.popup.openResult"],

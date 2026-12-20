@@ -11,6 +11,7 @@ authors.workspace = true
 encoding_rs.workspace = true
 ide-command.workspace = true
 ide-core.workspace = true
+ide-terminal.workspace = true
 ide-text.workspace = true
 ide-vfs.workspace = true
 regex-lite = "0.1"

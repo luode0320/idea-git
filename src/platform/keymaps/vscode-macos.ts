@@ -342,6 +342,8 @@ export const vscodeMacos: Record<string, string[]> = {
   "toolwindow.structure": [],
   "toolwindow.git": ["Ctrl+Shift+G"],
   "toolwindow.commit": [],
+  "toolwindow.terminal": ["Ctrl+`"],
+  "terminal.new": [],
   "toolwindow.hideAll": ["Meta+B"],
   "toolwindow.maximize": [],
   "window.maximizeActiveView": [],

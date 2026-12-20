@@ -15,8 +15,8 @@ function fixture(files: Record<string, string>): { root: string; paths: string[]
 }
 
 it("裁剪清单数量与剥离计划一致", () => {
-  expect(TRIMMED_CRATES).toHaveLength(38);
-  expect(TRIMMED_FEATURES).toHaveLength(49);
+  expect(TRIMMED_CRATES).toHaveLength(37);
+  expect(TRIMMED_FEATURES).toHaveLength(47);
 });
 
 it("保留文件零命中时通过", () => {

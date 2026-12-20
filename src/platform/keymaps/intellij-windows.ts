@@ -312,6 +312,7 @@ export const intellijWindows: Record<string, string[]> = {
   "toolwindow.structure": ["Alt+7"],
   "toolwindow.git": ["Alt+9"],
   "toolwindow.commit": ["Alt+0"],
+  "toolwindow.terminal": ["Alt+F12"],
   "toolwindow.hideAll": ["Ctrl+Shift+F12"],
   "toolwindow.maximize": ["Ctrl+Shift+'"],
   "window.maximizeActiveView": [],
@@ -452,6 +453,7 @@ export const intellijWindows: Record<string, string[]> = {
   "vcs.log.refresh": ["Ctrl+F5"],
   "project.selectOpenedFile": [],
   // Terminal (keyWhen: terminalFocus); after VCS Update / Go to Test so it wins there.
+  "terminal.new": ["Ctrl+Shift+T"],
   // Last: later bindings win, so Alt+Insert is Generate in editors with Generate actions (keyWhen)
   // and New elsewhere (the project view, other editors: the New popup for the file).
   "code.generate": ["Alt+Insert"],

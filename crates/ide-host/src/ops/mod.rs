@@ -12,6 +12,7 @@ pub mod project;
 pub mod refactor;
 pub mod rst;
 pub mod settings_sync;
+pub mod ssh;
 pub mod term;
 pub mod vcs;
 pub mod workspace_edits;
@@ -55,6 +56,7 @@ ide_command::domains!(
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
+    ssh: crate::ops::ssh,
     term: crate::ops::term,
     vcs: crate::ops::vcs,
     vcs_commands: crate::ops::vcs::commands,

@@ -330,6 +330,7 @@ fn global_settings_replaced(window: &Window, state: &AppState) -> Settings {
             .documents
             .set_file_defaults(ide_workspace::FileDefaults::from_settings(&effective, Some(&project.root)));
     }
+    crate::commands::ssh::apply_ssh_settings(state);
     state.host.apply_proxy();
     state.host.apply_git_executable();
     state.updates.wake.notify_one();

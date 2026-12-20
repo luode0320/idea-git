@@ -259,6 +259,17 @@ export function validateRemote(root: unknown): RemoteSettings {
   };
 }
 
+/** `user@host:port` with what is known (the name when the host is empty). */
+export function sshLabel(c: Pick<SshConfigValid, "name" | "host" | "port" | "user">): string {
+  const host = c.host.trim();
+  if (!host) return c.name;
+  return `${c.user.trim() ? `${c.user.trim()}@` : ""}${host}${c.port ? `:${c.port}` : ""}`;
+}
+
+let seq = 0;
+/** A fresh id for a new SSH configuration, server or target. */
+export const newRemoteId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${++seq}`;
+
 export type DeploymentConnection =
   | { kind: "local" }
   | { kind: "sftp"; ssh: string }

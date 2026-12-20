@@ -1,5 +1,10 @@
-//! `~/.ssh/config` lookup that resolves SSH git remote hosts for forge detection.
+//! Where to connect: an [`SshTarget`] and the hosts to go through to reach it
+//! (`~/.ssh/config` aliases and `ProxyJump` chains).
 
+use ide_core::remote_settings::{SshAuth, SshConfiguration};
+use ide_core::{IdeError, IdeResult};
+
+use crate::algorithms::AlgorithmConfig;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -7,6 +12,24 @@ mod remote_url;
 pub use remote_url::{resolve_ssh_remote_url, resolve_ssh_remote_url_with};
 
 const MATCH_EXEC_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// An SSH host and how to authenticate to it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SshTarget {
+    /// Host name, or a `Host` alias of `~/.ssh/config` with [`SshAuth::OpenSsh`].
+    pub host: String,
+    pub port: Option<u16>,
+    pub user: String,
+    pub auth: SshAuth,
+    /// Private key for [`SshAuth::KeyPair`]; `~/` is the home directory.
+    pub key_file: String,
+}
+
+impl From<&SshConfiguration> for SshTarget {
+    fn from(c: &SshConfiguration) -> Self {
+        Self { host: c.host.clone(), port: c.port, user: c.user.clone(), auth: c.auth, key_file: c.key_file.clone() }
+    }
+}
 
 /// The user's OpenSSH files.
 #[derive(Debug, Clone)]
@@ -20,6 +43,97 @@ impl Default for SshFiles {
     fn default() -> Self {
         let dir = home().unwrap_or_default().join(".ssh");
         Self { known_hosts: dir.join("known_hosts"), config: Some(dir.join("config")) }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Hop {
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub identity_files: Vec<PathBuf>,
+    pub proxy_command: Option<String>,
+    pub host_key_policy: HostKeyPolicy,
+    pub known_hosts: Option<PathBuf>,
+    pub agent: Agent,
+    /// `UseKeychain yes` (macOS `ssh`): encrypted keys' passphrases come from the login Keychain.
+    pub use_keychain: bool,
+    /// `KexAlgorithms`, `HostKeyAlgorithms`, `Ciphers` and `MACs` of the config.
+    pub algorithms: AlgorithmConfig,
+}
+
+/// Where the SSH agent of a hop listens (`IdentityAgent`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Agent {
+    /// `SSH_AUTH_SOCK` (the OpenSSH pipe on Windows when it is unset).
+    Default,
+    /// `IdentityAgent none`, or an unset `$VARIABLE`.
+    Off,
+    Socket(PathBuf),
+}
+
+impl Agent {
+    /// The socket (or Windows pipe) to connect to, `None` for no agent.
+    pub fn socket(&self) -> Option<PathBuf> {
+        match self {
+            Agent::Off => None,
+            Agent::Socket(path) => Some(path.clone()),
+            Agent::Default => {
+                let var = env_var("SSH_AUTH_SOCK").filter(|v| !v.is_empty()).map(PathBuf::from);
+                if cfg!(windows) {
+                    // Only a pipe works there; a Unix socket path comes from MSYS or WSL tools.
+                    let pipe = var.filter(|p| p.to_string_lossy().starts_with(r"\\.\pipe\"));
+                    Some(pipe.unwrap_or_else(|| PathBuf::from(r"\\.\pipe\openssh-ssh-agent")))
+                } else {
+                    var
+                }
+            }
+        }
+    }
+}
+
+/// A variable as the user's shell sees it. An app started from Finder or the Dock has the
+/// login session's environment; the shell's rc files may set another value (an SSH agent
+/// socket exported in `~/.zshrc`), and that is the one `ssh` in a terminal uses.
+fn env_var(name: &str) -> Option<std::ffi::OsString> {
+    ide_core::process::login_env()
+        .and_then(|vars| vars.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone()))
+        .or_else(|| std::env::var_os(name))
+}
+
+/// `IdentityAgent`: `none`, `SSH_AUTH_SOCK`, `$VARIABLE`, or a path (`~` and `%` tokens expanded).
+fn identity_agent(value: Option<&str>, expand_path: impl Fn(&str) -> PathBuf) -> Agent {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else { return Agent::Default };
+    if value.eq_ignore_ascii_case("none") {
+        return Agent::Off;
+    }
+    if value == "SSH_AUTH_SOCK" {
+        return Agent::Default;
+    }
+    if let Some(name) = value.strip_prefix('$') {
+        let name = name.strip_prefix('{').and_then(|n| n.strip_suffix('}')).unwrap_or(name);
+        return match env_var(name).filter(|v| !v.is_empty()) {
+            Some(path) => Agent::Socket(expand(&path.to_string_lossy())),
+            None => Agent::Off,
+        };
+    }
+    Agent::Socket(expand_path(value))
+}
+
+/// `StrictHostKeyChecking`: what happens to a host key missing from `known_hosts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HostKeyPolicy {
+    /// The user decides on an unknown key; a changed key is refused (`yes`, `ask`).
+    Ask,
+    /// An unknown key is recorded without asking; a changed key is refused (`accept-new`).
+    AcceptNew,
+    /// Every key is accepted (`no`, `off`, or no `known_hosts` file to check against).
+    Off,
+}
+
+impl Hop {
+    pub fn label(&self) -> String {
+        format!("{}@{}:{}", self.user, self.host, self.port)
     }
 }
 
@@ -44,6 +158,23 @@ struct RawConfig {
     hostname: Option<String>,
     user: Option<String>,
     port: Option<u16>,
+    identity_files: Vec<String>,
+    proxy_jump: Option<String>,
+    proxy_command: Option<String>,
+    host_key_policy: Option<HostKeyPolicy>,
+    user_known_hosts_file: Option<String>,
+    identity_agent: Option<String>,
+    use_keychain: Option<bool>,
+    algorithms: AlgorithmConfig,
+}
+
+fn strip_quotes(s: &str) -> &str {
+    let s = s.trim();
+    if s.len() >= 2 && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\''))) {
+        &s[1..s.len() - 1]
+    } else {
+        s
+    }
 }
 
 /// Splits an `ssh_config` line into `(keyword, rest)`, supporting both whitespace and `=` separators.
@@ -303,6 +434,268 @@ fn expand_include_glob(pattern: &Path) -> Vec<PathBuf> {
         }
     }
     paths.into_iter().filter(|p| p.is_file()).collect()
+}
+
+/// One `~/.ssh/config` lookup (a missing or unreadable file means defaults).
+fn config_hop(
+    config: Option<&Path>,
+    alias: &str,
+    port_override: Option<u16>,
+    user_override: Option<&str>,
+) -> (Hop, Option<String>) {
+    let mut raw = RawConfig::default();
+    if let Some(p) = config {
+        parse_config_file(p, alias, port_override, user_override, &mut raw, 0);
+    }
+    let local = local_user();
+    let host = raw.hostname.unwrap_or_else(|| alias.to_owned());
+    let port = port_override.or(raw.port).unwrap_or(22);
+    let user = user_override
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or(raw.user)
+        .unwrap_or_else(|| local.clone());
+    let identity_files =
+        raw.identity_files.iter().map(|p| expand(&expand_tokens(p, alias, &host, port, &user, &local))).collect();
+    let proxy_command = raw
+        .proxy_command
+        .filter(|c| !c.is_empty() && !c.eq_ignore_ascii_case("none"))
+        .map(|c| expand_tokens(&c, alias, &host, port, &user, &local));
+    let proxy_jump = raw.proxy_jump.filter(|j| !j.is_empty() && !j.eq_ignore_ascii_case("none"));
+    let (known_hosts, null_known_hosts) = match raw.user_known_hosts_file.as_deref() {
+        Some(kh) if kh.eq_ignore_ascii_case("none") || kh == "/dev/null" || kh.eq_ignore_ascii_case("nul") => {
+            (None, true)
+        }
+        Some(kh) => (Some(expand(&expand_tokens(kh, alias, &host, port, &user, &local))), false),
+        None => (None, false),
+    };
+    let host_key_policy =
+        if null_known_hosts { HostKeyPolicy::Off } else { raw.host_key_policy.unwrap_or(HostKeyPolicy::Ask) };
+    let agent =
+        identity_agent(raw.identity_agent.as_deref(), |p| expand(&expand_tokens(p, alias, &host, port, &user, &local)));
+    let algorithms = raw.algorithms;
+    let hop = Hop {
+        host,
+        port,
+        user,
+        identity_files,
+        proxy_command,
+        host_key_policy,
+        known_hosts,
+        agent,
+        use_keychain: raw.use_keychain.unwrap_or(false),
+        algorithms,
+    };
+    (hop, proxy_jump)
+}
+
+/// `[user@]host[:port]` of a `ProxyJump` entry.
+fn jump_hop(config: Option<&Path>, spec: &str) -> Hop {
+    let (user, rest) = match spec.rsplit_once('@') {
+        Some((u, r)) => (Some(u), r),
+        None => (None, spec),
+    };
+    let (host, port) = match rest.rsplit_once(':') {
+        Some((h, p)) if p.parse::<u16>().is_ok() => (h, p.parse().ok()),
+        _ => (rest, None),
+    };
+    config_hop(config, host, port, user).0
+}
+
+/// Whether a host name may stand for `%h` / `%n` in a command `sh -c` runs (`ProxyCommand`,
+/// `Match exec`): OpenSSH's rule, as it applies to a host typed on its command line. A host
+/// can come from a project's files, where `;` or `$(` would run commands on this machine
+/// through the user's own `~/.ssh/config`.
+fn valid_host(host: &str) -> bool {
+    !host.starts_with('-') && !host.chars().any(|c| c.is_whitespace() || c.is_control() || "'`\\\"'`".contains(c))
+}
+
+/// [`valid_host`] for a user name (`%r`): OpenSSH's rule, which keeps `$` and a `\\` that
+/// isn't last (`DOMAIN\\user`).
+fn valid_user(user: &str) -> bool {
+    !user.starts_with('-')
+        && !user.ends_with('\\')
+        && !user.chars().any(|c| c.is_control() || "'`\\\"'`".contains(c))
+        && !user.contains(char::is_whitespace)
+}
+
+/// The SSH hosts to go through, the target last.
+pub(crate) fn resolve_hops(target: &SshTarget, config: Option<&Path>) -> IdeResult<Vec<Hop>> {
+    let host = target.host.trim();
+    if host.is_empty() {
+        return Err(IdeError::invalid("SSH host is empty"));
+    }
+    if !valid_host(host) {
+        return Err(IdeError::invalid(format!("SSH host contains characters a host name cannot have: {host}")));
+    }
+    let user_override = Some(target.user.trim()).filter(|u| !u.is_empty());
+    if let Some(user) = user_override
+        && !valid_user(user)
+    {
+        return Err(IdeError::invalid(format!("SSH user contains characters a user name cannot have: {user}")));
+    }
+    let (hop, proxy_jump) = if target.auth == SshAuth::OpenSsh {
+        config_hop(config, host, target.port, user_override)
+    } else {
+        (
+            Hop {
+                host: host.to_owned(),
+                port: target.port.unwrap_or(22),
+                user: user_override.map(str::to_owned).unwrap_or_else(local_user),
+                identity_files: Vec::new(),
+                proxy_command: None,
+                host_key_policy: HostKeyPolicy::Ask,
+                known_hosts: None,
+                agent: Agent::Default,
+                use_keychain: false,
+                // Legacy servers are reached through the host's algorithm lists in
+                // `~/.ssh/config`, whichever way the configuration signs in.
+                algorithms: config_hop(config, host, target.port, user_override).0.algorithms,
+            },
+            None,
+        )
+    };
+    let mut hops: Vec<Hop> = if hop.proxy_command.is_some() {
+        Vec::new()
+    } else {
+        proxy_jump
+            .map(|j| j.split(',').map(str::trim).filter(|s| !s.is_empty()).map(|s| jump_hop(config, s)).collect())
+            .unwrap_or_default()
+    };
+    hops.push(hop);
+    Ok(hops)
+}
+
+/// `ssh` arguments that reach `target` (the system client: terminals, git).
+pub fn openssh_args(target: &SshTarget) -> Vec<String> {
+    let mut args = Vec::new();
+    if let Some(p) = target.port {
+        args.extend(["-p".into(), p.to_string()]);
+    }
+    if target.auth == SshAuth::KeyPair && !target.key_file.trim().is_empty() {
+        args.extend(["-i".into(), expand(target.key_file.trim()).to_string_lossy().into_owned()]);
+        args.extend(["-o".into(), "IdentitiesOnly=yes".into()]);
+    }
+    if target.auth == SshAuth::Password {
+        args.extend(["-o".into(), "PreferredAuthentications=password,keyboard-interactive".into()]);
+    }
+    let host = target.host.trim();
+    // A host starting with `-` must not be read as an option.
+    args.push("--".into());
+    args.push(if target.user.trim().is_empty() { host.to_owned() } else { format!("{}@{host}", target.user.trim()) });
+    args
+}
+
+fn parse_config_file(
+    path: &Path,
+    alias: &str,
+    port_override: Option<u16>,
+    user_override: Option<&str>,
+    out: &mut RawConfig,
+    depth: usize,
+) {
+    if depth >= 8 {
+        return;
+    }
+    let Ok(contents) = std::fs::read_to_string(path) else { return };
+    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let mut active = true;
+    for line in contents.lines() {
+        let Some((key, value)) = split_directive(line) else { continue };
+        match key.to_ascii_lowercase().as_str() {
+            "host" => {
+                let patterns = split_args(value);
+                active = pattern_list_matches(patterns.iter().map(String::as_str), alias);
+            }
+            "match" => {
+                active = eval_match(value, alias, port_override, user_override, out, true);
+            }
+            _ if !active => {}
+            "include" => {
+                for raw in split_args(value) {
+                    let expanded = expand(&raw);
+                    let pat = if expanded.is_relative() { base_dir.join(expanded) } else { expanded };
+                    for file in expand_include_glob(&pat) {
+                        parse_config_file(&file, alias, port_override, user_override, out, depth + 1);
+                    }
+                }
+            }
+            "hostname" => {
+                if out.hostname.is_none() {
+                    let raw = strip_quotes(value);
+                    out.hostname = Some(raw.replace("%h", alias).replace("%%", "%"));
+                }
+            }
+            "user" => {
+                if out.user.is_none() {
+                    out.user = Some(strip_quotes(value).to_owned());
+                }
+            }
+            "port" => {
+                if out.port.is_none() {
+                    out.port = strip_quotes(value).parse().ok();
+                }
+            }
+            "identityfile" => {
+                let raw = strip_quotes(value);
+                if !raw.is_empty() && !raw.eq_ignore_ascii_case("none") {
+                    out.identity_files.push(raw.to_owned());
+                }
+            }
+            // Whichever of `ProxyJump` and `ProxyCommand` comes first wins, as in OpenSSH.
+            "proxyjump" => {
+                if out.proxy_jump.is_none() && out.proxy_command.is_none() {
+                    out.proxy_jump = Some(strip_quotes(value).to_owned());
+                }
+            }
+            "proxycommand" => {
+                if out.proxy_command.is_none() && out.proxy_jump.is_none() {
+                    out.proxy_command = Some(strip_quotes(value).to_owned());
+                }
+            }
+            "stricthostkeychecking" => {
+                if out.host_key_policy.is_none() {
+                    out.host_key_policy = Some(match strip_quotes(value).to_ascii_lowercase().as_str() {
+                        "no" | "off" | "false" => HostKeyPolicy::Off,
+                        "accept-new" => HostKeyPolicy::AcceptNew,
+                        _ => HostKeyPolicy::Ask,
+                    });
+                }
+            }
+            "identityagent" => {
+                if out.identity_agent.is_none() {
+                    out.identity_agent = Some(strip_quotes(value).to_owned());
+                }
+            }
+            "usekeychain" => {
+                if out.use_keychain.is_none() {
+                    out.use_keychain =
+                        Some(matches!(strip_quotes(value).to_ascii_lowercase().as_str(), "yes" | "true"));
+                }
+            }
+            "userknownhostsfile" => {
+                if out.user_known_hosts_file.is_none()
+                    && let Some(first) = split_args(value).into_iter().next()
+                {
+                    out.user_known_hosts_file = Some(first);
+                }
+            }
+            // The first value of each list wins, as for every other option.
+            "kexalgorithms" | "hostkeyalgorithms" | "ciphers" | "macs" => {
+                let slot = match key.to_ascii_lowercase().as_str() {
+                    "kexalgorithms" => &mut out.algorithms.kex,
+                    "hostkeyalgorithms" => &mut out.algorithms.host_keys,
+                    "ciphers" => &mut out.algorithms.ciphers,
+                    _ => &mut out.algorithms.macs,
+                };
+                if slot.is_none() {
+                    *slot = Some(strip_quotes(value).to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 #[cfg(test)]

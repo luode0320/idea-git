@@ -85,6 +85,10 @@ impl AppState {
             .with_global_sink(global_sink.clone()),
         );
         let askpass = start_askpass(&app);
+        if let Some(server) = &askpass {
+            // 加密 SSH 密钥的口令短语与 ssh 的提示共用同一个对话框。
+            host.ssh.set_auth_prompt(server.prompter());
+        }
         Ok(Self {
             recent: RecentProjects::load(&config_dir),
             updates: Default::default(),

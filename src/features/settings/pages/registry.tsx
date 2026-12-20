@@ -10,6 +10,7 @@ import { OptionsPage } from "./OptionsPage";
 import { SCOPE_PAGES } from "./scopes";
 import { SETTINGS_SYNC_PAGE } from "./settingsSync";
 import { flattenOptions, specLabels, type PageSpec } from "./spec";
+import { SSH_PAGES } from "./ssh";
 import { UPDATES_PAGE } from "./updates";
 import { VCS_PAGES } from "./vcs";
 
@@ -23,6 +24,7 @@ const BUILTIN_PAGES = [
   ...CORE_PAGES,
   ...EDITOR_PAGES,
   ...VCS_PAGES,
+  ...SSH_PAGES,
 ];
 // Pages whose component another feature registers; listed here so their option labels stay searchable.
 const INDEXED_PAGES: PageSpec[] = [];

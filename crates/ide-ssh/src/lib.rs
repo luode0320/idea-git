@@ -1,9 +1,16 @@
-//! SSH configuration and credentials for `ssh` / `git`: `~/.ssh/config` hosts,
-//! saved credentials, and askpass for prompts.
+//! SSH connections and credentials: `~/.ssh/config` hosts, saved credentials,
+//! authenticated sessions, remote commands and askpass for `ssh` / `git`.
 
+mod algorithms;
 pub mod askpass;
 pub mod git_creds;
+pub mod manager;
 pub mod secrets;
+pub mod session;
+pub mod shell;
 pub mod target;
 
+pub use manager::SshManager;
+pub use russh::Sig;
+pub use session::{ConnectError, ExecOutput, Output, RemoteProcess, Session, UnknownHostKey};
 pub use target::{resolve_ssh_remote_url, resolve_ssh_remote_url_with};

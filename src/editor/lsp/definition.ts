@@ -4,11 +4,11 @@
  * 定义位置由文件所属语言的语言服务器给出：请求经后端 `lsp_definition` 命令，
  * 由它同步文档、询问服务器并返回定义位置。打开第一个位置并把光标放到定义上。
  */
-import { EditorSelection, type Extension } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorSelection, StateEffect, StateField, type Extension } from "@codemirror/state";
+import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { openCodeLocation, whenAllSynced } from "@/editor/api";
 import { call, commands, type Location } from "@/platform/ipc";
-import { isNavigationGesture } from "@/platform/navigationModifier";
+import { isNavigationGesture, navigationModifierHeld, onNavigationModifier } from "@/platform/navigationModifier";
 import { docOf, reportLspError } from "./lsp";
 import { offsetToPos } from "./positions";
 import { showHint } from "./hint";
@@ -94,26 +94,132 @@ export function navigateFromPointer(view: EditorView, offset: number): boolean {
   return true;
 }
 
+/** 悬停高亮复用的链接样式类，定义在主题模块里。 */
+const HOVER_LINK_MARK = Decoration.mark({ class: "cm-lsp-link" });
+
+/** 悬停链接范围：文档偏移区间，空表示不显示。 */
+type HoverRange = { from: number; to: number } | null;
+
+/** 设置或清除悬停链接范围的状态效果。 */
+const setHoverRange = StateEffect.define<HoverRange>();
+
 /**
- * 编辑器扩展：按住修饰键点击符号时请求它的定义。
+ * 悬停链接范围字段：装饰由字段提供，字段变化随视图更新重新渲染。
+ * 文档变更时清空，避免旧偏移指向错误位置。
+ */
+const hoverRangeField = StateField.define<HoverRange>({
+  create: () => null,
+  update(value, tr) {
+    for (const e of tr.effects) if (e.is(setHoverRange)) return e.value;
+    return tr.docChanged ? null : value;
+  },
+  provide: (f) =>
+    EditorView.decorations.from(f, (range) =>
+      range ? Decoration.set([HOVER_LINK_MARK.range(range.from, range.to)]) : Decoration.none,
+    ),
+});
+
+/**
+ * 悬停高亮插件：按住导航修饰键且指针停在符号上时，给该符号附加链接下划线。
+ *
+ * 指针位置由内容区的移动与离开事件更新；修饰键状态来自平台窗口级监听，
+ * 所以指针静止时按下或松开修饰键也会立即刷新。文档变更时清空，避免旧偏移残留。
  *
  * [参数] 无。
- * [返回] Extension：处理修饰键点击的编辑器扩展。
- * 最近修改时间：2026-12-18 22:22:43 改为中文注释并补编号步骤。
+ * [返回] Extension：提供悬停链接装饰的视图插件。
+ * 最近修改时间：2026-12-19 23:30:00 新增悬停符号下划线装饰插件。
+ */
+function hoverLink(): Extension {
+  return ViewPlugin.fromClass(
+    class {
+      private offset: number | null = null;
+      private readonly unsubscribe: () => void;
+
+      constructor(private readonly view: EditorView) {
+        this.unsubscribe = onNavigationModifier(() => this.refresh());
+      }
+
+      update(update: ViewUpdate) {
+        if (!update.docChanged) return;
+        this.offset = null;
+        this.refresh();
+      }
+
+      destroy() {
+        this.unsubscribe();
+      }
+
+      /** 指针移到内容区时记录文档偏移并刷新装饰。 */
+      move(event: MouseEvent) {
+        this.offset = this.view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
+        this.refresh();
+      }
+
+      /** 指针离开内容区时清空偏移与装饰。 */
+      leave() {
+        this.offset = null;
+        this.refresh();
+      }
+
+      /** 按当前修饰键状态与指针偏移重算装饰。 */
+      refresh() {
+        // 1. 未按住修饰键或指针不在文档上时不显示下划线。
+        const word = navigationModifierHeld() && this.offset != null ? this.view.state.wordAt(this.offset) : null;
+        // 2. 命中符号时给整个符号加既有链接样式，否则清空。
+        const next: HoverRange = word ? { from: word.from, to: word.to } : null;
+        if (sameRange(this.view.state.field(hoverRangeField, false), next)) return;
+        this.view.dispatch({ effects: setHoverRange.of(next) });
+      }
+    },
+    {
+      eventHandlers: {
+        mousemove(event) {
+          this.move(event);
+        },
+        mouseleave() {
+          this.leave();
+        },
+      },
+    },
+  );
+}
+
+/**
+ * 判断两个悬停链接范围是否相同，避免重复派发。
+ *
+ * [参数] a：当前范围；b：下一范围。
+ * [返回] boolean：范围相同时为真。
+ * 最近修改时间：2026-12-19 23:30:00 新增悬停链接范围比较。
+ */
+function sameRange(a: HoverRange | undefined, b: HoverRange): boolean {
+  if (!a || !b) return a === b || (!a && !b);
+  return a.from === b.from && a.to === b.to;
+}
+
+/**
+ * 编辑器扩展：按住修饰键悬停符号时显示链接下划线，点击符号时请求它的定义。
+ *
+ * [参数] 无。
+ * [返回] Extension：处理修饰键点击与悬停高亮的编辑器扩展。
+ * 最近修改时间：2026-12-19 23:30:00 追加悬停链接装饰插件并保留点击跳转处理器。
  */
 export function definitionExtension(): Extension {
-  return EditorView.domEventHandlers({
-    mousedown(event, view) {
-      // 1. 只处理左键加主修饰键的点击。
-      if (event.button !== 0) return false;
-      if (!isNavigationGesture(event)) return false;
-      // 2. 取点击处的文档偏移量。
-      const offset = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
-      if (offset == null) return false;
-      // 3. 命中符号则拦下默认行为。
-      if (!navigateFromPointer(view, offset)) return false;
-      event.preventDefault();
-      return true;
-    },
-  });
+  return [
+    EditorView.domEventHandlers({
+      mousedown(event, view) {
+        // 1. 只处理左键加主修饰键的点击。
+        if (event.button !== 0) return false;
+        if (!isNavigationGesture(event)) return false;
+        // 2. 取点击处的文档偏移量。
+        const offset = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
+        if (offset == null) return false;
+        // 3. 命中符号则拦下默认行为。
+        if (!navigateFromPointer(view, offset)) return false;
+        event.preventDefault();
+        return true;
+      },
+    }),
+    hoverRangeField,
+    hoverLink(),
+  ];
 }

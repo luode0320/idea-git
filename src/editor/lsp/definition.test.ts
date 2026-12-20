@@ -7,6 +7,7 @@ import { executeAction } from "@/platform/actions";
 import { useContextKeys } from "@/platform/context";
 import type { Pos } from "@/bindings";
 import { commands, type Location } from "@/platform/ipc";
+import { resetNavigationModifier } from "@/platform/navigationModifier";
 import { usePlatform } from "@/platform/platformInfo";
 import { useProject } from "@/platform/project";
 import { maybeEditorService, provideEditorService, type EditorService } from "@/workbench/contributions";
@@ -55,6 +56,20 @@ const press = (init: MouseEventInit = {}, target: EditorView = view) => {
   return event;
 };
 
+// 向内容区派发移动事件，触发悬停插件的偏移计算。
+const move = (init: MouseEventInit = {}, target: EditorView = view) => {
+  const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: 10, clientY: 20, ...init });
+  target.contentDOM.dispatchEvent(event);
+  return event;
+};
+
+// 向窗口派发键盘事件，驱动导航修饰键状态。
+const key = (type: "keydown" | "keyup", init: KeyboardEventInit) => {
+  window.dispatchEvent(new KeyboardEvent(type, init));
+};
+
+const link = () => view.contentDOM.querySelector(".cm-lsp-link")?.textContent ?? null;
+
 const makeView = (extensions: Extension[]) =>
   new EditorView({
     state: EditorState.create({
@@ -82,6 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   view.destroy();
+  resetNavigationModifier();
   vi.restoreAllMocks();
   provideEditorService(previousService);
   usePlatform.setState(originalPlatform);
@@ -254,5 +270,77 @@ describe("go to declaration action", () => {
       _setActiveEditor(null);
       dispose();
     }
+  });
+});
+
+describe("modifier hover link", () => {
+  it("underlines the symbol when the modifier is held and the pointer moves onto it", () => {
+    key("keydown", { metaKey: true });
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
+  });
+
+  it("underlines the symbol already under the pointer when the modifier is pressed", () => {
+    // 指针先移到符号上且未按修饰键：此时不应有下划线。
+    move();
+    expect(link()).toBeNull();
+    // 指针保持静止，按下修饰键后应立刻出现下划线。
+    key("keydown", { metaKey: true });
+    expect(link()).toBe("foo");
+  });
+
+  it("does not underline without the modifier", () => {
+    move();
+    expect(link()).toBeNull();
+  });
+
+  it("does not underline a blank or non-symbol position", () => {
+    key("keydown", { metaKey: true });
+    vi.mocked(view.posAtCoords).mockReturnValue(GAP);
+    move({ metaKey: true });
+    expect(link()).toBeNull();
+  });
+
+  it("does not underline when the coordinates map to no document offset", () => {
+    key("keydown", { metaKey: true });
+    vi.mocked(view.posAtCoords).mockReturnValueOnce(null as never);
+    move({ metaKey: true });
+    expect(link()).toBeNull();
+  });
+
+  it("removes the underline when the modifier is released", () => {
+    key("keydown", { metaKey: true });
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
+    key("keyup", {});
+    expect(link()).toBeNull();
+  });
+
+  it("removes the underline when the pointer leaves the editor", () => {
+    key("keydown", { metaKey: true });
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
+    view.contentDOM.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+    expect(link()).toBeNull();
+  });
+
+  it("removes the underline when the pointer moves from the symbol onto blank space", () => {
+    key("keydown", { metaKey: true });
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
+    vi.mocked(view.posAtCoords).mockReturnValue(GAP);
+    move({ metaKey: true });
+    expect(link()).toBeNull();
+  });
+
+  it("clears the underline without a residue when the document changes", () => {
+    key("keydown", { metaKey: true });
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
+    view.dispatch({ changes: { from: DOC.length, insert: "// changed\n" } });
+    expect(link()).toBeNull();
+    // 文档变更后的旧偏移不保留装饰，再次移动指针才重新计算。
+    move({ metaKey: true });
+    expect(link()).toBe("foo");
   });
 });

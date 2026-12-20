@@ -1128,6 +1128,27 @@ fn os_prefers_dark() -> bool {
     false
 }
 
+/// Windows: the taskbar button reads a window's big icon (`WM_GETICON` with
+/// `ICON_BIG`), and tao clears that slot when no taskbar icon is configured,
+/// so Tauri windows show the generic document icon. Set the exe's icon resource
+/// as the big icon once the window exists.
+#[cfg(windows)]
+fn apply_taskbar_icon(window: &WebviewWindow) {
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        ICON_BIG, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE, LoadImageW, SendMessageW, WM_SETICON,
+    };
+    let Ok(hwnd) = window.hwnd() else { return };
+    // SAFETY: the module handle is this executable's; the resource id is the icon
+    // group the build embeds; WM_SETICON borrows the HICON for the window's lifetime.
+    unsafe {
+        let hicon = LoadImageW(GetModuleHandleW(std::ptr::null()), IDI_APPLICATION, IMAGE_ICON, 0, 0, LR_DEFAULTSIZE);
+        if !hicon.is_null() {
+            SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, hicon as isize);
+        }
+    }
+}
+
 /// A `#rgb` / `#rrggbb` / `#rrggbbaa` colour sent by the UI (Tauri's own parser).
 fn hex_color(hex: &str) -> Option<Color> {
     serde_json::from_value(serde_json::Value::String(hex.to_owned())).ok()
@@ -1175,6 +1196,8 @@ fn build_project_window(app: &AppHandle, mut config: WindowConfig) -> IdeResult<
         crate::macos::install_webview_key_handlers(&window);
         crate::page_swipe::install(&window);
     }
+    #[cfg(windows)]
+    apply_taskbar_icon(&window);
     apply_zoom(app, &window);
     #[cfg(target_os = "macos")]
     align_titlebar(app, &window, app.try_state::<WindowsState>().is_some_and(|w| w.opens_project(window.label())));
@@ -2049,6 +2072,8 @@ pub fn open_auxiliary_window(app: &AppHandle, caller: &WebviewWindow, aux: AuxWi
         crate::macos::install_webview_key_handlers(&window);
         crate::page_swipe::install(&window);
     }
+    #[cfg(windows)]
+    apply_taskbar_icon(&window);
     apply_zoom(app, &window);
     #[cfg(target_os = "macos")]
     align_titlebar(app, &window, false);

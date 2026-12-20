@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "GitIDEA",
-  "version": "0.1.68",
+  "version": "0.1.69-nightly.20261220",
   "identifier": "ai.l0ng.openidea",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -31,9 +31,22 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg",
+      "appimage",
+      "deb",
+      "msi",
+      "nsis"
+    ],
     "createUpdaterArtifacts": true,
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "category": "DeveloperTool",
     "copyright": "Copyright © 2026 GitIDEA contributors",
     "license": "Apache-2.0",
@@ -42,13 +55,20 @@
     "macOS": {
       "entitlements": "./Entitlements.plist",
       "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "wix": {
+        "version": "0.1.68.5"
+      }
     }
   },
   "mainBinaryName": "openidea",
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE3MzY0NUVDRjJDODdBRkQKUldUOWVzank3RVUyRngvcithODNqYWhwWW4wNTMvSTY4TlF3eE1QdlVuMFZCSG1lM3JXdVVaL1AK",
-      "endpoints": ["https://github.com/luode0320/idea-git/releases/latest/download/latest.json"]
+      "endpoints": [
+        "https://github.com/luode0320/idea-git/releases/download/nightly/latest.json"
+      ]
     }
   }
 }

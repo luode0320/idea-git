@@ -1,6 +1,6 @@
 # GitIDEA — 贡献指南
 
-本仓库是 GitIDEA 的裁剪分支：一个只聚焦 Git 工作流的 Rust + Tauri 2 桌面应用。保留的功能面包括编辑器（含差异与合并视图）、项目树、搜索、设置、查看器以及 IDEA 键位；Git 工作流以外的能力已全部移除。视觉风格：灰色边框上的圆角内容岛、低对比度灰色、一个冷色强调色；Islands Light 为默认主题。`src/styles/tokens.css` 是颜色与尺寸指标的权威来源；`DESIGN.md` 与 `PRODUCT.md` 说明设计系统以及产品面向的用户。
+本仓库是 GitIDEA 的裁剪分支：一个只聚焦 Git 工作流的 Rust + Tauri 2 桌面应用。保留的功能面包括编辑器（含差异与合并视图）、项目树、搜索、设置、查看器以及 IDEA 键位；Git 工作流以外的能力已全部移除。视觉风格：灰色边框上的圆角内容岛、低对比度灰色、一个冷色强调色；Islands Dark 为默认主题。`src/styles/tokens.css` 是颜色与尺寸指标的权威来源；`DESIGN.md` 与 `PRODUCT.md` 说明设计系统以及产品面向的用户。
 
 ## 用户托付与 PUA 施压规则（最高优先级）
 

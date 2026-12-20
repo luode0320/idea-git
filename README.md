@@ -1,12 +1,12 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="src-tauri/icons/source/openidea-wordmark-dark.svg">
-    <img src="src-tauri/icons/source/openidea-wordmark.svg" alt="OpenIDEA" height="56">
+    <source media="(prefers-color-scheme: dark)" srcset="src-tauri/icons/source/gitidea-wordmark-dark.svg">
+    <img src="src-tauri/icons/source/gitidea-wordmark.svg" alt="GitIDEA" height="64">
   </picture>
 </p>
 
 <p align="center">
-  The IDE you know, rebuilt in Rust.
+  <strong>The IDE you know, rebuilt in Rust — focused on the Git workflow.</strong>
 </p>
 
 <p align="center">
@@ -14,27 +14,113 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Download the latest release</b></a>
+  · Current version <code>0.1.68</code>
 </p>
 
-GitIDEA is an IntelliJ IDEA-style desktop app with a Rust core. This repository is a Git-only
-edition derived from upstream OpenIDEA: it keeps the editor (with diff and merge views), the
-project tree, search, settings, viewers and the IDEA keymap, and drops everything outside the
-Git workflow — no language servers, debugger, terminal, database or HTTP tooling, plugins or
-remote development.
+---
 
-Git is the core of this edition: status, staging, commits, log and history, branches, merge and
-rebase, the stash shelf, pull and push. Builds for macOS, Windows and Linux.
+## What is GitIDEA
+
+GitIDEA is a desktop IDE built on Rust and Tauri 2 for developers who already know their way around IntelliJ IDEA. It keeps IDEA's keymap, tool windows and search-everything habits, and pairs them with a complete interface for working with local Git repositories.
+
+Compared with upstream OpenIDEA, this repository is an independent branch focused on the Git workflow: status, commits, history, branches and merges, along with the editor, project tree, search, viewers and terminal that support them. It does not try to be an everything-in-one IDE.
+
+## Features
+
+### Git workflow (core)
+
+- **Local changes**: file status and staging, changelists, commit dialog (per-file and per-hunk inclusion, commit checks, amend)
+- **Commit history**: branch graph, commit details, file history, Blame / Annotate, filtering by branch, path and author
+- **Branches and remotes**: create, switch, rename and delete branches; compare branches; fetch, pull and push; push inspection and tag pushing
+- **Merge and rebase**: three-pane merge editor, merge conflict dialog, interactive rebase plan
+- **Stash shelf and patches**: stash list and unstash, apply patch
+- **Worktrees and submodules**: create and open worktrees, submodule rollback
+
+### Editor and navigation
+
+- CodeMirror 6 editor with diff and merge views, and image diffs
+- Go to definition (Ctrl/Cmd + click), inline blame, change markers and in-commit navigation
+- Line numbers, folding, multi-cursor, find and replace
+
+### Workspace and tool windows
+
+- Project tree, global search and replace, bookmarks, recent files, structure view
+- Built-in terminal in the bottom tool window (PTY sessions, xterm rendering)
+- SSH connection management and terminal sessions, with Git credential prompts
+- File viewers: text, images, audio/video, Markdown / MDX previews (Mermaid, math), reStructuredText, hex
+
+### Themes and UI
+
+- Built-in themes: Islands Dark (default), Islands Light, High Contrast, Solarized Light, Solarized Dark, with an option to follow the OS's light or dark mode
+- Design tokens for colours and spacing; import IntelliJ themes and `.icls` colour schemes
+- Default keymap matches IDEA, with built-in VS Code, Eclipse, NetBeans and ReSharper keymaps
+
+## Supported platforms
+
+| Platform | Architectures |
+| --- | --- |
+| macOS 11+ | Apple Silicon (arm64), Intel (x64) |
+| Windows 10/11 | x64, arm64 |
+| Linux | x64, arm64 |
+
+Release builds ship an updater manifest, so the app can check for updates in place.
+
+## Getting started
+
+### Users
+
+Download the installer for your platform from [Releases](https://github.com/luode0320/idea-git/releases/latest). On first launch GitIDEA opens the welcome page, where you can open a local folder or clone a remote repository.
+
+### Developers
+
+Requirements: Rust 1.96+, Node.js 22+, pnpm 11+ (`mise install` can provision the toolchain).
+
+```bash
+pnpm install          # install frontend dependencies
+pnpm tauri dev        # launch the desktop app (worktree-isolated, port auto-assigned)
+pnpm build            # typecheck and bundle the frontend
+```
+
+### Common checks
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo nextest run --workspace
+
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm knip
+pnpm test
+pnpm build
+pnpm e2e
+```
+
+After changing IPC types, run `pnpm gen:bindings` and commit `src/bindings.ts`; `pnpm check:trim` guards against leftovers from removed features.
+
+## Project layout
+
+| Path | Description |
+| --- | --- |
+| `crates/ide-*` | Rust backend, one crate per domain (`ide-vcs`, `ide-host`, `ide-core`, …) |
+| `src-tauri/` | Tauri desktop shell and IPC glue layer |
+| `src/` | Frontend workbench (React + CSS Modules) |
+| `src/features/` | Features, each exporting `activate()` |
+| `languages/` | Language definitions (detection, comments, syntax support) |
+| `e2e/` | Playwright UI tests |
+| `fixtures/` | Sample and test projects |
 
 ## Relationship to upstream
 
-This repository is an independent fork of the upstream OpenIDEA project, trimmed down to the Git
-workflow and maintained under its own release channel. The upstream sponsor and community
-channels (Discord, QQ and WeChat groups) do not apply to this repository; for issues, feedback
-and releases use [this repository's GitHub Issues](https://github.com/luode0320/idea-git/issues)
-and the [releases page](https://github.com/luode0320/idea-git/releases).
+This repository is an independent branch of the upstream OpenIDEA project: it keeps the editor (with diff and merge views), project tree, search, settings, viewers and IDEA keymap, focuses on the Git workflow, and is released under its own channel. The upstream sponsor and community channels (Discord, QQ and WeChat groups) do not apply here; for issues, feedback and releases use [this repository's GitHub Issues](https://github.com/luode0320/idea-git/issues) and the [releases page](https://github.com/luode0320/idea-git/releases).
 
-- Contributing: see [AGENTS.md](AGENTS.md).
+## Contributing
+
+- Contributing guide: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Development rules and commands: [AGENTS.md](AGENTS.md)
+- Design system: [DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)
 
 ## License
 

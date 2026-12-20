@@ -25,7 +25,7 @@ GitIDEA brings the IntelliJ IDEA way of working to a native app with a Rust core
 
 - Long sessions in one desktop window: the editor in the middle, tool windows docked around it, and keyboard-first navigation through the keymap and actions.
 - Local Git repositories opened from disk, with the Git tool window, commit dialog, log and diff views and the stash shelf as the main surfaces.
-- Built-in themes: Islands Light (the default), Islands Dark, High Contrast, Solarized Light and Solarized Dark, with an option to follow the OS's light or dark mode. Users can import IntelliJ themes and `.icls` colour schemes.
+- Built-in themes: Islands Dark (the default), Islands Light, High Contrast, Solarized Light and Solarized Dark, with an option to follow the OS's light or dark mode. Users can import IntelliJ themes and `.icls` colour schemes.
 
 ## Capabilities and Constraints
 
@@ -45,7 +45,7 @@ Other facts:
 
 ## Brand Commitments
 
-- Name: GitIDEA. Edit the logo in `src/assets/openidea-logo.svg`. Wordmarks are in `src-tauri/icons/source/` (`openidea-wordmark.svg` and `openidea-wordmark-dark.svg`).
+- Name: GitIDEA. Edit the logo in `src/assets/openidea-logo.svg`. Wordmarks are in `src-tauri/icons/source/` (`gitidea-wordmark.svg` and `gitidea-wordmark-dark.svg`, lettering-only variants of `gitidea-lettering.svg`).
 - Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o.
 - Voice is plain, short and factual. It states measurements with their conditions rather than superlatives.
 

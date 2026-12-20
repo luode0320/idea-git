@@ -1,5 +1,5 @@
 ---
-name: OpenIDEA
+name: GitIDEA
 description: The IDE you know, rebuilt in Rust.
 colors:
   workbench-blue: "#3871e1"
@@ -131,7 +131,7 @@ components:
     height: "24px"
 ---
 
-# Design System: OpenIDEA
+# Design System: GitIDEA
 
 ## Overview
 
@@ -143,7 +143,7 @@ The visual language is the JetBrains new UI in its **Islands** form, and this do
 
 Every panel sits on a grey frame as a rounded island (10px corners, 6px gaps). Depth comes from that tonal step, not from decoration. The density is that of a professional desktop tool: 13px UI text, 24px rows, 28px controls, with a compact mode that tightens all of them.
 
-The tokens are a theming contract, not one palette. The built-in themes are Islands Light (the default), Islands Dark, High Contrast, Solarized Light and Solarized Dark. Users can also change the accent colour, give tool windows a different background from the editor, set a background image, use contrast scrollbars, or adjust colours for red-green vision deficiency. Imported IntelliJ themes set the same tokens at runtime. A component that looks right only in Islands Light is broken.
+The tokens are a theming contract, not one palette. The built-in themes are Islands Dark (the default), Islands Light, High Contrast, Solarized Light and Solarized Dark. Users can also change the accent colour, give tool windows a different background from the editor, set a background image, use contrast scrollbars, or adjust colours for red-green vision deficiency. Imported IntelliJ themes set the same tokens at runtime. A component that looks right only in Islands Light is broken.
 
 Expression is kept to precise details: one blue accent, controls with no frame until they're hovered, hairline frames on fields and secondary buttons, and fast state transitions. Three things are rejected outright. It must not look like a web app: no big rounded cards, airy marketing whitespace, decorative gradients or illustrations. It has no second accent colour. And it has no eye-catching animation.
 
@@ -163,7 +163,7 @@ Expression is kept to precise details: one blue accent, controls with no frame u
 
 ## Colors
 
-A near-neutral grey ramp with one cool blue accent. Status, VCS and syntax colours are functional vocabularies with fixed meanings. Values in the frontmatter are Islands Light (the default), and `-dark` keys are the Islands Dark counterparts. High Contrast, the Solarized themes and imported IntelliJ themes override the same tokens, so the names describe roles, not hexes.
+A near-neutral grey ramp with one cool blue accent. Status, VCS and syntax colours are functional vocabularies with fixed meanings. Values in the frontmatter follow Islands Light, and `-dark` keys are the Islands Dark counterparts. High Contrast, the Solarized themes and imported IntelliJ themes override the same tokens, so the names describe roles, not hexes.
 
 ### Project colour
 

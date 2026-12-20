@@ -17,7 +17,7 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>Download</b></a>
 </p>
 
-OpenIDEA is an IntelliJ IDEA-style desktop app with a Rust core. This repository is a Git-only
+GitIDEA is an IntelliJ IDEA-style desktop app with a Rust core. This repository is a Git-only
 edition derived from upstream OpenIDEA: it keeps the editor (with diff and merge views), the
 project tree, search, settings, viewers and the IDEA keymap, and drops everything outside the
 Git workflow — no language servers, debugger, terminal, database or HTTP tooling, plugins or

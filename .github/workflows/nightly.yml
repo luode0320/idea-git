@@ -94,7 +94,7 @@ jobs:
           if gh release view nightly >/dev/null 2>&1; then
             gh release edit nightly --notes "$notes"
           else
-            gh release create nightly --prerelease --target main --title "OpenIDEA Nightly" --notes "$notes"
+            gh release create nightly --prerelease --target main --title "GitIDEA Nightly" --notes "$notes"
           fi
           gh release upload nightly "$RUNNER_TEMP/manifest/latest.json" --clobber
       - name: Drop old nightlies

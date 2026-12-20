@@ -26,7 +26,7 @@ function writeBrandAssets() {
   function mark(x: number, size: number) {
     return `<g transform="translate(${x} ${x}) scale(${size / 512})">${artwork}</g>`;
   }
-  function svg(width: number, height: number, viewBox: string, body: string, label = "OpenIDEA") {
+  function svg(width: number, height: number, viewBox: string, body: string, label = "GitIDEA") {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}" role="img" aria-label="${label}">\n${body}\n</svg>\n`;
   }
   // Fit the continuous-corner plate in the centered 824 × 824 macOS icon grid.
@@ -49,7 +49,7 @@ function writeBrandAssets() {
   const favicon = svg(64, 64, "0 0 128 128", mark(-3, 134));
   writeFileSync(join(source, "openidea-mark.svg"), favicon);
 
-  const letters = readFileSync(join(source, "lettering.svg"), "utf8").trim();
+  const letters = readFileSync(join(source, "gitidea-lettering.svg"), "utf8").trim();
   for (const [suffix, fill, secondary] of [
     ["", "#0E0E10", "#5F6470"],
     ["-dark", "#FFFFFF", "#A3A7B0"],

@@ -70,7 +70,7 @@ jobs:
               owner, repo, tag_name: tag, previous_tag_name: previous?.tag_name,
             });
             const { data } = await github.rest.repos.createRelease({
-              owner, repo, tag_name: tag, name: `OpenIDEA ${tag}`,
+              owner, repo, tag_name: tag, name: `GitIDEA ${tag}`,
               draft: true, prerelease: tag.includes("-"), body: notes.body,
             });
             core.setOutput("id", data.id);

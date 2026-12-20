@@ -17,7 +17,7 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>下载</b></a>
 </p>
 
-OpenIDEA 是一个以 Rust 为核心、沿用 IntelliJ IDEA 使用方式的桌面应用。本仓库是在上游 OpenIDEA
+GitIDEA 是一个以 Rust 为核心、沿用 IntelliJ IDEA 使用方式的桌面应用。本仓库是在上游 OpenIDEA
 基础上剥离出的「仅 Git 工作流」版本：保留编辑器（含差异与合并视图）、项目树、搜索、设置、查看器与
 IDEA 快捷键习惯，去掉 Git 工作流以外的全部功能——不含语言服务、调试器、终端、数据库、HTTP 工具、
 插件与远程开发。

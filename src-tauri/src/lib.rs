@@ -1,4 +1,4 @@
-//! OpenIDEA desktop shell: wires the backend crates into Tauri.
+//! GitIDEA desktop shell: wires the backend crates into Tauri.
 //!
 //! This crate is glue only. `commands/<domain>.rs` holds the commands only the desktop runs; the
 //! Tauri adapters of project-host commands are derived from their `ide-host` declarations. No
@@ -211,7 +211,7 @@ pub fn run() {
                 let handle = app.handle().clone();
                 app.dialog()
                     .message(error)
-                    .title("OpenIDEA")
+                    .title("GitIDEA")
                     .kind(tauri_plugin_dialog::MessageDialogKind::Error)
                     .show(move |_| handle.exit(1));
                 return Ok(());
@@ -360,6 +360,7 @@ pub fn run() {
             let restart = app.try_state::<WindowsState>().is_some_and(|w| w.restart_requested());
             tracing::info!(restart, "exiting");
             if let Some(state) = app.try_state::<AppState>() {
+                state.host.stop_processes_on_exit();
                 state.host.clear_workspace_edit_history_on_exit();
                 state.host.shutdown_notebooks_on_exit();
             }

@@ -17,7 +17,7 @@
   <a href="https://github.com/luode0320/idea-git/releases/latest"><b>İndir</b></a>
 </p>
 
-OpenIDEA, çekirdeği Rust ile yazılmış, IntelliJ IDEA tarzı bir masaüstü uygulamasıdır. Bu depo,
+GitIDEA, çekirdeği Rust ile yazılmış, IntelliJ IDEA tarzı bir masaüstü uygulamasıdır. Bu depo,
 yukarı akış OpenIDEA'dan ayrıştırılmış yalnızca Git sürümüdür: düzenleyici (fark ve birleştirme
 görünümleriyle), proje ağacı, arama, ayarlar, görüntüleyiciler ve IDEA kısayol alışkanlıkları kalır;
 Git iş akışı dışındaki her şey çıkarılmıştır — dil sunucuları, hata ayıklayıcı, terminal, veritabanı,

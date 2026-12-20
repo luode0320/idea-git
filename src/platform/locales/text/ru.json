@@ -3547,7 +3547,7 @@
   "Reference": "Ссылка",
   "Insert imports on paste": "Добавлять импорты при вставке",
   "Branch '{name}' is checked out in the worktree at {path}.\nDelete the worktree and the branch? Its folder is deleted.": "Ветка «{name}» извлечена в worktree по пути {path}.\nУдалить worktree и ветку? Его папка удалена.",
-  "OpenIDEA could not start": "Не удалось запустить OpenIDEA",
+  "GitIDEA could not start": "Не удалось запустить GitIDEA",
   "Copy the details below and include them in a GitHub issue.": "Скопируйте приведённые ниже сведения и приложите их к отчёту об ошибке на GitHub.",
   "Report an issue": "Сообщить о проблеме",
   "Copy details": "Копировать сведения",

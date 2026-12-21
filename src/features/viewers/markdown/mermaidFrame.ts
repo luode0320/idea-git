@@ -4,4 +4,4 @@
  */
 import mermaid from "mermaid";
 
-(globalThis as { openideaMermaid?: typeof mermaid }).openideaMermaid = mermaid;
+(globalThis as { gitideaMermaid?: typeof mermaid }).gitideaMermaid = mermaid;

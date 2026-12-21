@@ -33,35 +33,35 @@ describe("selectionMarks", () => {
       backgroundMark("cm-lintRange-warning", 7, DOC.length, prec),
       selectionMarks,
     ]);
-    const selected = [...v.contentDOM.querySelectorAll(".cm-openidea-selected")];
+    const selected = [...v.contentDOM.querySelectorAll(".cm-gitidea-selected")];
     expect(selected.map((e) => e.textContent).join("")).toBe(DOC.slice(7));
     for (const el of selected) expect(el.closest(".cm-lintRange-warning")).not.toBeNull();
   });
 
   it("covers every range of a multi-selection, partially overlapping marks too", () => {
     const v = view(DOC, EditorSelection.create([EditorSelection.range(0, 3), EditorSelection.range(10, 20)], 1), [
-      backgroundMark("cm-openidea-findMatch", 15, 24),
+      backgroundMark("cm-gitidea-findMatch", 15, 24),
       selectionMarks,
     ]);
-    const text = [...v.contentDOM.querySelectorAll(".cm-openidea-selected")].map((e) => e.textContent).join("|");
+    const text = [...v.contentDOM.querySelectorAll(".cm-gitidea-selected")].map((e) => e.textContent).join("|");
     expect(text.replace(/\|/g, "")).toBe(DOC.slice(0, 3) + DOC.slice(10, 20));
-    const inMatch = [...v.contentDOM.querySelectorAll(".cm-openidea-findMatch .cm-openidea-selected")];
+    const inMatch = [...v.contentDOM.querySelectorAll(".cm-gitidea-findMatch .cm-gitidea-selected")];
     expect(inMatch.map((e) => e.textContent).join("")).toBe(DOC.slice(15, 20));
   });
 
   it("gives selected text inside a find match the selection's or the editor's foreground, not the match's", () => {
-    view(DOC, EditorSelection.single(15, 20), [backgroundMark("cm-openidea-findMatch", 15, 24), selectionMarks]);
+    view(DOC, EditorSelection.single(15, 20), [backgroundMark("cm-gitidea-findMatch", 15, 24), selectionMarks]);
     const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("\n");
-    const rule = /[^{}]*\.cm-openidea-findMatch \.cm-openidea-selected\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const rule = /[^{}]*\.cm-gitidea-findMatch \.cm-gitidea-selected\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("color: var(--fg-editor-selection, var(--fg-editor))");
     expect(rule).toContain("-webkit-text-fill-color: var(--fg-editor-selection, var(--fg-editor))");
   });
 
   it("adds nothing for an empty selection and clears when the selection collapses", () => {
     const v = view(DOC, EditorSelection.single(0, 6), [selectionMarks]);
-    expect(v.contentDOM.querySelector(".cm-openidea-selected")).not.toBeNull();
+    expect(v.contentDOM.querySelector(".cm-gitidea-selected")).not.toBeNull();
     v.dispatch({ selection: EditorSelection.cursor(3) });
-    expect(v.contentDOM.querySelector(".cm-openidea-selected")).toBeNull();
+    expect(v.contentDOM.querySelector(".cm-gitidea-selected")).toBeNull();
   });
 
   it("fills inline highlights and 1px frames to the full row, capped at 1lh, with pre-16.4 fallbacks", () => {

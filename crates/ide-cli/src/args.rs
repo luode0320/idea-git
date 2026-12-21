@@ -1,14 +1,14 @@
-//! Command-line arguments of `openidea`.
+//! Command-line arguments of `gitidea`.
 
 use crate::Target;
 use std::path::Path;
 
 pub const USAGE: &str = "\
-Usage: openidea [options] [[--line <n>] [--column <n>] path[:line[:column]] ...]
-       openidea diff <left> <right> [<base>]
+Usage: gitidea [options] [[--line <n>] [--column <n>] path[:line[:column]] ...]
+       gitidea diff <left> <right> [<base>]
 
-Opens folders as projects and files in the editor of the running OpenIDEA,
-starting it if needed. Without paths, brings OpenIDEA to the front.
+Opens folders as projects and files in the editor of the running GitIDEA,
+starting it if needed. Without paths, brings GitIDEA to the front.
 Lines and columns start at 1; --line and --column apply to the next path.
 With a third file, diff compares left and right against it as their common base.
 

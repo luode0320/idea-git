@@ -5,15 +5,15 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.example</groupId>
-  <artifactId>openidea-fixture-orders</artifactId>
+  <artifactId>gitidea-fixture-orders</artifactId>
   <version>0.1.0</version>
-  <description>OpenIDEA QA fixture: a tiny order book</description>
+  <description>GitIDEA QA fixture: a tiny order book</description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!-- `mvn test -DopenideaFail=true` runs the intentionally failing test. -->
-    <openideaFail>false</openideaFail>
+    <!-- `mvn test -DgitideaFail=true` runs the intentionally failing test. -->
+    <gitideaFail>false</gitideaFail>
   </properties>
 
   <dependencies>
@@ -33,7 +33,7 @@
         <version>3.5.2</version>
         <configuration>
           <systemPropertyVariables>
-            <openidea.fail>${openideaFail}</openidea.fail>
+            <gitidea.fail>${gitideaFail}</gitidea.fail>
           </systemPropertyVariables>
         </configuration>
       </plugin>

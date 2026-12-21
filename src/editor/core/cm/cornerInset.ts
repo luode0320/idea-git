@@ -45,7 +45,7 @@ class CornerInset {
   }
 
   private sync() {
-    const corner = this.view.dom.querySelector<HTMLElement>(":scope > .cm-openidea-corner");
+    const corner = this.view.dom.querySelector<HTMLElement>(":scope > .cm-gitidea-corner");
     if (corner) this.track(corner);
   }
 

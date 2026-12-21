@@ -39,7 +39,7 @@ fn wait_then_open(pid: u32, opener: &Path, bundle: &Path, args: &[OsString]) -> 
     command
         .arg("-c")
         .arg(WAIT_THEN_OPEN)
-        .arg("openidea-restart")
+        .arg("gitidea-restart")
         .arg(pid.to_string())
         .arg(opener)
         .arg(bundle)
@@ -59,11 +59,11 @@ mod tests {
     #[test]
     fn finds_the_bundle_of_its_binary() {
         assert_eq!(
-            app_bundle(Path::new("/Applications/GitIDEA.app/Contents/MacOS/openidea")),
+            app_bundle(Path::new("/Applications/GitIDEA.app/Contents/MacOS/gitidea")),
             Some(PathBuf::from("/Applications/GitIDEA.app"))
         );
-        assert_eq!(app_bundle(Path::new("/repo/target/debug/openidea")), None);
-        assert_eq!(app_bundle(Path::new("/x/MacOS/openidea")), None);
+        assert_eq!(app_bundle(Path::new("/repo/target/debug/gitidea")), None);
+        assert_eq!(app_bundle(Path::new("/x/MacOS/gitidea")), None);
     }
 
     #[test]

@@ -76,7 +76,7 @@ describe("diff review font zoom", () => {
   const prevTabs = useTabs.getState();
 
   beforeEach(() => {
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
     resetAllEditorsFontZoom();
     resetAllDiffFontZoom();
     usePlatform.setState({ os: "macos" });
@@ -117,8 +117,8 @@ describe("diff review font zoom", () => {
       keydown(leftContent, { key: "=", code: "Equal", metaKey: true });
     });
     expect(cmZooms(container)).toEqual([1, 1]);
-    expect(panes[0]!.style.getPropertyValue("--openidea-editor-font-size")).toContain("+ 1px");
-    expect(panes[1]!.style.getPropertyValue("--openidea-editor-font-size")).toContain("+ 1px");
+    expect(panes[0]!.style.getPropertyValue("--gitidea-editor-font-size")).toContain("+ 1px");
+    expect(panes[1]!.style.getPropertyValue("--gitidea-editor-font-size")).toContain("+ 1px");
 
     await act(async () => {
       keydown(leftContent, { key: "=", code: "Equal", metaKey: true });

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { LanguageSupport } from "@codemirror/language";
 import { highlightTree, tags as t, type Tag } from "@lezer/highlight";
 import { findLanguageDescription, loadSupport } from "./languages";
-import { openideaHighlightStyle } from "./highlight";
+import { gitideaHighlightStyle } from "./highlight";
 
 let java: LanguageSupport;
 
@@ -12,13 +12,13 @@ beforeAll(async () => {
 
 function tokens(doc: string): { text: string; cls: string }[] {
   const out: { text: string; cls: string }[] = [];
-  highlightTree(java.language.parser.parse(doc), openideaHighlightStyle, (from, to, cls) => {
+  highlightTree(java.language.parser.parse(doc), gitideaHighlightStyle, (from, to, cls) => {
     out.push({ text: doc.slice(from, to), cls });
   });
   return out;
 }
 
-const cls = (tag: Tag) => openideaHighlightStyle.style([tag])!;
+const cls = (tag: Tag) => gitideaHighlightStyle.style([tag])!;
 
 function expectTokens(doc: string, expected: readonly (readonly [string, Tag])[]) {
   const got = tokens(doc);

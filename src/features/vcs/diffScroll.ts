@@ -214,7 +214,7 @@ export interface UnalignedPanesOptions {
 }
 
 /** localStorage key for the side-by-side pane split, shared by every diff viewer. */
-export const DIFF_SPLIT_STORAGE_KEY = "openidea:diff-pane-ratio";
+export const DIFF_SPLIT_STORAGE_KEY = "gitidea:diff-pane-ratio";
 
 const MIN_RATIO = 10;
 const MAX_RATIO = 90;

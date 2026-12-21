@@ -6,9 +6,9 @@ import { syntaxHighlighting } from "@codemirror/language";
 import clsx from "clsx";
 import { editorsFor } from "@/editor/api";
 import { fontExtension } from "@/editor/core/cm/setup";
-import { openideaHighlightStyle } from "@/editor/core/cm/highlight";
+import { gitideaHighlightStyle } from "@/editor/core/cm/highlight";
 import { languageDescriptionFor, loadSupport } from "@/editor/core/cm/languages";
-import { openideaTheme } from "@/editor/core/cm/theme";
+import { gitideaTheme } from "@/editor/core/cm/theme";
 import { fileTabSizeExtension } from "@/editor/core/fileTabSize";
 import { readFileText } from "@/editor/lineTokens";
 import { useTx } from "@/platform/i18n";
@@ -41,8 +41,8 @@ export function FilePreviewPopup({ popup }: { popup: FilePreview }) {
           state: EditorState.create({
             doc: text,
             extensions: [
-              openideaTheme,
-              syntaxHighlighting(openideaHighlightStyle),
+              gitideaTheme,
+              syntaxHighlighting(gitideaHighlightStyle),
               lineNumbers(),
               highlightSpecialChars(),
               fontExtension(editorSettings),

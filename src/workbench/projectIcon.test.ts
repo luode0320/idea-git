@@ -35,16 +35,16 @@ afterEach(() => {
 });
 
 describe("project icon", () => {
-  it("looks in .openidea, then IntelliJ's .idea; the dark variant first in a dark theme", () => {
+  it("looks in .gitidea, then IntelliJ's .idea; the dark variant first in a dark theme", () => {
     expect(projectIconCandidates("/work/app", false)).toEqual([
-      "/work/app/.openidea/icon.svg",
-      "/work/app/.openidea/icon.png",
+      "/work/app/.gitidea/icon.svg",
+      "/work/app/.gitidea/icon.png",
       "/work/app/.idea/icon.svg",
       "/work/app/.idea/icon.png",
     ]);
     expect(projectIconCandidates("C:\\work\\app\\", true).slice(0, 2)).toEqual([
-      "C:\\work\\app\\.openidea\\icon_dark.svg",
-      "C:\\work\\app\\.openidea\\icon.svg",
+      "C:\\work\\app\\.gitidea\\icon_dark.svg",
+      "C:\\work\\app\\.gitidea\\icon.svg",
     ]);
   });
 
@@ -57,7 +57,7 @@ describe("project icon", () => {
 
     await act(() => setProjectIcon("/work/idea", "/pics/logo.SVG"));
     await waitFor(() => expect(result.current).toBe("data:image/svg+xml;base64,/pics/logo.SVG"));
-    expect(calls.at(-1)).toBe("copy /pics/logo.SVG /work/idea/.openidea/icon.svg");
+    expect(calls.at(-1)).toBe("copy /pics/logo.SVG /work/idea/.gitidea/icon.svg");
     expect(hasCustomProjectIcon("/work/idea")).toBe(true);
 
     await act(() => setProjectIcon("/work/idea", null));

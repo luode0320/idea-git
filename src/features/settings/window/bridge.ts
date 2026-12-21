@@ -25,10 +25,10 @@ import {
 } from "@/workbench/contributions";
 
 const SETTINGS_PREFIX = "settings-";
-const REQUEST_ACTIONS = "openidea://settings/request-actions";
-const ACTIONS = "openidea://settings/actions";
-const EXEC = "openidea://settings/exec";
-const OPEN_FILE = "openidea://settings/open-file";
+const REQUEST_ACTIONS = "gitidea://settings/request-actions";
+const ACTIONS = "gitidea://settings/actions";
+const EXEC = "gitidea://settings/exec";
+const OPEN_FILE = "gitidea://settings/open-file";
 
 export type ActionInfo = Pick<
   Action,

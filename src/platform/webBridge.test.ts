@@ -95,10 +95,10 @@ describe("webBridge", () => {
     });
   });
 
-  it("activates only when the openidea-web meta tag is present and native Tauri is absent", () => {
+  it("activates only when the gitidea-web meta tag is present and native Tauri is absent", () => {
     expect(shouldActivateWebRuntime()).toBe(false);
     const meta = document.createElement("meta");
-    meta.name = "openidea-web";
+    meta.name = "gitidea-web";
     meta.content = "1";
     document.head.appendChild(meta);
     expect(shouldActivateWebRuntime()).toBe(true);
@@ -109,7 +109,7 @@ describe("webBridge", () => {
 
   it("installs Tauri internals over WebSocket, handles invoke, channels, events, and plugin shims", async () => {
     const meta = document.createElement("meta");
-    meta.name = "openidea-web";
+    meta.name = "gitidea-web";
     meta.content = "1";
     document.head.appendChild(meta);
 
@@ -193,7 +193,7 @@ describe("webBridge", () => {
     vi.useFakeTimers();
 
     const meta = document.createElement("meta");
-    meta.name = "openidea-web";
+    meta.name = "gitidea-web";
     meta.content = "1";
     document.head.appendChild(meta);
 
@@ -255,7 +255,7 @@ describe("webBridge", () => {
   it("reloads the page when it reconnects to a restarted server", async () => {
     vi.useFakeTimers();
     const meta = document.createElement("meta");
-    meta.name = "openidea-web";
+    meta.name = "gitidea-web";
     meta.content = "1";
     document.head.appendChild(meta);
     globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket;

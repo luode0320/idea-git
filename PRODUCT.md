@@ -33,7 +33,7 @@ Hard constraints future work must preserve:
 
 1. The default keymap and interaction habits stay the same as IDEA's.
 2. All user-visible text is written in English and must also have a Chinese translation, through the text catalog (`T`, translated `aria-label`).
-3. WebKit floor is Safari 15.4 (macOS 12). No regex lookbehind or `v` flag, no import attributes, and no newer runtime APIs in startup code. `scripts/check-webkit.ts` enforces this.
+3. WebKit floor is Safari 15.4 (macOS 12). No regex lookbehind or `v` flag, no import attributes, and no newer runtime APIs in startup code. `scripts/build/check-webkit.ts` enforces this.
 4. Design tokens in `src/styles/tokens.css` are the theming contract. Components use tokens only and never colour literals. A new token needs a value for every theme variant.
 5. Every user operation is an action with a stable id, reachable from the keyboard, not only by mouse.
 6. No emoji as icons or decoration, in the UI or in user-visible text. Icons come from the `src/ui/icons.tsx` registry.
@@ -45,7 +45,7 @@ Other facts:
 
 ## Brand Commitments
 
-- Name: GitIDEA. Edit the logo in `src/assets/openidea-logo.svg`. Wordmarks are in `src-tauri/icons/source/` (`gitidea-wordmark.svg` and `gitidea-wordmark-dark.svg`, lettering-only variants of `gitidea-lettering.svg`).
+- Name: GitIDEA. Edit the logo in `src/assets/gitidea-logo.svg`. Wordmarks are in `src-tauri/icons/source/` (`gitidea-wordmark.svg` and `gitidea-wordmark-dark.svg`, lettering-only variants of `gitidea-lettering.svg`).
 - Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o.
 - Voice is plain, short and factual. It states measurements with their conditions rather than superlatives.
 

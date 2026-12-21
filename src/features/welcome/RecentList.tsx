@@ -88,7 +88,7 @@ export function ProjectBadge({
   );
 }
 
-/** Change Project Icon…: an SVG or PNG for the project, kept in its `.openidea` folder. */
+/** Change Project Icon…: an SVG or PNG for the project, kept in its `.gitidea` folder. */
 async function chooseProjectIcon(root: string) {
   const file = await openDialog({ filters: [{ name: tx("Image files"), extensions: ["svg", "png"] }] });
   if (typeof file !== "string") return;

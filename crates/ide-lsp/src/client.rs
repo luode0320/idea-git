@@ -127,7 +127,7 @@ impl LanguageServerClient {
         let name = root.file_name().and_then(|value| value.to_str()).unwrap_or("workspace");
         let mut params = json!({
             "processId": std::process::id(),
-            "clientInfo": {"name": "OpenIDEA", "version": env!("CARGO_PKG_VERSION")},
+            "clientInfo": {"name": "GitIDEA", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "workspaceFolders": [{"uri": root_uri, "name": name}],
             "capabilities": {

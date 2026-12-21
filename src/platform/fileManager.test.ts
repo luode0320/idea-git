@@ -95,8 +95,8 @@ describe("revealInFileManager", () => {
   it("reveals this desktop's own files from a remote window", async () => {
     usePlatform.setState({ os: "macos" });
     useRemote.setState({ session: { target: ssh, root: "/p", host: "h", os: "linux", commands: [] } });
-    expect(await revealInFileManager("/Users/me/Library/Logs/openidea.log", null)).toBe(true);
-    expect(revealItemInDir).toHaveBeenCalledExactlyOnceWith("/Users/me/Library/Logs/openidea.log");
+    expect(await revealInFileManager("/Users/me/Library/Logs/gitidea.log", null)).toBe(true);
+    expect(revealItemInDir).toHaveBeenCalledExactlyOnceWith("/Users/me/Library/Logs/gitidea.log");
   });
 });
 

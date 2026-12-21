@@ -62,7 +62,7 @@ export const COMPARE_MODES: ReadonlyArray<{ value: DirectoryCompareMode; label: 
   { value: "size", label: "Size" },
   { value: "sizeAndTimestamp", label: "Size and timestamp" },
 ];
-const MODE_KEY = "openidea.directoryCompare.mode";
+const MODE_KEY = "gitidea.directoryCompare.mode";
 function loadMode(): DirectoryCompareMode {
   try {
     const saved = localStorage.getItem(MODE_KEY);
@@ -696,7 +696,7 @@ export function DirectoryCompare({
       <div className={styles.body}>
         <SplitGroup
           orientation="vertical"
-          storageKey="openidea.directoryCompare.layout"
+          storageKey="gitidea.directoryCompare.layout"
           defaultLayout={{ files: 40, preview: 60 }}
         >
           <SplitPanel id="files" minSize="15%" className={styles.panel}>

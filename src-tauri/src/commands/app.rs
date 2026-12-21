@@ -17,7 +17,7 @@ pub struct AppInfo {
     pub platform: String,
     pub windows_build_number: Option<u32>,
     pub config_dir: ide_core::IpcPath,
-    /// User data (plugins, scratches, Local History); follows `OPENIDEA_DATA_DIR`.
+    /// User data (plugins, scratches, Local History); follows `GITIDEA_DATA_DIR`.
     pub data_dir: ide_core::IpcPath,
     /// Linux on a Wayland display: GTK draws the frameless windows' shadow and resize edges.
     pub wayland: bool,

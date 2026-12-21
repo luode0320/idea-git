@@ -82,7 +82,7 @@ beforeEach(() => {
   mocks.detached = [];
   mocks.finishedBatches = [];
   mocks.gitVersion = "git version 2.49.0.windows.1";
-  localStorage.removeItem("openidea.vcs.pullOptions:/p");
+  localStorage.removeItem("gitidea.vcs.pullOptions:/p");
   useVcs.setState({
     root: "/p",
     roots: ["/p/a", "/p/b"],
@@ -239,7 +239,7 @@ it("remembers compatible Pull flags only after confirming the dialog", async () 
 
 it("omits --no-verify when the configured Git cannot run it", async () => {
   mocks.gitVersion = "git version 2.23.0";
-  localStorage.setItem("openidea.vcs.pullOptions:/p", JSON.stringify(["noVerify"]));
+  localStorage.setItem("gitidea.vcs.pullOptions:/p", JSON.stringify(["noVerify"]));
   render(<VcsDialogHost />);
   await act(() => showPullDialog());
   fireEvent.click(screen.getByRole("button", { name: "Modify options" }));

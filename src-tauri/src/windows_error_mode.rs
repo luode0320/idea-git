@@ -18,8 +18,8 @@ mod tests {
 
     #[test]
     fn preserves_policy_and_children_inherit_quiet_errors() {
-        const STAGE: &str = "OPENIDEA_ERROR_MODE_TEST_STAGE";
-        const SEED: &str = "OPENIDEA_ERROR_MODE_TEST_SEED";
+        const STAGE: &str = "GITIDEA_ERROR_MODE_TEST_STAGE";
+        const SEED: &str = "GITIDEA_ERROR_MODE_TEST_SEED";
         let child = || {
             let mut cmd = Command::new(std::env::current_exe().unwrap());
             cmd.args(["--exact", "windows_error_mode::tests::preserves_policy_and_children_inherit_quiet_errors"])

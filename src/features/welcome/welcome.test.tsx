@@ -280,13 +280,13 @@ describe("Welcome › Projects", () => {
   it("shows recent projects in one MRU list", async () => {
     recent = [
       { name: "gocommon", path: "/Users/me/git/gocommon", branch: "main", openedAtMs: 70 },
-      { name: "openidea_all", path: "/Users/me/git/openidea_all", branch: null, openedAtMs: 40 },
+      { name: "gitidea_all", path: "/Users/me/git/gitidea_all", branch: null, openedAtMs: 40 },
     ];
     await renderWelcome();
     const options = () => screen.getAllByRole("option");
     expect(options().map((o) => o.textContent)).toEqual([
       expect.stringContaining("gocommon~/git/gocommonmain"),
-      expect.stringContaining("openidea_all~/git/openidea_all"),
+      expect.stringContaining("gitidea_all~/git/gitidea_all"),
     ]);
     expect(options().every((o) => !o.hasAttribute("aria-expanded"))).toBe(true);
 
@@ -300,11 +300,11 @@ describe("Welcome › Projects", () => {
   it("excludes the active project in RecentProjectsPopup", async () => {
     const { RecentProjectsPopup, showRecentProjectsPopup, useRecentPopup } = await import("./RecentProjectsPopup");
     recent = [
-      { name: "openidea_all", path: "/Users/me/git/openidea_all", branch: null, openedAtMs: 50 },
+      { name: "gitidea_all", path: "/Users/me/git/gitidea_all", branch: null, openedAtMs: 50 },
       { name: "gocommon", path: "/Users/me/git/gocommon", branch: null, openedAtMs: 80 },
     ];
     useProject.setState({
-      project: { root: "/Users/me/git/openidea_all", name: "openidea_all", trusted: true, isGit: false, settings: {} },
+      project: { root: "/Users/me/git/gitidea_all", name: "gitidea_all", trusted: true, isGit: false, settings: {} },
     });
     try {
       render(<RecentProjectsPopup />);

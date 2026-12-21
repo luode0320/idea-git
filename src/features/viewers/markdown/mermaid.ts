@@ -228,7 +228,7 @@ async function renderOne(source: string, key: string, live: () => boolean): Prom
   await yieldForPaint();
   if (!live()) return null;
   configure(mermaid, key);
-  const id = `openidea-mermaid-${++seq}`;
+  const id = `gitidea-mermaid-${++seq}`;
   try {
     const { svg } = await mermaid.render(id, source);
     return { svg };

@@ -17,8 +17,8 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 pub const PORT_ENV: &str = ide_core::process::ASKPASS_PORT_ENV;
-pub const COMMAND_ENV: &str = "OPENIDEA_GIT_COMMAND_ID";
-pub const TOKEN_ENV: &str = "OPENIDEA_ASKPASS_TOKEN";
+pub const COMMAND_ENV: &str = "GITIDEA_GIT_COMMAND_ID";
+pub const TOKEN_ENV: &str = "GITIDEA_ASKPASS_TOKEN";
 /// An unanswered prompt fails after this long.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -97,7 +97,7 @@ impl AskpassServer {
     /// Listens on a free local port. `exe` is the helper program (the app itself).
     pub fn start(exe: std::path::PathBuf, on_prompt: Arc<dyn Fn(AskpassPrompt) + Send + Sync>) -> IdeResult<Self> {
         let mut helpers = tempfile::Builder::new();
-        helpers.prefix("openidea-askpass-");
+        helpers.prefix("gitidea-askpass-");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -105,7 +105,7 @@ impl AskpassServer {
         }
         let helpers = helpers.tempdir()?;
         let git_helper = helpers.path().join("git-askpass");
-        std::fs::write(&git_helper, b"#!/bin/sh\nexec \"$OPENIDEA_ASKPASS_EXE\" --openidea-git-askpass \"$1\"\n")?;
+        std::fs::write(&git_helper, b"#!/bin/sh\nexec \"$GITIDEA_ASKPASS_EXE\" --gitidea-git-askpass \"$1\"\n")?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -181,7 +181,7 @@ impl AskpassServer {
         vec![
             (PORT_ENV.into(), self.port.to_string()),
             (TOKEN_ENV.into(), self.token.clone()),
-            ("OPENIDEA_ASKPASS_EXE".into(), exe.clone()),
+            ("GITIDEA_ASKPASS_EXE".into(), exe.clone()),
             ("SSH_ASKPASS".into(), exe),
             ("SSH_ASKPASS_REQUIRE".into(), "force".into()),
             ("GIT_ASKPASS".into(), self.helpers.path().join("git-askpass").to_string_lossy().into_owned()),
@@ -267,7 +267,7 @@ pub fn run_helper() -> Option<i32> {
     let first = args.next().unwrap_or_else(|| "Password:".into());
     // SSH supplies one prompt argument, including for keyboard-interactive authentication.
     let prompt = match (first.as_str(), args.next()) {
-        ("--openidea-git-askpass", Some(prompt)) => prompt,
+        ("--gitidea-git-askpass", Some(prompt)) => prompt,
         _ => first,
     };
     // Set for git's children, `ssh` included: its key passphrase prompt belongs to that command.
@@ -320,7 +320,7 @@ mod tests {
         let env: std::collections::HashMap<_, _> = server.env().into_iter().collect();
         let prompt = "Password for 'https://example.test':";
         for (helper, expected) in
-            [("SSH_ASKPASS", format!("{prompt}\n")), ("GIT_ASKPASS", format!("--openidea-git-askpass\n{prompt}\n"))]
+            [("SSH_ASKPASS", format!("{prompt}\n")), ("GIT_ASKPASS", format!("--gitidea-git-askpass\n{prompt}\n"))]
         {
             let out = std::process::Command::new(&env[helper]).envs(&env).arg(prompt).output().unwrap();
             assert!(out.status.success());

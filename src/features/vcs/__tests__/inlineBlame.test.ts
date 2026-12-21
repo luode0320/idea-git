@@ -416,7 +416,7 @@ describe("current line decoration", () => {
     class FakeHint extends WidgetType {
       toDOM() {
         const el = document.createElement("span");
-        el.className = "cm-openidea-lensInlineInner";
+        el.className = "cm-gitidea-lensInlineInner";
         el.getBoundingClientRect = () => ({ width: 120 }) as DOMRect;
         return el;
       }
@@ -454,7 +454,7 @@ describe("current line decoration", () => {
       ),
     });
     await vi.advanceTimersByTimeAsync(10);
-    expect(view.dom.querySelector(".cm-openidea-lensInlineInner")).not.toBeNull();
+    expect(view.dom.querySelector(".cm-gitidea-lensInlineInner")).not.toBeNull();
     // hint 120px, then the message's 70px: the label steps past the whole chain
     expect(label()!.style.left).toBe("calc(3ch + 190px)");
 

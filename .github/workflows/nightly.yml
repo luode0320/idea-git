@@ -1,7 +1,7 @@
 name: Nightly
 
 # Builds main every night, when it has moved since the last nightly, into a prerelease
-# v<next patch>-nightly.<date> (scripts/nightly-prepare.ts: the tag points at a commit on top of
+# v<next patch>-nightly.<date> (scripts/build/nightly-prepare.ts: the tag points at a commit on top of
 # main that only sets the version). Nightly apps update from the rolling `nightly` release, which
 # holds the newest nightly's latest.json; stable apps read releases/latest, which is never a
 # prerelease, so they never see a nightly. The newest 14 nightlies are kept.
@@ -50,7 +50,7 @@ jobs:
         env:
           BUILD: ${{ github.run_number }}
         run: |
-          version="$(node scripts/nightly-prepare.ts --date "$(date -u +%Y%m%d)" --build "$BUILD" | tail -1)"
+          version="$(node scripts/build/nightly-prepare.ts --date "$(date -u +%Y%m%d)" --build "$BUILD" | tail -1)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A

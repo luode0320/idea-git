@@ -77,13 +77,13 @@ describe("widgets inside find matches", () => {
         ),
       ],
     });
-    const el = view.contentDOM.querySelector<HTMLElement>(".cm-openidea-findMatch .widget")!;
+    const el = view.contentDOM.querySelector<HTMLElement>(".cm-gitidea-findMatch .widget")!;
     // Browsers reflect this property to the attribute; jsdom does not.
     el.setAttribute("contenteditable", el.contentEditable);
     expect(el.matches(Object.keys(markWidgetStyles)[0]!)).toBe(true);
     expect(Object.values(markWidgetStyles)[0]!.WebkitTextFillColor).toBe("currentcolor");
     // A text fill of `--fg-search-match` here would reach every widget in the match.
-    expect(findStyles[".cm-openidea-findMatch"].WebkitTextFillColor).toBe("currentcolor");
+    expect(findStyles[".cm-gitidea-findMatch"].WebkitTextFillColor).toBe("currentcolor");
   });
 });
 
@@ -112,8 +112,8 @@ describe("find backgrounds", () => {
       ],
       selection: EditorSelection.single(1, 6),
     });
-    expect(view.contentDOM.querySelector(".token .cm-openidea-findMatch")?.textContent).toBe("Session");
-    expect(view.contentDOM.querySelector(".cm-openidea-findMatch .cm-openidea-selected")?.textContent).toBe("essio");
+    expect(view.contentDOM.querySelector(".token .cm-gitidea-findMatch")?.textContent).toBe("Session");
+    expect(view.contentDOM.querySelector(".cm-gitidea-findMatch .cm-gitidea-selected")?.textContent).toBe("essio");
   });
 });
 
@@ -297,7 +297,7 @@ describe("find in selection", () => {
 
       const word = make("abcd ab", { search: "\\w+", regexp: true }, { from: 0, to: 2 });
       word.dispatch({ effects: setFindOpen.of(true) });
-      expect(word.contentDOM.querySelector(".cm-openidea-findMatch")).toBeNull();
+      expect(word.contentDOM.querySelector(".cm-gitidea-findMatch")).toBeNull();
     });
 
     it("whole words in plain text see the text past the scope, as in IntelliJ", () => {

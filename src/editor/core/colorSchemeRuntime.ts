@@ -1,6 +1,6 @@
 /**
  * Applies Settings › Editor › Color Scheme (scheme + attribute overrides) as one
- * stylesheet, and Editor › Font as the root's `--openidea-editor-*` font variables
+ * stylesheet, and Editor › Font as the root's `--gitidea-editor-*` font variables
  * and Typography Settings' `--fw-code` / `--fw-code-bold`, so every view of file text
  * follows them. When the IDE theme turns light or dark, a chosen
  * scheme of the other kind is switched back to the theme's own, unless it was chosen
@@ -22,7 +22,7 @@ function fontVars(): Record<string, string> {
 export function installColorScheme(): () => void {
   if (typeof document === "undefined") return () => {};
   const el = document.createElement("style");
-  el.id = "openidea-editor-color-scheme";
+  el.id = "gitidea-editor-color-scheme";
   document.head.appendChild(el);
   const root = document.documentElement;
   const apply = () => {

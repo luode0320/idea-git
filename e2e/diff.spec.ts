@@ -50,7 +50,7 @@ async function openCase(page: Page, path: string, opts: Opts = {}): Promise<numb
   const started = Date.now();
   await page.evaluate(
     async ({ path, left, right, options }) => {
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify(options));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify(options));
       const actions = "/src/platform/actions.ts";
       const { executeAction } = await import(/* @vite-ignore */ actions);
       await executeAction("diff.compareTexts", {
@@ -495,7 +495,7 @@ test.describe("soft wrapping", () => {
         await expect(page.locator(".cm-lineWrapping")).toHaveCount(i % 2 === 0 ? 0 : count);
       }
       const persisted = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).softWrap,
+        () => JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).softWrap,
       );
       expect(persisted).toBe(count === 2);
     });

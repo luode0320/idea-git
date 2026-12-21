@@ -1,12 +1,12 @@
 //! Explicit workspaces reference project folders without changing them.
-//! Attaching folders writes only the primary project's `.openidea/` directory.
+//! Attaching folders writes only the primary project's `.gitidea/` directory.
 use ide_core::{IdeError, IdeResult};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const FILE: &str = ".openidea/workspace.json";
+pub const FILE: &str = ".gitidea/workspace.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -251,19 +251,19 @@ mod tests {
     fn open_tolerates_a_workspace_file_stored_inside_its_linked_projects() {
         let tmp = tempfile::tempdir().unwrap();
         let base = dunce::canonicalize(tmp.path()).unwrap();
-        let project = base.join("openidea");
+        let project = base.join("gitidea");
         let sibling = base.join("sibling");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::create_dir_all(&sibling).unwrap();
         // A manifest no current write path accepts: it links the folder that contains it.
-        let stored = serde_json::json!({"version": 1, "name": "openidea", "projects": [&project, &base, &sibling]});
+        let stored = serde_json::json!({"version": 1, "name": "gitidea", "projects": [&project, &base, &sibling]});
         std::fs::write(project.join(FILE), stored.to_string()).unwrap();
         let loaded = Workspace::load(&project).unwrap().unwrap();
         // Opening keeps the projects that are valid together; the file is left as it was.
         assert_eq!(loaded.projects, vec![project.clone(), sibling.clone()]);
         assert_eq!(std::fs::read_to_string(project.join(FILE)).unwrap(), stored.to_string());
         // Writing the same shape is still rejected.
-        assert!(Workspace::save(&project, "openidea", vec![project.clone(), base], false).is_err());
+        assert!(Workspace::save(&project, "gitidea", vec![project.clone(), base], false).is_err());
     }
 
     #[test]
@@ -275,7 +275,7 @@ mod tests {
         let saved = Workspace::save(&root, " Full stack ", vec![project.clone(), project.clone()], true).unwrap();
         assert_eq!(saved.projects.len(), 1);
         assert_eq!(Workspace::load(&root).unwrap(), Some(saved));
-        assert!(!project.join(".openidea").exists());
+        assert!(!project.join(".gitidea").exists());
         assert!(Workspace::save(&root, "Other", vec![], true).is_err());
         assert_eq!(Workspace::load(&root).unwrap().unwrap().name, "Full stack");
     }
@@ -305,7 +305,7 @@ mod tests {
         const REFUSED: &str = "Project folder is not on a local drive or the workspace's share";
         let tmp = tempfile::tempdir().unwrap();
         let local = dunce::canonicalize(tmp.path()).unwrap();
-        for dir in ["root/.openidea", "root/sub/.openidea", "member"] {
+        for dir in ["root/.gitidea", "root/sub/.gitidea", "member"] {
             std::fs::create_dir_all(local.join(dir)).unwrap();
         }
         // The same folders reached over SMB through the loopback admin share.

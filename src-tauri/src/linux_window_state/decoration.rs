@@ -163,7 +163,7 @@ mod tests {
     fn missing_or_incompatible_schemas_leave_gtk_as_the_fallback() {
         let backend = gio::memory_settings_backend_new();
         for xml in [
-            "<schema id='org.openidea.test' path='/org/openidea/test/'/>",
+            "<schema id='org.gitidea.test' path='/org/gitidea/test/'/>",
             "<schema id='org.gnome.desktop.wm.preferences' path='/org/gnome/desktop/wm/preferences/'/>",
             "<schema id='org.gnome.desktop.wm.preferences'><key name='button-layout' type='s'><default>':close'</default></key></schema>",
             "<schema id='org.gnome.desktop.wm.preferences' path='/org/gnome/desktop/wm/preferences/'><key name='button-layout' type='b'><default>true</default></key></schema>",

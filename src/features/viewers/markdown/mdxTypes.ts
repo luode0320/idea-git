@@ -1,4 +1,4 @@
-export const MDX_FRAME_TAG = "openidea-mdx-preview";
+export const MDX_FRAME_TAG = "gitidea-mdx-preview";
 
 export type MdxModuleKind = "factory" | "json" | "css" | "asset" | "noop";
 

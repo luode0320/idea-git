@@ -1,7 +1,7 @@
 /**
  * IDEA's custom project icon: an image in the project's config folder shown instead of the
  * coloured initials (title bar project widget, Welcome screen and recent project lists).
- * Read from `.openidea/` (Change Project Icon… writes there) and then from IntelliJ's `.idea/`,
+ * Read from `.gitidea/` (Change Project Icon… writes there) and then from IntelliJ's `.idea/`,
  * `icon_dark.*` first in a dark theme; SVG before PNG.
  */
 import { useEffect, useSyncExternalStore } from "react";
@@ -9,7 +9,7 @@ import { call, commands } from "@/platform/ipc";
 import { parseRemoteLocation } from "@/platform/remote";
 import { subscribeTheme } from "@/platform/themeWatch";
 
-const FOLDERS = [".openidea", ".idea"];
+const FOLDERS = [".gitidea", ".idea"];
 export const PROJECT_ICON_EXTENSIONS = ["svg", "png"] as const;
 
 /** `root/parts…`, with the separator `root` uses (a Windows path keeps its backslashes). */
@@ -77,12 +77,12 @@ export function useProjectIcon(root: string | null | undefined): string | null {
 
 /** Whether `root` shows an icon set by Change Project Icon… (which Reset Project Icon removes). */
 export function hasCustomProjectIcon(root: string): boolean {
-  const own = childPath(root, ".openidea", "");
+  const own = childPath(root, ".gitidea", "");
   return [...icons].some(([key, icon]) => key.startsWith(`${root}|`) && !!icon?.path.startsWith(own));
 }
 
 /**
- * Change Project Icon…: copies `file` (SVG or PNG) to `.openidea/icon.<ext>` in `root`, replacing
+ * Change Project Icon…: copies `file` (SVG or PNG) to `.gitidea/icon.<ext>` in `root`, replacing
  * the icon set there before; `null` removes it (Reset Project Icon).
  */
 export async function setProjectIcon(root: string, file: string | null): Promise<void> {
@@ -91,10 +91,10 @@ export async function setProjectIcon(root: string, file: string | null): Promise
     throw new Error("A project icon is an SVG or PNG image");
   await Promise.all(
     PROJECT_ICON_EXTENSIONS.flatMap((e) => [`icon.${e}`, `icon_dark.${e}`]).map((name) =>
-      call(commands.fsDelete(childPath(root, ".openidea", name), true)).catch(() => undefined),
+      call(commands.fsDelete(childPath(root, ".gitidea", name), true)).catch(() => undefined),
     ),
   );
-  if (file) await call(commands.fsCopy(file, childPath(root, ".openidea", `icon.${ext}`)));
+  if (file) await call(commands.fsCopy(file, childPath(root, ".gitidea", `icon.${ext}`)));
   for (const key of [...icons.keys()]) if (key.startsWith(`${root}|`)) icons.delete(key);
   emit();
 }

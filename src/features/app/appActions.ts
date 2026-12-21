@@ -131,7 +131,7 @@ export function appActions(): Action[] {
       id: "help.showLog",
       title: t("app.action.showLog", { os }),
       category: t("app.category.help"),
-      keywords: ["log", "logs", "openidea.log"],
+      keywords: ["log", "logs", "gitidea.log"],
       run: showLog,
     },
     edit("edit.undo", "undo", "app.action.undo"),
@@ -141,7 +141,7 @@ export function appActions(): Action[] {
     edit("edit.paste", "paste", "app.action.paste"),
     edit("edit.selectAll", "selectAll", "app.action.selectAll"),
   ];
-  if (!import.meta.env.VITE_OPENIDEA_PHONE) {
+  if (!import.meta.env.VITE_GITIDEA_PHONE) {
     actions.push({
       id: "edit.startDictation",
       title: t("app.action.startDictation"),

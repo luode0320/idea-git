@@ -287,14 +287,14 @@ describe("mermaid in the markdown preview", () => {
     "rewrites style selectors followed by %j",
     async (tail) => {
       const svg = await renderedSvg(
-        `<svg id="openidea-mermaid-1"><style>#openidea-mermaid-1${tail}{fill:none;}</style></svg>`,
+        `<svg id="gitidea-mermaid-1"><style>#gitidea-mermaid-1${tail}{fill:none;}</style></svg>`,
       );
       expect(svg.querySelector("style")!.textContent).toBe(`#${svg.id}${tail}{fill:none;}`);
     },
   );
 
   it("rewrites fragment links, quoted URLs and marker ids while preserving suffix selectors", async () => {
-    const id = "openidea-mermaid-1";
+    const id = "gitidea-mermaid-1";
     const marker = `${id}_flowchart-pointEnd`;
     const svg = await renderedSvg(
       `<svg id="${id}" aria-labelledby="title desc" aria-describedby="desc">` +
@@ -331,8 +331,8 @@ describe("mermaid in the markdown preview", () => {
   });
 
   it("keeps ids with a shared prefix distinct and leaves unknown references unchanged", async () => {
-    const short = "openidea-mermaid-1";
-    const long = "openidea-mermaid-10";
+    const short = "gitidea-mermaid-1";
+    const long = "gitidea-mermaid-10";
     const svg = await renderedSvg(
       `<svg id="${short}"><g id="${long}"/>` +
         `<style>#${short}>g,#${long}:hover{fill:none;}#${long}0{fill:none;}</style>` +
@@ -353,7 +353,7 @@ describe("mermaid in the markdown preview", () => {
   });
 
   it("leaves ids in ordinary labels and unrelated attributes untouched", async () => {
-    const id = "openidea-mermaid-1";
+    const id = "gitidea-mermaid-1";
     const label = `#${id} ${id} id="${id}" href="#${id}" url(#${id})`;
     const svg = await renderedSvg(
       `<svg id="${id}"><text>${label}</text>` +
@@ -507,7 +507,7 @@ describe("mermaid in the markdown preview", () => {
 
   it("records a diagram's natural width so preview font zoom scales it without clamping", async () => {
     const svg = await renderedSvg(
-      '<svg id="openidea-mermaid-1" width="100%" style="max-width: 540px;" viewBox="0 0 540 320"><text>flow</text></svg>',
+      '<svg id="gitidea-mermaid-1" width="100%" style="max-width: 540px;" viewBox="0 0 540 320"><text>flow</text></svg>',
     );
     expect(svg.hasAttribute("data-natural-width")).toBe(true);
     expect(svg.style.getPropertyValue("--diagram-width")).toBe("540px");

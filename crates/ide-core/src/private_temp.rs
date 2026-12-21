@@ -1,14 +1,14 @@
 //! Folders of this user in the system temporary folder.
 //!
-//! `/tmp` is shared by every user on Linux, so a fixed name there (`/tmp/openidea-gradle`) can be
+//! `/tmp` is shared by every user on Linux, so a fixed name there (`/tmp/gitidea-gradle`) can be
 //! created first by another user, who then controls the scripts, argument files and binaries
-//! written into it. Everything goes under `<temp>/openidea-<uid>`, created owner-only; when that
+//! written into it. Everything goes under `<temp>/gitidea-<uid>`, created owner-only; when that
 //! name belongs to someone else or is a symbolic link, under a folder of a random name instead.
 
 use std::io;
 use std::path::PathBuf;
 
-/// `<temp>/openidea-<uid>/<name>`, created when missing. `name` is a plain folder name.
+/// `<temp>/gitidea-<uid>/<name>`, created when missing. `name` is a plain folder name.
 pub fn dir(name: &str) -> io::Result<PathBuf> {
     debug_assert!(!name.is_empty() && !name.contains(['/', '\\']), "{name}");
     let dir = root()?.join(name);
@@ -43,7 +43,7 @@ fn root() -> io::Result<PathBuf> {
     }
     // SAFETY: `geteuid` has no preconditions and cannot fail.
     let uid = unsafe { libc::geteuid() };
-    let root = std::env::temp_dir().join(format!("openidea-{uid}"));
+    let root = std::env::temp_dir().join(format!("gitidea-{uid}"));
     match std::fs::DirBuilder::new().mode(0o700).create(&root) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
@@ -79,7 +79,7 @@ fn unique(root: &std::path::Path) -> io::Result<PathBuf> {
 /// The temporary folder is the user's own (`%LOCALAPPDATA%\Temp`).
 #[cfg(not(unix))]
 fn root() -> io::Result<PathBuf> {
-    Ok(std::env::temp_dir().join("openidea"))
+    Ok(std::env::temp_dir().join("gitidea"))
 }
 
 #[cfg(all(test, unix))]
@@ -106,10 +106,10 @@ mod tests {
     #[test]
     fn a_taken_name_falls_back_to_a_fresh_owner_only_folder() {
         let tmp = tempfile::tempdir().unwrap();
-        let a = unique(&tmp.path().join("openidea-1")).unwrap();
-        let b = unique(&tmp.path().join("openidea-1")).unwrap();
+        let a = unique(&tmp.path().join("gitidea-1")).unwrap();
+        let b = unique(&tmp.path().join("gitidea-1")).unwrap();
         assert_ne!(a, b);
-        assert!(a.file_name().unwrap().to_string_lossy().starts_with("openidea-1-"));
+        assert!(a.file_name().unwrap().to_string_lossy().starts_with("gitidea-1-"));
         assert_eq!(std::fs::symlink_metadata(&a).unwrap().mode() & 0o777, 0o700);
     }
 }

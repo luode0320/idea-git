@@ -18,9 +18,9 @@ static uint64_t hash(uint64_t h, const char *s) {
 }
 
 int main(void) {
-    const char *fixture = getenv("OPENIDEA_GDB_FIXTURE");
+    const char *fixture = getenv("GITIDEA_GDB_FIXTURE");
     int environment_ok = getenv("PATH") != NULL && fixture != NULL && strcmp(fixture, "present") == 0;
-    const char *words[] = {"openidea", "gdb", "dap"};
+    const char *words[] = {"gitidea", "gdb", "dap"};
     uint64_t hashes[3];
     for (int i = 0; i < 3; i++) {
         hashes[i] = hash(1469598103934665603ULL, words[i]);

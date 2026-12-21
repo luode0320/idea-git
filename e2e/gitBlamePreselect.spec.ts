@@ -1,8 +1,8 @@
 import { expect, openFromTree, stubDesktop, test } from "./fixtures";
 
 /** Set when capturing the pre-fix state: skip the selection assertion, just screenshot. */
-const before = !!process.env.OPENIDEA_E2E_BEFORE;
-const shots = process.env.OPENIDEA_E2E_SHOTS ?? "test-results";
+const before = !!process.env.GITIDEA_E2E_BEFORE;
+const shots = process.env.GITIDEA_E2E_SHOTS ?? "test-results";
 
 test("opening a commit from the blame gutter preselects the annotated file", async ({ workbench: page }) => {
   const editor = await openFromTree(page, "build.gradle.kts");

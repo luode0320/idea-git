@@ -13,9 +13,9 @@ export const commands = {
 	/**  A window vetoed the quit (user cancelled its unsaved-changes prompt). */
 	appCancelQuit: () => __TAURI_INVOKE<void>("app_cancel_quit"),
 	appCheckUpdate: (source: UpdateSource) => typedError<UpdateCheck, IdeError>(__TAURI_INVOKE("app_check_update", { source })),
-	/**  Installs the `openidea` command for this user. */
+	/**  Installs the `gitidea` command for this user. */
 	appCliInstall: () => typedError<CliInstallation, IdeError>(__TAURI_INVOKE("app_cli_install")),
-	/**  Removes the installed `openidea` command; returns the links removed. */
+	/**  Removes the installed `gitidea` command; returns the links removed. */
 	appCliUninstall: () => typedError<IpcPath[], IdeError>(__TAURI_INVOKE("app_cli_uninstall")),
 	appInfo: () => __TAURI_INVOKE<AppInfo>("app_info"),
 	/**
@@ -413,7 +413,7 @@ export const commands = {
 	 *  saved credentials, without writing anything.
 	 */
 	settingsSyncTestConnection: () => typedError<null, IdeError>(__TAURI_INVOKE("settings_sync_test_connection")),
-	/**  When a balloon is shown and OpenIDEA is unfocused, mirror it to the OS. */
+	/**  When a balloon is shown and GitIDEA is unfocused, mirror it to the OS. */
 	showSystemNotification: (title: string, body: string) => typedError<null, IdeError>(__TAURI_INVOKE("show_system_notification", { title, body })),
 	/**  应答 `IdeEvent::Askpass` 弹窗（`None` 表示取消），并通知每个窗口该提示已关闭。 */
 	sshAskpassAnswer: (id: number, answer: string | null, remember: boolean) => __TAURI_INVOKE<void>("ssh_askpass_answer", { id, answer, remember }),
@@ -923,13 +923,13 @@ export const commands = {
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
 	newProjects: boolean,
-	/**  Where to place the caret in some of `files` (`openidea --line 12 --column 5 <file>`). */
+	/**  Where to place the caret in some of `files` (`gitidea --line 12 --column 5 <file>`). */
 	positions: FilePosition[],
 	/**  Comparison windows: the revisions to compare (boxed: most launches have none). */
 	comparison: ComparisonLaunch | null,
 	/**  Diff windows: the diff to show (boxed: most launches have none). */
 	diffWindow: DiffLaunch_Serialize | null,
-	/**  `openidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
+	/**  `gitidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
 	diff: DiffFilesLaunch | null,
 	/**  Files requested after the pending diff take focus after it opens. */
 	diffBeforeFiles: boolean,
@@ -995,7 +995,7 @@ export type AgentAutomationSettings_Deserialize = {
 	 */
 	autoStartService?: boolean,
 	/**
-	 *  Keep the local OpenIDEA host alive in the background when windows close while local
+	 *  Keep the local GitIDEA host alive in the background when windows close while local
 	 *  automations are enabled.
 	 */
 	keepAliveInBackground?: boolean,
@@ -1004,7 +1004,7 @@ export type AgentAutomationSettings_Deserialize = {
 	/**  Default policy for scheduled occurrences missed during sleep, offline downtime, or reboot. */
 	misfirePolicy?: AutomationMisfirePolicy,
 	/**
-	 *  Keep `openidea-server --daemon` alive across disconnects while the remote host has
+	 *  Keep `gitidea-server --daemon` alive across disconnects while the remote host has
 	 *  enabled scheduled automations.
 	 */
 	keepRemoteDaemonAlive?: boolean,
@@ -1028,7 +1028,7 @@ export type AgentAutomationSettings_Serialize = {
 	 */
 	autoStartService: boolean,
 	/**
-	 *  Keep the local OpenIDEA host alive in the background when windows close while local
+	 *  Keep the local GitIDEA host alive in the background when windows close while local
 	 *  automations are enabled.
 	 */
 	keepAliveInBackground: boolean,
@@ -1037,7 +1037,7 @@ export type AgentAutomationSettings_Serialize = {
 	/**  Default policy for scheduled occurrences missed during sleep, offline downtime, or reboot. */
 	misfirePolicy: AutomationMisfirePolicy,
 	/**
-	 *  Keep `openidea-server --daemon` alive across disconnects while the remote host has
+	 *  Keep `gitidea-server --daemon` alive across disconnects while the remote host has
 	 *  enabled scheduled automations.
 	 */
 	keepRemoteDaemonAlive: boolean,
@@ -1114,16 +1114,16 @@ export type AgentMemorySettings_Serialize = {
 /**
  *  Settings › Agents › Observability: local ledger indexing, dead-weight reporting thresholds,
  *  and opt-in OpenTelemetry (OTLP/HTTP JSON) trace export.
- *  Always read from user/global settings (`~/.config/openidea/settings.toml`); project-scoped
- *  `.openidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
+ *  Always read from user/global settings (`~/.config/gitidea/settings.toml`); project-scoped
+ *  `.gitidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
  */
 export type AgentObservabilitySettings = AgentObservabilitySettings_Serialize | AgentObservabilitySettings_Deserialize;
 
 /**
  *  Settings › Agents › Observability: local ledger indexing, dead-weight reporting thresholds,
  *  and opt-in OpenTelemetry (OTLP/HTTP JSON) trace export.
- *  Always read from user/global settings (`~/.config/openidea/settings.toml`); project-scoped
- *  `.openidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
+ *  Always read from user/global settings (`~/.config/gitidea/settings.toml`); project-scoped
+ *  `.gitidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
  */
 export type AgentObservabilitySettings_Deserialize = {
 	/**  Persist compact local per-task summaries for cross-task workspace analytics. */
@@ -1143,8 +1143,8 @@ export type AgentObservabilitySettings_Deserialize = {
 /**
  *  Settings › Agents › Observability: local ledger indexing, dead-weight reporting thresholds,
  *  and opt-in OpenTelemetry (OTLP/HTTP JSON) trace export.
- *  Always read from user/global settings (`~/.config/openidea/settings.toml`); project-scoped
- *  `.openidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
+ *  Always read from user/global settings (`~/.config/gitidea/settings.toml`); project-scoped
+ *  `.gitidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
  */
 export type AgentObservabilitySettings_Serialize = {
 	/**  Persist compact local per-task summaries for cross-task workspace analytics. */
@@ -1284,7 +1284,7 @@ export type AgentSettings_Deserialize = {
 	 */
 	networkRetryWindow?: NetworkRetryWindow,
 	/**
-	 *  What opening a project does with tasks interrupted when OpenIDEA closed or restarted.
+	 *  What opening a project does with tasks interrupted when GitIDEA closed or restarted.
 	 *  User settings only.
 	 */
 	resumeInterrupted?: ResumeInterruptedPolicy,
@@ -1381,7 +1381,7 @@ export type AgentSettings_Serialize = {
 	 */
 	networkRetryWindow: NetworkRetryWindow,
 	/**
-	 *  What opening a project does with tasks interrupted when OpenIDEA closed or restarted.
+	 *  What opening a project does with tasks interrupted when GitIDEA closed or restarted.
 	 *  User settings only.
 	 */
 	resumeInterrupted: ResumeInterruptedPolicy,
@@ -1521,7 +1521,7 @@ export type AppInfo = {
 	platform: string,
 	windowsBuildNumber: number | null,
 	configDir: IpcPath,
-	/**  User data (plugins, scratches, Local History); follows `OPENIDEA_DATA_DIR`. */
+	/**  User data (plugins, scratches, Local History); follows `GITIDEA_DATA_DIR`. */
 	dataDir: IpcPath,
 	/**  Linux on a Wayland display: GTK draws the frameless windows' shadow and resize edges. */
 	wayland: boolean,
@@ -1811,7 +1811,7 @@ export type AutomationMisfirePolicy =
 /**  Skip missed occurrences and advance to the next future slot. */
 "skip";
 
-/**  When OpenIDEA holds an OS idle-sleep assertion during active automation turns. */
+/**  When GitIDEA holds an OS idle-sleep assertion during active automation turns. */
 export type AutomationPreventSleep =
 /**  Prevent idle sleep while plugged into AC power. */
 "ac" |
@@ -2055,7 +2055,7 @@ export type BreadcrumbsSettings = {
 
 export type BuildInfo = {
 	version: string,
-	/**  Build id from CI (`OPENIDEA_BUILD` at compile time), else `dev`. */
+	/**  Build id from CI (`GITIDEA_BUILD` at compile time), else `dev`. */
 	build: string,
 	profile: string,
 	os: string,
@@ -2958,7 +2958,7 @@ export type DiffEntryRequest = {
 };
 
 /**
- *  The files of a command-line diff (`openidea diff a.txt b.txt [base.txt]`), both sides editable;
+ *  The files of a command-line diff (`gitidea diff a.txt b.txt [base.txt]`), both sides editable;
  *  with `base`, left and right are compared against it in three panes.
  */
 export type DiffFilesLaunch = {
@@ -3577,7 +3577,7 @@ report?: PushReport | null } |
  *  the builds enclosing it (`path: message`, the path relative to the project), nearest first.
  */
 { type: "javaBuildProblems"; problems: string[] } |
-/**  A remote backend of another OpenIDEA build still serves the project and refused to retire. */
+/**  A remote backend of another GitIDEA build still serves the project and refused to retire. */
 { type: "remoteBackendBusy" } |
 /**
  *  An item could not be moved to the Trash (or the system has none) and is still in place;
@@ -4142,7 +4142,7 @@ export type GradleDistribution = "wrapper" | "local";
 export type GradleRunUsing =
 /**  A `JavaExec` task on the source set's runtime classpath (`gradleRun.gradle`). */
 "gradle" |
-/**  The Java language server's classpath, launched by OpenIDEA. */
+/**  The Java language server's classpath, launched by GitIDEA. */
 "ide";
 
 /**  Build Tools › Gradle. */
@@ -4709,12 +4709,12 @@ export type JetBrainsRecentImport = {
 
 /**
  *  A JetBrains IDE's settings folder or exported archive: every
- *  entry name, and the text of the entries OpenIDEA maps (the frontend does the mapping).
+ *  entry name, and the text of the entries GitIDEA maps (the frontend does the mapping).
  */
 export type JetBrainsSettings = {
 	entries: string[],
 	/**
-	 *  Entry name → text, for the files OpenIDEA reads: `colors/*.icls`, `keymaps/*.xml`,
+	 *  Entry name → text, for the files GitIDEA reads: `colors/*.icls`, `keymaps/*.xml`,
 	 *  `codestyles/*.xml`, `templates/*.xml`, `inspection/*.xml`, some of `options/`, and the plugin lists
 	 *  `installed.txt` and `disabled_plugins.txt` (plugin ids, one per line).
 	 */
@@ -5100,13 +5100,13 @@ export type Launch_Deserialize = {
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
 	newProjects: boolean,
-	/**  Where to place the caret in some of `files` (`openidea --line 12 --column 5 <file>`). */
+	/**  Where to place the caret in some of `files` (`gitidea --line 12 --column 5 <file>`). */
 	positions?: FilePosition[],
 	/**  Comparison windows: the revisions to compare (boxed: most launches have none). */
 	comparison?: ComparisonLaunch | null,
 	/**  Diff windows: the diff to show (boxed: most launches have none). */
 	diffWindow?: DiffLaunch_Deserialize | null,
-	/**  `openidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
+	/**  `gitidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
 	diff?: DiffFilesLaunch | null,
 	/**  Files requested after the pending diff take focus after it opens. */
 	diffBeforeFiles?: boolean,
@@ -5129,13 +5129,13 @@ export type Launch_Serialize = {
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
 	newProjects: boolean,
-	/**  Where to place the caret in some of `files` (`openidea --line 12 --column 5 <file>`). */
+	/**  Where to place the caret in some of `files` (`gitidea --line 12 --column 5 <file>`). */
 	positions: FilePosition[],
 	/**  Comparison windows: the revisions to compare (boxed: most launches have none). */
 	comparison: ComparisonLaunch | null,
 	/**  Diff windows: the diff to show (boxed: most launches have none). */
 	diffWindow: DiffLaunch_Serialize | null,
-	/**  `openidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
+	/**  `gitidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none). */
 	diff: DiffFilesLaunch | null,
 	/**  Files requested after the pending diff take focus after it opens. */
 	diffBeforeFiles: boolean,
@@ -5200,7 +5200,7 @@ export type LocalDataInfo = {
 	defaultDir: string,
 	/**  The custom root stored by Settings, if any (`current` is `<root>/<identifier>`). */
 	customRoot: string | null,
-	/**  `OPENIDEA_LOCAL_DATA_DIR` is set and wins over everything Settings stores. */
+	/**  `GITIDEA_LOCAL_DATA_DIR` is set and wins over everything Settings stores. */
 	envOverride: boolean,
 };
 
@@ -5384,7 +5384,7 @@ export type MarkdownSoftLineBreaks =
  *  and run actions are delegated to Maven.
  */
 export type MavenRunTestsUsing =
-/**  OpenIDEA's JUnit Platform runner on the language server's test classpath (`java/junit-runner`). */
+/**  GitIDEA's JUnit Platform runner on the language server's test classpath (`java/junit-runner`). */
 "ide" |
 /**  Surefire (`mvn test -Dtest=…`). */
 "maven";
@@ -5823,7 +5823,7 @@ export type NotificationGroupSettings = {
 export type NotificationSettings = {
 	balloons?: boolean,
 	sound?: boolean,
-	/**  Mirror balloon notifications to the OS when no OpenIDEA window is focused. */
+	/**  Mirror balloon notifications to the OS when no GitIDEA window is focused. */
 	systemNotifications?: boolean,
 	/**  Terminal command completions (#3712): `off` | `longRunning` | `all`. */
 	terminalCompletion?: string,

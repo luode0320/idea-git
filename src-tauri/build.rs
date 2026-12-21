@@ -3,7 +3,7 @@ fn main() {
     let manifest_dir =
         std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let root = dunce::canonicalize(manifest_dir.parent().unwrap()).expect("worktree root");
-    println!("cargo:rustc-env=OPENIDEA_WORKTREE_ROOT={}", root.display());
+    println!("cargo:rustc-env=GITIDEA_WORKTREE_ROOT={}", root.display());
     // Windows (MSVC): link the Common-Controls v6 manifest into every binary of
     // this package, not only the app's resources, so test executables such as
     // `export_bindings` can load comctl32 and don't exit with

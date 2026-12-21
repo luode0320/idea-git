@@ -58,7 +58,7 @@ export const DEFAULT_DIFF_OPTIONS: DiffViewOptions = {
   imageHighlight: false,
 };
 
-const KEY = "openidea.vcs.diffOptions";
+const KEY = "gitidea.vcs.diffOptions";
 
 const oneOf = <T extends string>(v: unknown, values: readonly { value: T }[], fallback: T): T =>
   values.some((o) => o.value === v) ? (v as T) : fallback;

@@ -31,8 +31,8 @@ export function loadMermaidRealm(): Promise<MermaidRealm> {
 }
 
 /** Runs the Mermaid entry script in `doc` and returns the Mermaid it exposes on `win`. */
-async function runEntry(doc: Document, win: Window & { openideaMermaid?: Mermaid }): Promise<Mermaid> {
-  if (win.openideaMermaid) return win.openideaMermaid;
+async function runEntry(doc: Document, win: Window & { gitideaMermaid?: Mermaid }): Promise<Mermaid> {
+  if (win.gitideaMermaid) return win.gitideaMermaid;
   const script = doc.createElement("script");
   script.type = "module";
   script.src = new URL(frameScript, document.baseURI).href;
@@ -50,8 +50,8 @@ async function runEntry(doc: Document, win: Window & { openideaMermaid?: Mermaid
     script.onerror = fail;
     doc.head.append(script);
   });
-  if (!win.openideaMermaid) throw new Error("The Mermaid script did not start");
-  return win.openideaMermaid;
+  if (!win.gitideaMermaid) throw new Error("The Mermaid script did not start");
+  return win.gitideaMermaid;
 }
 
 async function openFrame(): Promise<MermaidRealm> {

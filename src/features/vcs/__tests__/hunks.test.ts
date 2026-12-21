@@ -122,7 +122,7 @@ describe("change lane clicks", () => {
       }),
     });
     view.dispatch({ effects: setHunksEffect.of([h("modified", 0, 1, 0, 1, "b\n")]) });
-    const lane = view.dom.querySelector(".cm-openidea-lane")!;
+    const lane = view.dom.querySelector(".cm-gitidea-lane")!;
     expect(view.contentDOM.contains(lane)).toBe(false);
     lane.dispatchEvent(
       new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0 }),
@@ -149,9 +149,9 @@ describe("change lane clicks", () => {
       }),
     });
     view.dispatch({ effects: setHunksEffect.of([h("deleted", 1, 0, 1, 1, "b\n")]) });
-    const lane = view.dom.querySelector<HTMLElement>(".cm-openidea-lane")!;
+    const lane = view.dom.querySelector<HTMLElement>(".cm-gitidea-lane")!;
     vi.spyOn(lane, "getBoundingClientRect").mockReturnValue({ left: 100, right: 104, top: 0, bottom: 100 } as DOMRect);
-    const marker = view.dom.querySelector<HTMLElement>(".cm-openidea-laneDeleted")!;
+    const marker = view.dom.querySelector<HTMLElement>(".cm-gitidea-laneDeleted")!;
     vi.spyOn(marker, "getBoundingClientRect").mockReturnValue({ left: 96, top: 14, width: 12, height: 12 } as DOMRect);
     const previous = view.lineBlockAt(view.state.doc.line(1).from);
     const deleted = view.lineBlockAt(view.state.doc.line(2).from);

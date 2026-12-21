@@ -90,8 +90,8 @@ async fn batch_delete_preserves_history_and_only_drops_successful_additions() {
         )
         .unwrap();
         std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::fs::create_dir_all(root.join(".openidea")).unwrap();
-        std::fs::write(root.join(".openidea/settings.toml"), "[vcs.git]\nexecutable = \"./git-wrapper\"\n").unwrap();
+        std::fs::create_dir_all(root.join(".gitidea")).unwrap();
+        std::fs::write(root.join(".gitidea/settings.toml"), "[vcs.git]\nexecutable = \"./git-wrapper\"\n").unwrap();
     }
     let (host, project) = open(&base, &root).await;
     host.cancel_request(RequestId(1));

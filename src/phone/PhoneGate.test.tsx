@@ -59,13 +59,13 @@ afterEach(() => {
 
 it("waits for a choice and connects only to the selected desktop even when names match", async () => {
   vi.mocked(phoneStatus).mockResolvedValue({ desktops, hosts: ["box"], connected: false });
-  sessionStorage.setItem("openidea.phone.host", "box");
-  sessionStorage.setItem("openidea.phone.project", "/work/old");
+  sessionStorage.setItem("gitidea.phone.host", "box");
+  sessionStorage.setItem("gitidea.phone.project", "/work/old");
   mount();
   await screen.findByText("Last used · first-id");
   expect(phoneConnect).not.toHaveBeenCalled();
   expect(phoneHostConnect).not.toHaveBeenCalled();
-  expect(sessionStorage.getItem("openidea.phone.project")).toBeNull();
+  expect(sessionStorage.getItem("gitidea.phone.project")).toBeNull();
   const row = screen.getByText("other-id").parentElement!.parentElement!;
   fireEvent.click(within(row).getByRole("button", { name: "Connect" }));
   expect(phoneConnect).toHaveBeenCalledExactlyOnceWith("other-id");
@@ -261,7 +261,7 @@ it.each(["offline", "disconnected", "resume", "host"])(
     }
     expect(usePhoneRecovery.getState().current).toBeNull();
     expect(useProject.getState().project).toBe(data);
-    expect(sessionStorage.getItem("openidea.phone.project")).toBe("/work/app");
+    expect(sessionStorage.getItem("gitidea.phone.project")).toBe("/work/app");
     expect(phoneDisconnect).toHaveBeenCalledOnce();
     expect(open).toHaveBeenCalledOnce();
     expect(loss === "host" ? phoneHostConnect : phoneConnect).toHaveBeenCalledTimes(2);
@@ -363,14 +363,14 @@ it("ignores an open that finishes after going offline and lets the user choose a
   fireEvent.click(screen.getByText("app"));
   fireEvent(window, new Event("offline"));
   expect(useProject.getState().project).toBeNull();
-  expect(sessionStorage.getItem("openidea.phone.project")).toBeNull();
+  expect(sessionStorage.getItem("gitidea.phone.project")).toBeNull();
   open.mockResolvedValueOnce({ status: "ok", data: { ...data, root: "/work/other" } });
   fireEvent.click(screen.getByText("other"));
   await waitFor(() => expect(useProject.getState().project?.root).toBe("/work/other"));
   expect(phoneConnect).toHaveBeenCalledTimes(2);
   await act(async () => finish());
   expect(useProject.getState().project?.root).toBe("/work/other");
-  expect(sessionStorage.getItem("openidea.phone.project")).toBe("/work/other");
+  expect(sessionStorage.getItem("gitidea.phone.project")).toBe("/work/other");
 });
 
 it("can cancel a stalled reconnect and ignores its late success", async () => {

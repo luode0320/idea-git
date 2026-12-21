@@ -172,7 +172,7 @@ describe("opening what was cloned", () => {
   });
 
   it("opens in the phone's one window as before", async () => {
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     setUp(undefined, null);
     openFromNotification();
     await settle();

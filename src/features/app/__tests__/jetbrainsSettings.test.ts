@@ -394,7 +394,7 @@ describe("planJetBrainsImport", () => {
       "languages.java.gradle.jvm": "/opt/jdk-17",
       "languages.java.gradle.userHome": "/data/gradle",
     });
-    expect(plan.rows).toContainEqual({ label: "Build and run using", value: "OpenIDEA" });
+    expect(plan.rows).toContainEqual({ label: "Build and run using", value: "GitIDEA" });
     expect(plan.rows).toContainEqual({ label: "Gradle JVM", value: "17" });
 
     const wrapper = {

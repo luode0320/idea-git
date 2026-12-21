@@ -50,24 +50,24 @@ const FIND_CURRENT_FRAME = "color-mix(in srgb, var(--editor-search-current) 60%,
 
 /** Find in file highlights (cm/find.ts), also for viewers with their own theme (diff). */
 export const findStyles = {
-  ".cm-openidea-findMatch": {
+  ".cm-gitidea-findMatch": {
     ...inlineBackground("var(--editor-search)"),
     color: "var(--fg-search-match, inherit)",
     // Its own colour, over the text fill of an identifier highlight around the match.
     WebkitTextFillColor: "currentcolor",
     borderRadius: "2px",
   },
-  ".cm-openidea-findExcluded": {
+  ".cm-gitidea-findExcluded": {
     textDecoration: "line-through",
     textDecorationColor: "var(--fg-muted)",
   },
-  ".cm-openidea-findScope": inlineBackground("var(--editor-selection-inactive, var(--bg-editor-selection-inactive))"),
-  ".cm-openidea-findMatch-current": {
+  ".cm-gitidea-findScope": inlineBackground("var(--editor-selection-inactive, var(--bg-editor-selection-inactive))"),
+  ".cm-gitidea-findMatch-current": {
     ...inlineFramedFallback("var(--editor-search-current)", FIND_CURRENT_FRAME),
     color: "var(--fg-search-match, inherit)",
   },
   "@supports (height: 1lh)": {
-    ".cm-openidea-findMatch-current": inlineFramedModern("var(--editor-search-current)", FIND_CURRENT_FRAME),
+    ".cm-gitidea-findMatch-current": inlineFramedModern("var(--editor-search-current)", FIND_CURRENT_FRAME),
   },
 };
 
@@ -83,27 +83,27 @@ export const caretStyles = {
     marginLeft: "-1px",
   },
   // Use block caret (Settings › Editor › General › Appearance)
-  "&.cm-openidea-blockCaret .cm-cursor": {
+  "&.cm-gitidea-blockCaret .cm-cursor": {
     borderLeft: "none",
     width: "1ch",
     marginLeft: "0",
     background: "color-mix(in srgb, var(--caret, var(--fg-strong)) 55%, transparent)",
   },
   // Use smooth caret blinking: fade through CodeMirror's blink keyframes instead of stepping; rounded caret.
-  "&.cm-openidea-smoothCaretBlink.cm-focused > .cm-scroller > .cm-cursorLayer": {
+  "&.cm-gitidea-smoothCaretBlink.cm-focused > .cm-scroller > .cm-cursorLayer": {
     animationTimingFunction: "cubic-bezier(0.7, 0, 0.3, 1)",
   },
-  "&.cm-openidea-smoothCaretBlink .cm-cursor": { borderRadius: "1px" },
-  "&.cm-openidea-smoothCaretBlink.cm-openidea-blockCaret .cm-cursor": { borderRadius: "2px" },
+  "&.cm-gitidea-smoothCaretBlink .cm-cursor": { borderRadius: "1px" },
+  "&.cm-gitidea-smoothCaretBlink.cm-gitidea-blockCaret .cm-cursor": { borderRadius: "2px" },
   // Use smooth caret movement: Snappy lands at once and settles, Gliding travels visibly.
-  "&.cm-openidea-caretMotion-snappy": { "--openidea-caret-motion": "110ms cubic-bezier(0.16, 1, 0.3, 1)" },
-  "&.cm-openidea-caretMotion-gliding": { "--openidea-caret-motion": "180ms cubic-bezier(0.45, 0, 0.25, 1)" },
-  ".cm-cursorLayer.cm-openidea-caretGlide > .cm-cursor": {
+  "&.cm-gitidea-caretMotion-snappy": { "--gitidea-caret-motion": "110ms cubic-bezier(0.16, 1, 0.3, 1)" },
+  "&.cm-gitidea-caretMotion-gliding": { "--gitidea-caret-motion": "180ms cubic-bezier(0.45, 0, 0.25, 1)" },
+  ".cm-cursorLayer.cm-gitidea-caretGlide > .cm-cursor": {
     transition:
-      "left var(--openidea-caret-motion), top var(--openidea-caret-motion), width var(--openidea-caret-motion), height var(--openidea-caret-motion)",
+      "left var(--gitidea-caret-motion), top var(--gitidea-caret-motion), width var(--gitidea-caret-motion), height var(--gitidea-caret-motion)",
   },
   "@media (prefers-reduced-motion: reduce)": {
-    ".cm-cursorLayer.cm-openidea-caretGlide > .cm-cursor": { transition: "none" },
+    ".cm-cursorLayer.cm-gitidea-caretGlide > .cm-cursor": { transition: "none" },
   },
 };
 
@@ -131,8 +131,8 @@ export const bracketStyles = {
 /** The error stripe and scrollbar lane (cm/lanes.ts), also for the VCS viewers. */
 export const overviewStyles = {
   // Separate horizontal tracks: 6px error stripe on the left, 10px vertical scrollbar track on the right (#9729).
-  "&.cm-openidea-withOverview": { "--cm-overview-width": "16px" },
-  ".cm-openidea-overview": {
+  "&.cm-gitidea-withOverview": { "--cm-overview-width": "16px" },
+  ".cm-gitidea-overview": {
     position: "absolute",
     top: "0",
     right: "0",
@@ -143,7 +143,7 @@ export const overviewStyles = {
     cursor: "default",
     zIndex: "3",
   },
-  ".cm-openidea-overviewMark": {
+  ".cm-gitidea-overviewMark": {
     position: "absolute",
     left: "1px",
     width: "5px",
@@ -151,14 +151,14 @@ export const overviewStyles = {
     pointerEvents: "auto",
     cursor: "pointer",
   },
-  ".cm-openidea-overviewMark-thin": { left: "2px", width: "3px" },
-  ".cm-openidea-overviewMark-full": { left: "0", width: "6px", borderRadius: "0" },
+  ".cm-gitidea-overviewMark-thin": { left: "2px", width: "3px" },
+  ".cm-gitidea-overviewMark-full": { left: "0", width: "6px", borderRadius: "0" },
   // The scrollbar thumb wins over the marks under it (cm/lanes.ts, #752).
-  ".cm-openidea-overview-onThumb .cm-openidea-overviewMark": { pointerEvents: "none" },
+  ".cm-gitidea-overview-onThumb .cm-gitidea-overviewMark": { pointerEvents: "none" },
   // The lane owns the scrollbar and its thumb (cm/lanes.ts): the native one is hidden so a press
   // on the scrollbar can never reach the text layer and start a text selection.
-  "&.cm-openidea-withOverview .cm-scroller::-webkit-scrollbar:vertical": { width: "0" },
-  ".cm-openidea-overviewThumb": {
+  "&.cm-gitidea-withOverview .cm-scroller::-webkit-scrollbar:vertical": { width: "0" },
+  ".cm-gitidea-overviewThumb": {
     position: "absolute",
     top: "0",
     right: "2px",
@@ -170,8 +170,8 @@ export const overviewStyles = {
     zIndex: "1",
     willChange: "transform",
   },
-  ".cm-openidea-overview-onThumb .cm-openidea-overviewThumb": { background: "var(--scrollbar-thumb-hover)" },
-  ".cm-openidea-overviewCaret": {
+  ".cm-gitidea-overview-onThumb .cm-gitidea-overviewThumb": { background: "var(--scrollbar-thumb-hover)" },
+  ".cm-gitidea-overviewCaret": {
     position: "absolute",
     left: "1px",
     width: "5px",
@@ -181,7 +181,7 @@ export const overviewStyles = {
   },
 };
 
-export const openideaTheme = EditorView.theme({
+export const gitideaTheme = EditorView.theme({
   // Not on "&": the tooltip container in `body` carries the theme classes too.
   "&.cm-editor": { height: "100%" },
   "&": {
@@ -195,56 +195,56 @@ export const openideaTheme = EditorView.theme({
     "--editor-selection-inactive":
       "var(--bg-editor-selection-inactive, color-mix(in srgb, var(--accent) 14%, transparent))",
     "--editor-indent-guide": "var(--border-indent-guide, var(--border))",
-    "--openidea-guide": "linear-gradient(var(--editor-indent-guide), var(--editor-indent-guide))",
+    "--gitidea-guide": "linear-gradient(var(--editor-indent-guide), var(--editor-indent-guide))",
     // The guide the caret is on (IDEA's Selected indent guide).
     "--editor-indent-guide-active": "var(--border-indent-guide-active, var(--editor-indent-guide))",
-    "--openidea-guide-active": "linear-gradient(var(--editor-indent-guide-active), var(--editor-indent-guide-active))",
+    "--gitidea-guide-active": "linear-gradient(var(--editor-indent-guide-active), var(--editor-indent-guide-active))",
     // The guide of the block whose braces match at the caret (IDEA's Matched braces indent guide).
     "--editor-indent-guide-brace":
       "var(--border-indent-guide-brace, var(--bg-matched-brace, var(--editor-indent-guide-active)))",
-    "--openidea-guide-brace": "linear-gradient(var(--editor-indent-guide-brace), var(--editor-indent-guide-brace))",
+    "--gitidea-guide-brace": "linear-gradient(var(--editor-indent-guide-brace), var(--editor-indent-guide-brace))",
     // Rainbow indent guides: one image per depth, so they follow the colour scheme. The
     // palettes are text colours; guides take them at half strength so they stay chrome.
     ...Object.fromEntries(
       Array.from({ length: GUIDE_COLORS }, (_, i) => {
         const color = `color-mix(in srgb, var(--syn-rainbow-${i + 1}, var(--editor-indent-guide)) ${RAINBOW_GUIDE_STRENGTH}, transparent)`;
-        return [`--openidea-guide-${i + 1}`, `linear-gradient(${color}, ${color})`];
+        return [`--gitidea-guide-${i + 1}`, `linear-gradient(${color}, ${color})`];
       }),
     ),
     // A rainbow guide of a bracket block takes its bracket's colour (rainbow brackets).
     ...Object.fromEntries(
       Array.from({ length: BRACKET_COLORS }, (_, i) => {
         const color = `color-mix(in srgb, var(--syn-bracket-${i + 1}, var(--editor-indent-guide)) ${RAINBOW_GUIDE_STRENGTH}, transparent)`;
-        return [`--openidea-guide-bracket-${i + 1}`, `linear-gradient(${color}, ${color})`];
+        return [`--gitidea-guide-bracket-${i + 1}`, `linear-gradient(${color}, ${color})`];
       }),
     ),
     // Fill indent levels: the same tokens as wide, fainter stripes (indentGuides.ts sets the
-    // stripe width via --openidea-guide-sizes), so selection, search matches and the caret
+    // stripe width via --gitidea-guide-sizes), so selection, search matches and the caret
     // row stay readable on top.
     ...Object.fromEntries(
       Array.from({ length: GUIDE_COLORS }, (_, i) => {
         const color = `color-mix(in srgb, var(--syn-rainbow-${i + 1}, var(--editor-indent-guide)) ${RAINBOW_FILL_STRENGTH}, transparent)`;
-        return [`--openidea-guide-fill-${i + 1}`, `linear-gradient(${color}, ${color})`];
+        return [`--gitidea-guide-fill-${i + 1}`, `linear-gradient(${color}, ${color})`];
       }),
     ),
     ...Object.fromEntries(
       Array.from({ length: BRACKET_COLORS }, (_, i) => {
         const color = `color-mix(in srgb, var(--syn-bracket-${i + 1}, var(--editor-indent-guide)) ${RAINBOW_FILL_STRENGTH}, transparent)`;
-        return [`--openidea-guide-fill-bracket-${i + 1}`, `linear-gradient(${color}, ${color})`];
+        return [`--gitidea-guide-fill-bracket-${i + 1}`, `linear-gradient(${color}, ${color})`];
       }),
     ),
-    "--openidea-guide-fill-active": `linear-gradient(color-mix(in srgb, var(--editor-indent-guide-active) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent), color-mix(in srgb, var(--editor-indent-guide-active) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent))`,
-    "--openidea-guide-fill-brace": `linear-gradient(color-mix(in srgb, var(--editor-indent-guide-brace) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent), color-mix(in srgb, var(--editor-indent-guide-brace) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent))`,
+    "--gitidea-guide-fill-active": `linear-gradient(color-mix(in srgb, var(--editor-indent-guide-active) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent), color-mix(in srgb, var(--editor-indent-guide-active) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent))`,
+    "--gitidea-guide-fill-brace": `linear-gradient(color-mix(in srgb, var(--editor-indent-guide-brace) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent), color-mix(in srgb, var(--editor-indent-guide-brace) ${RAINBOW_FILL_HIGHLIGHT_STRENGTH}, transparent))`,
     ...findLocals,
     "--editor-brace": EDITOR_BRACE,
     "--editor-fold-chip": "var(--bg-fold-placeholder, color-mix(in srgb, var(--fg-muted) 14%, transparent))",
   },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller, .cm-openidea-sticky, .cm-openidea-scopeContext": {
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+  ".cm-scroller, .cm-gitidea-sticky, .cm-gitidea-scopeContext": {
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontWeight: "var(--fw-code, 400)",
-    fontSize: "var(--openidea-editor-font-size, var(--fs-code))",
-    lineHeight: "var(--openidea-editor-line-height, var(--lh-code))",
+    fontSize: "var(--gitidea-editor-font-size, var(--fs-code))",
+    lineHeight: "var(--gitidea-editor-line-height, var(--lh-code))",
   },
   // Paint the editor's opaque background onto the composited scroll layer so Chromium/WebView2 keeps LCD subpixel text.
   ".cm-scroller": { overscrollBehavior: "contain", backgroundColor: "inherit" },
@@ -262,39 +262,39 @@ export const openideaTheme = EditorView.theme({
     padding: `0 calc(16px + var(--cm-corner-inset, 0px)) 0 var(${LINE_INSET_VAR})`,
   },
   ...caretStyles,
-  "&.cm-openidea-methodSeparators .cm-openidea-methodSeparator": {
+  "&.cm-gitidea-methodSeparators .cm-gitidea-methodSeparator": {
     boxShadow: "inset 0 1px 0 var(--border-method-separator, var(--border))",
   },
-  "&.cm-openidea-hideGutter-run .cm-openidea-gutter-run, &.cm-openidea-hideGutter-bookmarks .cm-openidea-bookmarks, &.cm-openidea-hideGutter-colors .cm-openidea-gutter-colors":
+  "&.cm-gitidea-hideGutter-run .cm-gitidea-gutter-run, &.cm-gitidea-hideGutter-bookmarks .cm-gitidea-bookmarks, &.cm-gitidea-hideGutter-colors .cm-gitidea-gutter-colors":
     {
       display: "none !important",
     },
   // Inheritance markers share one gutter: each group hides its own icons.
-  "&.cm-openidea-hideGutter-inheritors :is(.cm-openidea-lineMarker-implemented, .cm-openidea-lineMarker-overridden), &.cm-openidea-hideGutter-supers :is(.cm-openidea-lineMarker-implementing, .cm-openidea-lineMarker-overriding)":
+  "&.cm-gitidea-hideGutter-inheritors :is(.cm-gitidea-lineMarker-implemented, .cm-gitidea-lineMarker-overridden), &.cm-gitidea-hideGutter-supers :is(.cm-gitidea-lineMarker-implementing, .cm-gitidea-lineMarker-overriding)":
     { display: "none" },
   // Distraction Free Mode: no gutter; the text column (n chars + line padding) is centred.
-  "&.cm-openidea-distractionFree": {
-    "--openidea-df-width": `calc(var(--openidea-df-columns, 80) * 1ch + ${16 + LINE_INSET}px)`,
+  "&.cm-gitidea-distractionFree": {
+    "--gitidea-df-width": `calc(var(--gitidea-df-columns, 80) * 1ch + ${16 + LINE_INSET}px)`,
   },
-  "&.cm-openidea-distractionFree .cm-gutters": { display: "none" },
-  "&.cm-openidea-distractionFree .cm-content": {
-    marginInlineStart: "max(0px, calc((100% - var(--openidea-df-width)) / 2))",
+  "&.cm-gitidea-distractionFree .cm-gutters": { display: "none" },
+  "&.cm-gitidea-distractionFree .cm-content": {
+    marginInlineStart: "max(0px, calc((100% - var(--gitidea-df-width)) / 2))",
   },
-  "&.cm-openidea-distractionFree .cm-content.cm-lineWrapping": { maxWidth: "var(--openidea-df-width)" },
+  "&.cm-gitidea-distractionFree .cm-content.cm-lineWrapping": { maxWidth: "var(--gitidea-df-width)" },
   ".cm-fat-cursor": { background: "color-mix(in srgb, var(--caret, var(--fg-strong)) 45%, transparent)" },
   ".cm-selectionBackground": { background: "var(--editor-selection-inactive)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
     background: "var(--editor-selection)",
   },
   // Row backgrounds go on a pseudo-element under the selection layer: on the line itself they would hide it.
-  ".cm-activeLine": { backgroundColor: "transparent", "--openidea-line-bg": "var(--editor-caret-row)" },
-  ".cm-activeLine, .cm-openidea-lineBg": { position: "relative" },
-  ".cm-activeLine::before, .cm-openidea-lineBg::before": {
+  ".cm-activeLine": { backgroundColor: "transparent", "--gitidea-line-bg": "var(--editor-caret-row)" },
+  ".cm-activeLine, .cm-gitidea-lineBg": { position: "relative" },
+  ".cm-activeLine::before, .cm-gitidea-lineBg::before": {
     content: '""',
     position: "absolute",
     inset: "0",
     zIndex: "-1000",
-    background: "var(--openidea-line-bg)",
+    background: "var(--gitidea-line-bg)",
     pointerEvents: "none",
   },
   ".cm-selectionMatch": inlineBackground(
@@ -306,7 +306,7 @@ export const openideaTheme = EditorView.theme({
   ".cm-specialChar": { color: "var(--danger)" },
 
   // Gutter: numbers | VCS bar | fold chevrons | hairline
-  ".cm-gutters, .cm-openidea-stickyGutter": {
+  ".cm-gutters, .cm-gitidea-stickyGutter": {
     cursor: "default",
     backgroundColor: "var(--bg-editor-gutter, var(--bg-editor, var(--bg-island, var(--bg-app))))",
     color: "var(--editor-line-number)",
@@ -315,18 +315,18 @@ export const openideaTheme = EditorView.theme({
     WebkitUserSelect: "none",
     userSelect: "none",
   },
-  ".cm-lineNumbers .cm-gutterElement, .cm-openidea-stickyNumber": {
-    minWidth: "calc(max(16px, var(--openidea-editor-font-size, var(--fs-code))) + var(--space-2))",
+  ".cm-lineNumbers .cm-gutterElement, .cm-gitidea-stickyNumber": {
+    minWidth: "calc(max(16px, var(--gitidea-editor-font-size, var(--fs-code))) + var(--space-2))",
     paddingInline: "var(--space-1)",
-    fontSize: "max(1px, calc(var(--openidea-editor-font-size, var(--fs-code)) - 1px))",
+    fontSize: "max(1px, calc(var(--gitidea-editor-font-size, var(--fs-code)) - 1px))",
     textAlign: "right",
     fontVariantNumeric: "tabular-nums",
   },
   ".cm-activeLineGutter": { backgroundColor: "var(--editor-caret-row)" },
   ".cm-lineNumbers .cm-activeLineGutter": { color: "var(--editor-line-number-current)" },
-  ".cm-openidea-lane": { width: "4px" },
-  ".cm-openidea-lane .cm-gutterElement": { padding: "0", position: "relative" },
-  ".cm-openidea-laneBar": {
+  ".cm-gitidea-lane": { width: "4px" },
+  ".cm-gitidea-lane .cm-gutterElement": { padding: "0", position: "relative" },
+  ".cm-gitidea-laneBar": {
     position: "absolute",
     top: "0",
     bottom: "0",
@@ -335,7 +335,7 @@ export const openideaTheme = EditorView.theme({
     borderRadius: "0 1px 1px 0",
     background: "var(--lane-color)",
   },
-  ".cm-openidea-laneDeleted": {
+  ".cm-gitidea-laneDeleted": {
     position: "absolute",
     left: "-4px",
     top: "-6px",
@@ -344,7 +344,7 @@ export const openideaTheme = EditorView.theme({
     cursor: "pointer",
     zIndex: "1",
   },
-  ".cm-openidea-laneDeleted::after": {
+  ".cm-gitidea-laneDeleted::after": {
     content: '""',
     position: "absolute",
     left: "4px",
@@ -364,8 +364,8 @@ export const openideaTheme = EditorView.theme({
     cursor: "pointer",
     transition: "opacity var(--dur-fast) var(--ease)",
   },
-  ".cm-foldGutter .cm-openidea-foldOpen, .cm-foldGutter .cm-openidea-foldClosed": { display: "inline-flex" },
-  ".cm-foldGutter .cm-openidea-foldOnHover": { opacity: "0" },
+  ".cm-foldGutter .cm-gitidea-foldOpen, .cm-foldGutter .cm-gitidea-foldClosed": { display: "inline-flex" },
+  ".cm-foldGutter .cm-gitidea-foldOnHover": { opacity: "0" },
   ".cm-foldGutter button": {
     display: "inline-flex",
     alignItems: "center",
@@ -380,8 +380,8 @@ export const openideaTheme = EditorView.theme({
     cursor: "pointer",
   },
   ".cm-foldGutter button svg": { maxWidth: "100%" },
-  ".cm-openidea-foldBottom svg": { transform: "rotate(180deg)" },
-  ".cm-gutters:hover .cm-foldGutter .cm-openidea-foldOnHover": { opacity: "1" },
+  ".cm-gitidea-foldBottom svg": { transform: "rotate(180deg)" },
+  ".cm-gutters:hover .cm-foldGutter .cm-gitidea-foldOnHover": { opacity: "1" },
   ".cm-foldGutter .cm-gutterElement:hover": { color: "var(--fg-secondary)" },
   ".cm-foldPlaceholder": {
     backgroundColor: "var(--editor-fold-chip)",
@@ -397,21 +397,21 @@ export const openideaTheme = EditorView.theme({
 
   // Indent guides (cm/indentGuides.ts): one 1px strip per guide, positioned per guide.
   // Above the text so a selection, or a mark's background, never covers part of a guide.
-  ".cm-openidea-guides, .cm-openidea-guidesOn .cm-openidea-lens": { position: "relative" },
-  ".cm-openidea-guides::after, .cm-openidea-guidesOn .cm-openidea-lens::after": {
+  ".cm-gitidea-guides, .cm-gitidea-guidesOn .cm-gitidea-lens": { position: "relative" },
+  ".cm-gitidea-guides::after, .cm-gitidea-guidesOn .cm-gitidea-lens::after": {
     content: '""',
     position: "absolute",
     inset: "0",
     pointerEvents: "none",
-    backgroundImage: "var(--openidea-guide-images, none)",
-    backgroundPosition: "var(--openidea-guide-positions, 0 0)",
-    // 1px strips per guide; Fill indent levels widens them via --openidea-guide-sizes.
-    backgroundSize: "var(--openidea-guide-sizes, 1px 100%)",
+    backgroundImage: "var(--gitidea-guide-images, none)",
+    backgroundPosition: "var(--gitidea-guide-positions, 0 0)",
+    // 1px strips per guide; Fill indent levels widens them via --gitidea-guide-sizes.
+    backgroundSize: "var(--gitidea-guide-sizes, 1px 100%)",
     backgroundRepeat: "no-repeat",
   },
   // Filled steps are wide, so they go with the row backgrounds, under the selection layer:
   // a selection, a search match and the caret row keep their own colours across the indentation.
-  ".cm-openidea-guidesFill .cm-openidea-guides::after, .cm-openidea-guidesFill .cm-openidea-lens::after": {
+  ".cm-gitidea-guidesFill .cm-gitidea-guides::after, .cm-gitidea-guidesFill .cm-gitidea-lens::after": {
     zIndex: "-1000",
   },
 
@@ -446,7 +446,7 @@ export const openideaTheme = EditorView.theme({
   ...findStyles,
   ...markWidgetStyles,
   // Find in Files preview matches (search/find/parts.tsx)
-  ".cm-openidea-searchResult": inlineBackground("var(--bg-search-result)"),
+  ".cm-gitidea-searchResult": inlineBackground("var(--bg-search-result)"),
 
   // Overlays
   ".cm-tooltip": {
@@ -476,7 +476,7 @@ export const openideaTheme = EditorView.theme({
   ...overviewStyles,
 
   // Sticky lines (cm/stickyScroll.ts)
-  ".cm-openidea-sticky": {
+  ".cm-gitidea-sticky": {
     position: "absolute",
     zIndex: "2",
     boxSizing: "border-box",
@@ -486,16 +486,16 @@ export const openideaTheme = EditorView.theme({
     overflow: "hidden",
     cursor: "pointer",
   },
-  ".cm-openidea-stickyLine": { display: "flex", whiteSpace: "pre" },
-  ".cm-openidea-stickyLine:hover": { backgroundColor: "var(--editor-caret-row)" },
-  ".cm-openidea-stickyGutter": { flex: "none", boxSizing: "border-box" },
-  ".cm-openidea-stickyNumber": {
+  ".cm-gitidea-stickyLine": { display: "flex", whiteSpace: "pre" },
+  ".cm-gitidea-stickyLine:hover": { backgroundColor: "var(--editor-caret-row)" },
+  ".cm-gitidea-stickyGutter": { flex: "none", boxSizing: "border-box" },
+  ".cm-gitidea-stickyNumber": {
     display: "block",
     boxSizing: "border-box",
   },
-  ".cm-openidea-stickyText": { flex: "1", overflow: "hidden", position: "relative" },
-  ".cm-openidea-stickyInner": { position: "relative" },
-  ".cm-openidea-scopeContext": {
+  ".cm-gitidea-stickyText": { flex: "1", overflow: "hidden", position: "relative" },
+  ".cm-gitidea-stickyInner": { position: "relative" },
+  ".cm-gitidea-scopeContext": {
     position: "absolute",
     zIndex: "3",
     boxSizing: "border-box",
@@ -508,17 +508,17 @@ export const openideaTheme = EditorView.theme({
     boxShadow: "var(--shadow-popup)",
     padding: "var(--space-0-5) var(--space-2) var(--space-0-5) 0",
   },
-  ".cm-openidea-scopeLine": { display: "flex", whiteSpace: "pre" },
-  ".cm-openidea-scopeCode": { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" },
+  ".cm-gitidea-scopeLine": { display: "flex", whiteSpace: "pre" },
+  ".cm-gitidea-scopeCode": { minWidth: "0", overflow: "hidden", textOverflow: "ellipsis" },
   // The selection on a pinned line, under its text (as the selection layer in the editor).
-  ".cm-openidea-stickySelection": {
+  ".cm-gitidea-stickySelection": {
     position: "absolute",
     top: "0",
     bottom: "0",
     background: "var(--editor-selection-inactive)",
     pointerEvents: "none",
   },
-  "&.cm-focused .cm-openidea-stickySelection": { background: "var(--editor-selection)" },
+  "&.cm-focused .cm-gitidea-stickySelection": { background: "var(--editor-selection)" },
 
   // Soft-wrap: continuation rows indent slightly, like IDEA's wrap sign column.
   "&.cm-lineWrapping .cm-line, .cm-lineWrapping .cm-line": {

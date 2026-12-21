@@ -706,13 +706,13 @@ describe("recent branches", () => {
     useVcs.setState({ repo: "/p", roots: ["/p"], heads: { "/p": head("feature/ui") } });
     checkoutMovesHead();
     await checkoutBranch(local("develop"));
-    expect(JSON.parse(localStorage.getItem("openidea.vcs.recentBranches:/p")!)).toEqual(["develop", "feature/ui"]);
+    expect(JSON.parse(localStorage.getItem("gitidea.vcs.recentBranches:/p")!)).toEqual(["develop", "feature/ui"]);
   });
 
   it("keep the list saved before when the only repository sits above the project", async () => {
     useProject.setState({ project: { root: "/repo/app", name: "app" } as ProjectInfo });
     useVcs.setState({ root: "/repo/app", repo: "/repo", roots: ["/repo"], heads: { "/repo": head("feature/ui") } });
-    localStorage.setItem("openidea.vcs.recentBranches:/repo/app", JSON.stringify(["release"]));
+    localStorage.setItem("gitidea.vcs.recentBranches:/repo/app", JSON.stringify(["release"]));
     expect(recentBranches()).toEqual(["release"]);
     checkoutMovesHead();
     await checkoutBranch(local("develop"));

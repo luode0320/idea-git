@@ -22,7 +22,7 @@ beforeEach(() => {
         [`${PY}/pyproject.toml`]: "[project]\nname = 'python-service'\n",
         [`${PY}/main.py`]: "x",
         [`${MAVEN}/pom.xml`]: "x",
-        [`${WORKSPACE}/.openidea/workspace.json`]: "{}",
+        [`${WORKSPACE}/.gitidea/workspace.json`]: "{}",
       },
       WORKSPACE,
     ),

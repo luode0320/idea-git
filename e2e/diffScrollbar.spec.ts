@@ -24,7 +24,7 @@ for (const [name, options] of [
     const { left, right } = readSides(repo, path);
     await page.evaluate(
       async ({ path, left, right, options }) => {
-        localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify(options));
+        localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify(options));
         const actions = "/src/platform/actions.ts";
         const { executeAction } = await import(/* @vite-ignore */ actions);
         await executeAction("diff.compareTexts", {
@@ -77,7 +77,7 @@ for (const mode of ["split", "unified"] as const) {
     await page.evaluate(
       async ({ left, right, mode }) => {
         localStorage.setItem(
-          "openidea.vcs.diffOptions",
+          "gitidea.vcs.diffOptions",
           JSON.stringify({ mode, alignChanges: false, collapse: false, softWrap: false }),
         );
         const actions = "/src/platform/actions.ts";
@@ -99,7 +99,7 @@ for (const mode of ["split", "unified"] as const) {
       editor.evaluate((ed) => {
         const scroller = ed.querySelector<HTMLElement>(".cm-scroller")!;
         scroller.scrollLeft = scroller.scrollWidth;
-        const lane = ed.querySelector(".cm-openidea-overview")!.getBoundingClientRect();
+        const lane = ed.querySelector(".cm-gitidea-overview")!.getBoundingClientRect();
         const ends = [...ed.querySelectorAll(".cm-line, .cm-diffChunkRows-deleted > .cm-diffChunkRow")]
           .filter((l) => l.textContent?.endsWith("line end"))
           .map((l) => {

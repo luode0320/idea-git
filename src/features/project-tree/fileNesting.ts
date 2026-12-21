@@ -27,7 +27,7 @@ export const DEFAULT_FILE_NESTING_RULES: readonly FileNestingRule[] = [
 
 export const DEFAULT_FILE_NESTING: FileNestingConfig = { enabled: false, rules: DEFAULT_FILE_NESTING_RULES };
 
-const STORAGE_KEY = "openidea.projectTree.fileNesting";
+const STORAGE_KEY = "gitidea.projectTree.fileNesting";
 
 function readConfig(): FileNestingConfig {
   try {

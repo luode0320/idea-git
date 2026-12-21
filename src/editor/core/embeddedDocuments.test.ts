@@ -104,9 +104,9 @@ it("hands changes to a file made read-only on disk to the project window, which 
     return (await project.acquire(path)).doc;
   });
   const stop = installEmbeddedDocumentHost(adopt);
-  await vi.waitFor(() => expect(tauri.listeners.has("openidea://documents/adopt")).toBe(true));
+  await vi.waitFor(() => expect(tauri.listeners.has("gitidea://documents/adopt")).toBe(true));
   // Only this project window's own auxiliary windows are served.
-  await tauri.listeners.get("openidea://documents/adopt")!({
+  await tauri.listeners.get("gitidea://documents/adopt")!({
     payload: { id: "x", label: "diff-project-2-1", paths: ["/p/a.txt"], docs: [1] },
   });
   expect(adopt).not.toHaveBeenCalled();
@@ -163,7 +163,7 @@ it("keeps the documents when the project window does not take them", async () =>
   const writable = await attachDocument("/p/b.txt");
   const view = new EditorView({ doc: writable.text(), extensions: [writable.extension] });
   try {
-    await vi.waitFor(() => expect(tauri.listeners.has("openidea://documents/adopt")).toBe(true));
+    await vi.waitFor(() => expect(tauri.listeners.has("gitidea://documents/adopt")).toBe(true));
     const before = (ipcBackend as MemoryBackend).files.get("/p/b.txt");
     view.dispatch({ changes: { from: 0, insert: "kept " } });
     adopt.mockRejectedValueOnce(new Error("Cannot open"));

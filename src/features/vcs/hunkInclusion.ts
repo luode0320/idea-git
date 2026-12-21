@@ -282,7 +282,7 @@ const theme = EditorView.baseTheme({
     placeItems: "center",
     verticalAlign: "top",
     width: "var(--h-control-small)",
-    height: "var(--openidea-editor-line-height, var(--lh-code))",
+    height: "var(--gitidea-editor-line-height, var(--lh-code))",
     color: "var(--fg-icon)",
   },
   ".cm-include-control:has(:focus-visible)": { outline: "1px solid var(--focus-ring)", outlineOffset: "-1px" },

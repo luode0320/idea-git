@@ -98,17 +98,17 @@ const GH_FALLBACK_PATHS: &[&str] = if cfg!(windows) {
     &["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh", "/snap/bin/gh"]
 };
 
-/// Locates `gh` across `OPENIDEA_GH`, [`search_path`] (which includes IDE-managed tools
+/// Locates `gh` across `GITIDEA_GH`, [`search_path`] (which includes IDE-managed tools
 /// only when installed, then the user's `PATH`), and standard OS install locations.
 pub fn find_gh_executable() -> Option<PathBuf> {
-    let explicit = std::env::var_os("OPENIDEA_GH").map(PathBuf::from);
+    let explicit = std::env::var_os("GITIDEA_GH").map(PathBuf::from);
     find_gh_in(explicit.as_deref(), &search_path(), GH_FALLBACK_PATHS)
 }
 
-/// Locates a pre-installed `gh` outside [`search_path`] (`OPENIDEA_GH`, Windows Program Files,
+/// Locates a pre-installed `gh` outside [`search_path`] (`GITIDEA_GH`, Windows Program Files,
 /// Linux Snap) so tool detection reports it as available without prompting for a duplicate install.
 pub fn find_gh_outside_search_path() -> Option<PathBuf> {
-    if let Some(explicit) = std::env::var_os("OPENIDEA_GH").map(PathBuf::from).filter(|p| is_executable(p)) {
+    if let Some(explicit) = std::env::var_os("GITIDEA_GH").map(PathBuf::from).filter(|p| is_executable(p)) {
         return Some(explicit);
     }
     GH_FALLBACK_PATHS.iter().map(PathBuf::from).find(|p| is_executable(p))
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn nvm_versions_newest_first() {
-        let dir = std::env::temp_dir().join(format!("openidea-nvm-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gitidea-nvm-{}", std::process::id()));
         for v in ["v9.11.2", "v20.9.0", "v22.1.0", "v20.10.0"] {
             std::fs::create_dir_all(dir.join(v).join("bin")).unwrap();
         }

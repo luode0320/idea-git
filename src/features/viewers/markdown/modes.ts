@@ -8,7 +8,7 @@ export type MarkdownLayoutMode = LayoutMode | "live";
 
 const MARKDOWN_MODES: readonly MarkdownLayoutMode[] = ["editor", "split", "live", "preview"];
 
-const markdown = createLayoutModes<MarkdownLayoutMode>("openidea.markdown.defaultMode", MARKDOWN_MODES, "split");
+const markdown = createLayoutModes<MarkdownLayoutMode>("gitidea.markdown.defaultMode", MARKDOWN_MODES, "split");
 
 /** Tabs auto-pinned on mount rather than explicitly switched by the user. */
 const autoPinnedTabs = new Set<string>();

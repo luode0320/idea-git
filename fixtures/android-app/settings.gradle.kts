@@ -13,6 +13,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "openidea-fixture-android"
+rootProject.name = "gitidea-fixture-android"
 
 include(":app", ":core")

@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-cart",
+  "name": "gitidea-fixture-cart",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Cypress specs for a cart module (Cypress's own Electron, no server needed)",
+  "description": "GitIDEA QA fixture: Cypress specs for a cart module (Cypress's own Electron, no server needed)",
   "scripts": {
     "e2e": "cypress run",
     "lint": "tsc -p . --noEmit"

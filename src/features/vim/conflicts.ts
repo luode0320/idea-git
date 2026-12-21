@@ -131,7 +131,7 @@ export function conflictRows(
 }
 
 /** Marks the `.cm-editor` of an editor with Vim on. */
-export const VIM_EDITOR_ATTR = "data-openidea-vim";
+export const VIM_EDITOR_ATTR = "data-gitidea-vim";
 
 /** The editor's current Vim mode, mirrored by `modeTracker` so claims stay synchronous. */
 export const VIM_MODE_ATTR = "data-vim-mode";

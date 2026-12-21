@@ -15,7 +15,7 @@ const data: DiffData = { path: "/x.svg", left: { type: "rev", rev: "HEAD" }, rig
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
-  localStorage.removeItem("openidea.vcs.diffOptions");
+  localStorage.removeItem("gitidea.vcs.diffOptions");
 });
 
 it("discards a late read after a diff switch and refreshes on a matching save or repository change", async () => {

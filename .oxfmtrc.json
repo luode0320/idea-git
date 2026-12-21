@@ -14,7 +14,7 @@
     "src/editor/core/cm/astro/parser*.ts",
     "src/editor/core/cm/django/parser*.ts",
     "src/editor/core/cm/freemarker/parser*.ts",
-    "src-tauri/linux/openidea.desktop.hbs",
+    "src-tauri/linux/gitidea.desktop.hbs",
     "pnpm-lock.yaml",
     "**/*.toml",
     "fixtures",

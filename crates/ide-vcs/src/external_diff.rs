@@ -92,7 +92,7 @@ pub fn launch_external_diff(
     }
     let needs_temp = left.path.is_none() || right.path.is_none();
     // Kept after the call: the tool reads the files after it starts.
-    let dir = if needs_temp { Some(tempfile::Builder::new().prefix("openidea-diff-").tempdir()?.keep()) } else { None };
+    let dir = if needs_temp { Some(tempfile::Builder::new().prefix("gitidea-diff-").tempdir()?.keep()) } else { None };
     let temp = dir.as_deref().unwrap_or_else(|| Path::new(""));
     let a = side_file(left, temp, "left")?;
     let b = side_file(right, temp, "right")?;

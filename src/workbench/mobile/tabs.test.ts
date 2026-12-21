@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-const key = "openidea.mobile.tabs";
+const key = "gitidea.mobile.tabs";
 const oldDefault = ["agents", "editor", "git", "database"];
 const newDefault = ["agents", "tool:project", "git", "database"];
 

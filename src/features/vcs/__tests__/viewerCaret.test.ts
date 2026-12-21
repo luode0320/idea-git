@@ -23,11 +23,11 @@ describe("viewer caret", () => {
       state: EditorState.create({ doc: "a", extensions: viewerBase({ readOnly: true }) }),
     });
     views.push(view);
-    expect(view.dom.classList.contains("cm-openidea-blockCaret")).toBe(true);
+    expect(view.dom.classList.contains("cm-gitidea-blockCaret")).toBe(true);
 
     setAppearance({ blockCaret: false, smoothCaretMovement: true, caretMovementStyle: "gliding" });
-    expect(view.dom.classList.contains("cm-openidea-blockCaret")).toBe(false);
-    expect(view.dom.classList.contains("cm-openidea-caretMotion-gliding")).toBe(true);
+    expect(view.dom.classList.contains("cm-gitidea-blockCaret")).toBe(false);
+    expect(view.dom.classList.contains("cm-gitidea-caretMotion-gliding")).toBe(true);
   });
 
   it("keeps the caret with the pointer during a drag", () => {
@@ -38,7 +38,7 @@ describe("viewer caret", () => {
     views.push(view);
     view.coordsAtPos = () => ({ left: 0, right: 0, top: 0, bottom: 10 });
     view.scrollDOM.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
-    const glides = () => view.scrollDOM.querySelector(".cm-cursorLayer")!.classList.contains("cm-openidea-caretGlide");
+    const glides = () => view.scrollDOM.querySelector(".cm-cursorLayer")!.classList.contains("cm-gitidea-caretGlide");
     const measure = () => (view as unknown as { measure(): void }).measure();
     const win = view.dom.ownerDocument.defaultView!;
     const press = () => view.dom.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));

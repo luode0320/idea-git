@@ -198,7 +198,7 @@ const GRADLE: &[&str] = &["gradle", "gradlew"];
 /// default charset before the build configures them, so the build can override it.
 /// Gradle's own JVM and the compiler's source encoding are untouched.
 pub const GRADLE_FILE_ENCODING_SCRIPT: &str = "\
-// Written by OpenIDEA: a UTF-8 default charset for applications run by Gradle, as the Run console decodes UTF-8.
+// Written by GitIDEA: a UTF-8 default charset for applications run by Gradle, as the Run console decodes UTF-8.
 import org.gradle.util.GradleVersion
 // `configureEach` (lazy) is Gradle 4.9+; older ones configure each task as it is added.
 def each = { tasks, Closure action -> GradleVersion.current() >= GradleVersion.version('4.9') ? tasks.configureEach(action) : tasks.all(action) }
@@ -209,7 +209,7 @@ def isolated = false
 // When that fails, the build is treated as one without Isolated Projects.
 if (GradleVersion.current() >= GradleVersion.version('8.8')) try {
     def features = new GroovyClassLoader(Gradle.classLoader).parseClass('''
-        abstract class OpenideaIsolatedProjects implements org.gradle.api.Plugin<org.gradle.api.invocation.Gradle> {
+        abstract class GitideaIsolatedProjects implements org.gradle.api.Plugin<org.gradle.api.invocation.Gradle> {
             @javax.inject.Inject abstract org.gradle.api.configuration.BuildFeatures getFeatures()
             boolean active
             void apply(org.gradle.api.invocation.Gradle gradle) { active = features.isolatedProjects.active.getOrElse(false) }

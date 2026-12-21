@@ -526,7 +526,7 @@ describe("Guest-to-host bridge security and frame CSP separation", () => {
 
     const iframe = screen.getByTitle("MDX preview") as HTMLIFrameElement;
     const srcDoc = iframe.getAttribute("srcdoc") ?? "";
-    const nonceMatch = /__OPENIDEA_MDX_NONCE__="([0-9a-f]+)"/.exec(srcDoc);
+    const nonceMatch = /__GITIDEA_MDX_NONCE__="([0-9a-f]+)"/.exec(srcDoc);
     expect(nonceMatch).not.toBeNull();
     const initialNonce = nonceMatch![1]!;
 
@@ -734,7 +734,7 @@ describe("Guest-to-host bridge security and frame CSP separation", () => {
       Boolean(m.msg && typeof m.msg === "object" && (m.msg as { tag?: unknown }).tag === SANDBOX_FRAME_TAG),
     );
     expect(docMsg).toBeDefined();
-    const nextNonceMatch = /__OPENIDEA_MDX_NONCE__="([0-9a-f]+)"/.exec((docMsg!.msg as { document: string }).document);
+    const nextNonceMatch = /__GITIDEA_MDX_NONCE__="([0-9a-f]+)"/.exec((docMsg!.msg as { document: string }).document);
     expect(nextNonceMatch).not.toBeNull();
     expect(nextNonceMatch![1]).not.toBe(initialNonce);
 

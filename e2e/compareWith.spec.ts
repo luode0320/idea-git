@@ -59,7 +59,7 @@ for (const fragment of [false, true]) {
         value: { readText: async () => "const estimate = 3;\n" },
         configurable: true,
       });
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
       const actions = "/src/platform/actions.ts";
       await (await import(/* @vite-ignore */ actions)).executeAction("diff.compareWithClipboard");
     }, fragment);

@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-stylelint",
+  "name": "gitidea-fixture-stylelint",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Stylelint diagnostics and fixes for CSS, SCSS and Less",
+  "description": "GitIDEA QA fixture: Stylelint diagnostics and fixes for CSS, SCSS and Less",
   "type": "module",
   "scripts": {
     "lint": "stylelint \"src/**/*.{css,scss,less}\"",

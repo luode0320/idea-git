@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-dprint",
+  "name": "gitidea-fixture-dprint",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: formatting with the project's dprint",
+  "description": "GitIDEA QA fixture: formatting with the project's dprint",
   "type": "module",
   "scripts": {
     "start": "node --experimental-strip-types src/index.ts",

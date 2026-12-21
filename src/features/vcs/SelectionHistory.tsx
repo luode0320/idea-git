@@ -371,7 +371,7 @@ export function SelectionHistoryEditor({ input }: { input: EditorInput }) {
     <SplitGroup
       className={`${layout.root} ${layout.resizable}`}
       orientation="vertical"
-      storageKey="openidea.selectionHistory.layout"
+      storageKey="gitidea.selectionHistory.layout"
     >
       <SplitPanel id="selection-preview" defaultSize="50%" minSize="25%">
         {detail}

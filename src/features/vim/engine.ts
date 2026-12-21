@@ -1,6 +1,6 @@
 /**
  * The Vim emulation itself (@replit/codemirror-vim), loaded only once Vim mode
- * is turned on: the per-editor extension, OpenIDEA's Ex commands (`:w`, `:q`,
+ * is turned on: the per-editor extension, GitIDEA's Ex commands (`:w`, `:q`,
  * `:action`) and applying the rc file.
  */
 import { isolateHistory } from "@codemirror/commands";
@@ -432,8 +432,8 @@ const vimTheme = EditorView.theme({
     minHeight: "1.6em",
     alignItems: "center",
     // The command line is text like the code above it: same configured font and zoom.
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
-    fontSize: "var(--openidea-editor-font-size, var(--fs-code))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
+    fontSize: "var(--gitidea-editor-font-size, var(--fs-code))",
     background: "var(--bg-elev)",
     color: "var(--fg)",
     borderTop: "1px solid var(--border)",
@@ -478,7 +478,7 @@ function later(run: () => void) {
   setTimeout(run, 0);
 }
 
-/** `:action <id>`: an IdeaVim action id or an OpenIDEA one. Returns the action run, or null. */
+/** `:action <id>`: an IdeaVim action id or a GitIDEA one. Returns the action run, or null. */
 export function runIdeAction(id: string | undefined): string | null {
   if (!id) {
     showStatusInfo("Usage: :action <action id>");
@@ -523,7 +523,7 @@ const insertUndoBreakExtender = EditorState.transactionExtender.of((tr) => {
  * mapping, so `inoremap . .<C-g>u` wrote ".<C-g>u" into the document. The
  * engine patch binds `<C-g>u` to this action, which requests the break.
  */
-const INSERT_UNDO_BREAK = "openideaUndoBreak";
+const INSERT_UNDO_BREAK = "gitideaUndoBreak";
 
 Vim.defineAction(INSERT_UNDO_BREAK, (cm) => {
   cm.cm6.dispatch({ effects: insertUndoBreak.of(null) });
@@ -531,7 +531,7 @@ Vim.defineAction(INSERT_UNDO_BREAK, (cm) => {
 
 let exDefined = false;
 
-/** OpenIDEA's Ex commands: `:w`, `:wa`, `:q`, `:qa`, `:wq`, `:x`, `:split`, `:vsplit`, `:only`, `:close`, `:wincmd`, `:action`, `:actionlist`. */
+/** GitIDEA's Ex commands: `:w`, `:wa`, `:q`, `:qa`, `:wq`, `:x`, `:split`, `:vsplit`, `:only`, `:close`, `:wincmd`, `:action`, `:actionlist`. */
 export function defineExCommands() {
   if (exDefined) return;
   exDefined = true;

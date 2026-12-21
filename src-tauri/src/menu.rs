@@ -25,7 +25,7 @@ use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, MenuItemKind, Nativ
 use tauri::{AppHandle, Runtime};
 
 /// Event emitted to the focused window when an IDE menu item is clicked.
-pub const MENU_EVENT: &str = "openidea://menu";
+pub const MENU_EVENT: &str = "gitidea://menu";
 
 /// Payload of [`MENU_EVENT`]: the route, and the window that was in front when the item was
 /// chosen if the action runs in another one (a Settings window's project window).
@@ -1080,15 +1080,15 @@ mod tests {
     #[test]
     fn recent_labels_tildify_home() {
         let recent = vec![ide_workspace::RecentProject {
-            path: "/home/me/code/openidea".into(),
-            name: "openidea".into(),
+            path: "/home/me/code/gitidea".into(),
+            name: "gitidea".into(),
             opened_at_ms: 0.0,
             branch: None,
             missing: false,
         }];
         let items = recent_items(&recent, &[], Some(Path::new("/home/me")));
-        assert_eq!(items[0].label, "openidea  —  ~/code/openidea");
-        assert_eq!(items[0].path, "/home/me/code/openidea");
+        assert_eq!(items[0].label, "gitidea  —  ~/code/gitidea");
+        assert_eq!(items[0].path, "/home/me/code/gitidea");
     }
 
     #[test]

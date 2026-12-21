@@ -4,7 +4,7 @@
 //! Without a repository's history, the merge base is the snapshot of the last sync, kept
 //! in `dir` beside the identity it belongs to.
 //!
-//! The configured URL is the WebDAV *parent* directory; settings sync into an `openidea/`
+//! The configured URL is the WebDAV *parent* directory; settings sync into a `gitidea/`
 //! subfolder beneath it, created on first use. This matches Tampermonkey / cc-switch and
 //! works on servers (Jianguoyun) whose root is read-only: the user points at the root and
 //! the app manages its own folder, rather than writing files into the root itself.
@@ -26,7 +26,7 @@ fn net_runtime() -> &'static tokio::runtime::Runtime {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
-            .thread_name("openidea-webdav")
+            .thread_name("gitidea-webdav")
             .build()
             .expect("WebDAV runtime")
     })
@@ -34,13 +34,13 @@ fn net_runtime() -> &'static tokio::runtime::Runtime {
 const IDENTITY_FILE: &str = "identity.json";
 const BASE_DIR: &str = "base";
 /// The app's own folder beneath the configured URL, like Tampermonkey's `Tampermonkey/`.
-const SYNC_DIR: &str = "openidea";
+const SYNC_DIR: &str = "gitidea";
 
 pub struct WebdavStore {
     dir: PathBuf,
     /// The configured WebDAV directory (the parent), with a trailing slash.
     base: String,
-    /// The collection settings sync into: `base` plus `openidea/`, with a trailing slash.
+    /// The collection settings sync into: `base` plus `gitidea/`, with a trailing slash.
     /// A file's URL is this plus its name.
     url: String,
     username: String,
@@ -53,7 +53,7 @@ pub struct WebdavRemote {
     pub files: BTreeMap<String, String>,
     pub etags: BTreeMap<String, String>,
     /// The files live directly in the configured directory, where versions before the
-    /// `openidea/` folder wrote them; they keep syncing there.
+    /// `gitidea/` folder wrote them; they keep syncing there.
     pub legacy: bool,
 }
 
@@ -81,7 +81,7 @@ fn http_err(what: &str, status: u16) -> IdeError {
 
 impl WebdavStore {
     /// The store of `url` in `dir`. `url` is the WebDAV parent directory; settings sync into
-    /// an `openidea/` subfolder beneath it, created on first use. Started over for another
+    /// a `gitidea/` subfolder beneath it, created on first use. Started over for another
     /// directory or user (the base snapshot would be another repository's).
     pub fn open(dir: &Path, url: &str, username: &str, password: Option<String>) -> IdeResult<Self> {
         let mut base = url.trim().to_owned();
@@ -141,7 +141,7 @@ impl WebdavStore {
     /// Reads the named files the collection has; a missing file (or collection) is absent,
     /// not an error. Some servers (Jianguoyun) answer 409 rather than 404 when the parent
     /// collection is missing. Each present file's ETag is the version a later PUT must match.
-    /// While the `openidea/` folder has none of them, settings an earlier version synced
+    /// While the `gitidea/` folder has none of them, settings an earlier version synced
     /// straight into the configured directory are read (and later written) there instead.
     pub fn fetch(&self, names: &[String]) -> IdeResult<WebdavRemote> {
         net_runtime().block_on(async {
@@ -172,7 +172,7 @@ impl WebdavStore {
 
     /// Writes the files that differ from `remote`, each under its ETag (`If-Match`), a new
     /// file under `If-None-Match: *`. A file that moved on since the fetch is an `OutOfSync`
-    /// error, never an overwrite; the caller fetches and merges again. The `openidea/`
+    /// error, never an overwrite; the caller fetches and merges again. The `gitidea/`
     /// collection is created first. On success the written files become the merge base.
     pub fn publish(&self, remote: &WebdavRemote, files: &BTreeMap<String, String>) -> IdeResult<()> {
         net_runtime().block_on(async {
@@ -217,7 +217,7 @@ impl WebdavStore {
         self.mark_synced(files)
     }
 
-    /// Settings › Settings Sync › Test Connection: creates the `openidea/` collection, so a
+    /// Settings › Settings Sync › Test Connection: creates the `gitidea/` collection, so a
     /// server that refuses the write (a read-only path) is reported here, not only on Sync Now.
     pub fn test_connection(&self) -> IdeResult<()> {
         net_runtime().block_on(async {
@@ -226,7 +226,7 @@ impl WebdavStore {
         })
     }
 
-    /// Makes sure the `openidea/` collection exists, creating the configured parent first if
+    /// Makes sure the `gitidea/` collection exists, creating the configured parent first if
     /// the server reports it missing (409). 405 means another computer already created it.
     async fn ensure_collection(&self, client: &reqwest::Client) -> IdeResult<()> {
         let status = self.mkcol(client, &self.url).await?;
@@ -365,7 +365,7 @@ pub(crate) mod testing {
                                             s.collection = true;
                                             return Ok(reply(StatusCode::CREATED, None, String::new()));
                                         }
-                                        // A subfolder of the root, e.g. /dav/openidea/.
+                                        // A subfolder of the root, e.g. /dav/gitidea/.
                                         if let Some(sub) = path.strip_prefix("/dav/")
                                             && sub.ends_with('/')
                                             && !sub[..sub.len() - 1].contains('/')
@@ -580,7 +580,7 @@ mod tests {
     }
 
     /// The core fix: the user configures the ROOT URL of a read-only root (Jianguoyun). The
-    /// store syncs into its own `openidea/` subfolder, created on first use, so it just works.
+    /// store syncs into its own `gitidea/` subfolder, created on first use, so it just works.
     /// Before the folder exists the server answers GET with 409 (ancestors missing), which
     /// fetch must treat as absent, not an error.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -671,7 +671,7 @@ mod tests {
     }
 
     /// Settings an earlier version synced straight into the configured directory keep syncing
-    /// there: nothing moves to `openidea/`, and another computer still sees the changes.
+    /// there: nothing moves to `gitidea/`, and another computer still sees the changes.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn settings_synced_into_the_configured_directory_stay_there() {
         let server = Server::start(true, None).await;
@@ -695,7 +695,7 @@ mod tests {
         let seen = tokio::task::spawn_blocking(move || b.fetch(&names()).unwrap()).await.unwrap();
         assert_eq!(seen.files, editor);
         let state = server.state.lock().unwrap();
-        assert!(state.files.keys().all(|name| !name.starts_with("openidea/")), "{:?}", state.files.keys());
+        assert!(state.files.keys().all(|name| !name.starts_with("gitidea/")), "{:?}", state.files.keys());
     }
 
     fn clone_store(s: &WebdavStore) -> WebdavStore {

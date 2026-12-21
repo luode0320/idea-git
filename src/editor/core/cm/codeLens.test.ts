@@ -68,16 +68,16 @@ describe("code lens position", () => {
 
   it("puts every lens on a row above the declaration by default, with no separators", () => {
     const v = view({});
-    expect(texts(v.dom.querySelectorAll(".cm-openidea-lens"))).toEqual(["1 usageDenis"]);
-    expect(v.dom.querySelector(".cm-openidea-lens")?.closest(".cm-line")).toBeNull();
-    expect(v.dom.querySelector(".cm-openidea-lensInline")).toBeNull();
+    expect(texts(v.dom.querySelectorAll(".cm-gitidea-lens"))).toEqual(["1 usageDenis"]);
+    expect(v.dom.querySelector(".cm-gitidea-lens")?.closest(".cm-line")).toBeNull();
+    expect(v.dom.querySelector(".cm-gitidea-lensInline")).toBeNull();
     v.destroy();
   });
 
   it("puts each kind where its setting says: usages at the line end, the author above", () => {
     const v = view({ usages: "right" });
-    expect(texts(v.dom.querySelectorAll(".cm-openidea-lens"))).toEqual(["Denis"]);
-    const inline = v.dom.querySelector(".cm-openidea-lensInline");
+    expect(texts(v.dom.querySelectorAll(".cm-gitidea-lens"))).toEqual(["Denis"]);
+    const inline = v.dom.querySelector(".cm-gitidea-lensInline");
     expect(inline?.textContent).toBe("1 usage");
     expect(inline?.closest(".cm-line")?.textContent).toBe("@contextmanager1 usage");
     v.destroy();
@@ -85,8 +85,8 @@ describe("code lens position", () => {
 
   it("puts both at the line end", () => {
     const v = view({ usages: "right", author: "right" });
-    expect(v.dom.querySelector(".cm-openidea-lens")).toBeNull();
-    expect(texts(v.dom.querySelectorAll(".cm-openidea-lensInline"))).toEqual(["1 usageDenis"]);
+    expect(v.dom.querySelector(".cm-gitidea-lens")).toBeNull();
+    expect(texts(v.dom.querySelectorAll(".cm-gitidea-lensInline"))).toEqual(["1 usageDenis"]);
     v.destroy();
   });
 
@@ -100,11 +100,11 @@ describe("code lens position", () => {
       parent: document.body,
     });
     v.dispatch({ effects: positions.reconfigure(codeLensPositions.of({ usages: "right", author: "right" })) });
-    expect(v.dom.querySelector(".cm-openidea-lens")).toBeNull();
-    expect(texts(v.dom.querySelectorAll(".cm-openidea-lensInline"))).toEqual(["1 usageDenis"]);
+    expect(v.dom.querySelector(".cm-gitidea-lens")).toBeNull();
+    expect(texts(v.dom.querySelectorAll(".cm-gitidea-lensInline"))).toEqual(["1 usageDenis"]);
     v.dispatch({ effects: positions.reconfigure(codeLensPositions.of({})) });
-    expect(v.dom.querySelector(".cm-openidea-lensInline")).toBeNull();
-    expect(texts(v.dom.querySelectorAll(".cm-openidea-lens"))).toEqual(["1 usageDenis"]);
+    expect(v.dom.querySelector(".cm-gitidea-lensInline")).toBeNull();
+    expect(texts(v.dom.querySelectorAll(".cm-gitidea-lens"))).toEqual(["1 usageDenis"]);
     v.destroy();
   });
 });
@@ -122,9 +122,9 @@ describe("held code lens rows", () => {
 
   it("draws a held row invisibly with the text it holds for, hidden from screen readers", () => {
     const v = view([{ pos: 6, title: "no usages", kind: "usages", placeholder: true }]);
-    const row = v.dom.querySelector(".cm-openidea-lens");
+    const row = v.dom.querySelector(".cm-gitidea-lens");
     expect(row?.getAttribute("aria-hidden")).toBe("true");
-    expect(row?.querySelector(".cm-openidea-lensPlaceholder")?.textContent).toBe("no usages");
+    expect(row?.querySelector(".cm-gitidea-lensPlaceholder")?.textContent).toBe("no usages");
     v.destroy();
   });
 
@@ -133,16 +133,16 @@ describe("held code lens rows", () => {
       { pos: 6, title: "no usages", kind: "usages", placeholder: true },
       { pos: 6, title: "Denis", kind: "author" },
     ]);
-    const rows = v.dom.querySelectorAll(".cm-openidea-lens");
+    const rows = v.dom.querySelectorAll(".cm-gitidea-lens");
     expect([...rows].map((r) => r.textContent)).toEqual(["Denis"]);
     expect(rows[0]?.hasAttribute("aria-hidden")).toBe(false);
-    expect(v.dom.querySelector(".cm-openidea-lensPlaceholder")).toBeNull();
+    expect(v.dom.querySelector(".cm-gitidea-lensPlaceholder")).toBeNull();
     v.destroy();
   });
 
   it("holds no row for usages drawn at the line end", () => {
     const v = view([{ pos: 6, title: "no usages", kind: "usages", placeholder: true }], { usages: "right" });
-    expect(v.dom.querySelector(".cm-openidea-lens, .cm-openidea-lensInline")).toBeNull();
+    expect(v.dom.querySelector(".cm-gitidea-lens, .cm-gitidea-lensInline")).toBeNull();
     v.destroy();
   });
 });
@@ -175,7 +175,7 @@ describe("inline lens against a folded chip", () => {
       }),
       parent: document.body,
     });
-    const inline = v.dom.querySelector<HTMLElement>(".cm-openidea-lensInline")!;
+    const inline = v.dom.querySelector<HTMLElement>(".cm-gitidea-lensInline")!;
     const inner = inline.firstElementChild as HTMLElement;
     await vi.advanceTimersByTimeAsync(10);
     expect(inner.style.left).toBe("");
@@ -184,7 +184,7 @@ describe("inline lens against a folded chip", () => {
     // CodeMirror draws the fold's replace widget after the side-1 line-end anchor.
     v.dispatch({ effects: chip.reconfigure(chipDeco()) });
     await vi.advanceTimersByTimeAsync(10);
-    expect(inner.style.left).toBe("calc(var(--openidea-hint-offset) + 18px)");
+    expect(inner.style.left).toBe("calc(var(--gitidea-hint-offset) + 18px)");
 
     v.dispatch({ effects: chip.reconfigure([]) });
     await vi.advanceTimersByTimeAsync(10);

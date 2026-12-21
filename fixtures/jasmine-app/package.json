@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-cart",
+  "name": "gitidea-fixture-cart",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Jasmine specs for a small shopping cart module",
+  "description": "GitIDEA QA fixture: Jasmine specs for a small shopping cart module",
   "type": "module",
   "scripts": {
     "test": "jasmine"

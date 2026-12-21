@@ -46,7 +46,7 @@ export function BranchComparisonEditor({ input }: { input: EditorInput }) {
         {dropdown}
       </div>
       {ready && (
-        <SplitGroup orientation="vertical" storageKey="openidea.vcs.branchComparison.split" className={styles.ranges}>
+        <SplitGroup orientation="vertical" storageKey="gitidea.vcs.branchComparison.split" className={styles.ranges}>
           <ComparisonPane id={incoming} label={tx`In ${branch.name}, not in ${current.name}`} />
           <SplitHandle aria-label={tx("Resize branch comparison panes")} />
           <ComparisonPane id={outgoing} label={tx`In ${current.name}, not in ${branch.name}`} />

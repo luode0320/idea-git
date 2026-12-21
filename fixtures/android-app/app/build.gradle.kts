@@ -45,7 +45,7 @@ android {
 
     testOptions {
         unitTests.all { test ->
-            if (project.hasProperty("openideaFail")) test.systemProperty("openideaFail", "1")
+            if (project.hasProperty("gitideaFail")) test.systemProperty("gitideaFail", "1")
         }
     }
 

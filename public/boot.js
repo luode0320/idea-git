@@ -134,10 +134,10 @@
     window.clearTimeout(timer);
     window.removeEventListener("error", onError, true);
     window.removeEventListener("unhandledrejection", onRejection);
-    window.removeEventListener("openidea:boot-error", onBootError);
-    window.removeEventListener("openidea:boot-ready", onReady);
-    window.removeEventListener("openidea:boot-question", onQuestion);
-    window.removeEventListener("openidea:boot-answer", onAnswer);
+    window.removeEventListener("gitidea:boot-error", onBootError);
+    window.removeEventListener("gitidea:boot-ready", onReady);
+    window.removeEventListener("gitidea:boot-question", onQuestion);
+    window.removeEventListener("gitidea:boot-answer", onAnswer);
     document.removeEventListener("visibilitychange", onVisibility);
   };
   // The timeout counts only while the window shows and nothing waits for the user: a hidden
@@ -174,10 +174,10 @@
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("error", onError, true);
   window.addEventListener("unhandledrejection", onRejection);
-  window.addEventListener("openidea:boot-error", onBootError);
-  window.addEventListener("openidea:boot-ready", onReady);
-  window.addEventListener("openidea:boot-question", onQuestion);
-  window.addEventListener("openidea:boot-answer", onAnswer);
+  window.addEventListener("gitidea:boot-error", onBootError);
+  window.addEventListener("gitidea:boot-ready", onReady);
+  window.addEventListener("gitidea:boot-question", onQuestion);
+  window.addEventListener("gitidea:boot-answer", onAnswer);
 })();
 
 // Runs before the app's CSS loads: restores the last theme (theme.ts stores it)
@@ -191,7 +191,7 @@ try {
     style.textContent = css;
     document.head.appendChild(style);
   };
-  const last = JSON.parse(localStorage.getItem("openidea.theme") ?? "null");
+  const last = JSON.parse(localStorage.getItem("gitidea.theme") ?? "null");
   if (last?.theme) root.dataset.theme = last.theme;
   if (last?.contrast) root.dataset.contrast = last.contrast;
   // A built-in palette theme (Solarized, One) over its light / dark base (tokens.css).
@@ -199,9 +199,9 @@ try {
     root.dataset.colorTheme = last.colorTheme;
   // A plugin theme's stylesheet (plugins/bridge.ts), so the workbench doesn't
   // show the built-in theme until the plugin host answers.
-  const plugin = JSON.parse(localStorage.getItem("openidea.pluginTheme") ?? "null");
+  const plugin = JSON.parse(localStorage.getItem("gitidea.pluginTheme") ?? "null");
   if (typeof plugin?.id === "string" && typeof plugin.css === "string" && !/[<\\]|url\(/i.test(plugin.css)) {
-    addStyle("openidea-plugin-theme", plugin.css);
+    addStyle("gitidea-plugin-theme", plugin.css);
     root.dataset.pluginTheme = plugin.id;
     root.dataset.pluginThemeKind = root.dataset.theme = plugin.kind === "light" ? "light" : "dark";
     delete root.dataset.contrast;
@@ -213,7 +213,7 @@ try {
     ["--boot-fg", last?.fg],
     ["--boot-accent", last?.accent],
   ].filter(([, v]) => typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v));
-  if (colors.length) addStyle("openidea-boot-colors", `:root { ${colors.map(([k, v]) => `${k}: ${v};`).join(" ")} }`);
+  if (colors.length) addStyle("gitidea-boot-colors", `:root { ${colors.map(([k, v]) => `${k}: ${v};`).join(" ")} }`);
 } catch {
   /* storage unavailable */
 }

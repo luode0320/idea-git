@@ -17,8 +17,8 @@ import { flatFileNodes, toLogChanges, type LogChange } from "./logChanges";
 import { KIND_COLOR, dirName, fileCount } from "./model";
 import styles from "./common.module.css";
 
-const GROUP_KEY = "openidea.vcs.push.groupByDirectory";
-const DETAILS_SPLIT_KEY = "openidea.vcs.push.detailsSplit";
+const GROUP_KEY = "gitidea.vcs.push.groupByDirectory";
+const DETAILS_SPLIT_KEY = "gitidea.vcs.push.detailsSplit";
 
 function readGroupByDirectory(): boolean {
   try {

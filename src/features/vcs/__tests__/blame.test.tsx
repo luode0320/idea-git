@@ -559,7 +559,7 @@ describe("annotate Options", () => {
     try {
       act(() => options(view!)[0]!.run!());
       expect(hidden(other)).toEqual(["date", "revision"]);
-      expect(JSON.parse(localStorage.getItem("openidea.vcs.annotateColumns")!)).toEqual({
+      expect(JSON.parse(localStorage.getItem("gitidea.vcs.annotateColumns")!)).toEqual({
         date: false,
         author: true,
         revision: false,
@@ -572,9 +572,9 @@ describe("annotate Options", () => {
 
   it("follows a choice made in another window", async () => {
     view = await annotated();
-    localStorage.setItem("openidea.vcs.annotateColumns", '{"date":true,"author":false,"revision":true}');
+    localStorage.setItem("gitidea.vcs.annotateColumns", '{"date":true,"author":false,"revision":true}');
     act(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: "openidea.vcs.annotateColumns" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.vcs.annotateColumns" }));
     });
     expect(hidden(view)).toEqual(["author"]);
     expect(
@@ -587,10 +587,10 @@ describe("annotate Options", () => {
   it("falls back to the defaults for a stored value it cannot use", () => {
     const defaults = { date: true, author: true, revision: false };
     for (const raw of ["{", "[]", "null", '"x"', '{"date":false,"author":false,"revision":false}']) {
-      localStorage.setItem("openidea.vcs.annotateColumns", raw);
+      localStorage.setItem("gitidea.vcs.annotateColumns", raw);
       expect(readAnnotateColumns()).toEqual(defaults);
     }
-    localStorage.setItem("openidea.vcs.annotateColumns", '{"date":"no","revision":true}');
+    localStorage.setItem("gitidea.vcs.annotateColumns", '{"date":"no","revision":true}');
     expect(readAnnotateColumns()).toEqual({ date: true, author: true, revision: true });
   });
 
@@ -674,7 +674,7 @@ describe("annotate Options", () => {
         ["/repo/src/main.py", null, null],
         ["/repo/src/old.py", "one\ntwo\nthree", sha],
       ]);
-      expect(localStorage.getItem("openidea.vcs.annotateNames")).toBe("initials");
+      expect(localStorage.getItem("gitidea.vcs.annotateNames")).toBe("initials");
       expect(readAnnotateNames()).toBe("initials");
       const next = options(view).find((i) => i.label === "Names")!.submenu!;
       expect(next.map((i) => i.checked)).toEqual([true, false, false, false]);
@@ -692,21 +692,21 @@ describe("annotate Options", () => {
 
   it("follows a Names choice made in another window and ignores values it cannot use", async () => {
     view = await annotated();
-    localStorage.setItem("openidea.vcs.annotateNames", "firstName");
+    localStorage.setItem("gitidea.vcs.annotateNames", "firstName");
     await act(async () => {
-      window.dispatchEvent(new StorageEvent("storage", { key: "openidea.vcs.annotateNames" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.vcs.annotateNames" }));
       await vi.advanceTimersByTimeAsync(20);
     });
     expect(authors(view)).toEqual(["Aleks", "Aleks", "Dan"]);
     const blames = mocks.blame.mock.calls.length;
     await act(async () => {
-      window.dispatchEvent(new StorageEvent("storage", { key: "openidea.vcs.annotateNames" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.vcs.annotateNames" }));
       await vi.advanceTimersByTimeAsync(20);
     });
     await pick(options(view).find((i) => i.label === "Names")!.submenu![2]!);
     expect(mocks.blame.mock.calls.length).toBe(blames);
     for (const raw of ["", "LASTNAME", "email", '"initials"']) {
-      localStorage.setItem("openidea.vcs.annotateNames", raw);
+      localStorage.setItem("gitidea.vcs.annotateNames", raw);
       expect(readAnnotateNames()).toBe("lastName");
     }
   });
@@ -744,7 +744,7 @@ describe("annotate Options", () => {
       // IDEA hands sorted authors the palette colours in turn: Aleks the first, Dan the second.
       expect(bg(view, sha)).toContain("--project-color-5");
       expect(bg(view, otherSha)).toContain("--project-color-7");
-      expect(localStorage.getItem("openidea.vcs.annotateColors")).toBe("author");
+      expect(localStorage.getItem("gitidea.vcs.annotateColors")).toBe("author");
       expect(
         options(view)
           .find((i) => i.label === "Colors")!
@@ -754,14 +754,14 @@ describe("annotate Options", () => {
       await pick(colors[2]!);
       for (const v of [view, historical]) expect([sha, otherSha, thirdSha].map((c) => bg(v, c))).toEqual(["", "", ""]);
 
-      localStorage.setItem("openidea.vcs.annotateColors", "order");
+      localStorage.setItem("gitidea.vcs.annotateColors", "order");
       await act(async () => {
-        window.dispatchEvent(new StorageEvent("storage", { key: "openidea.vcs.annotateColors" }));
+        window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.vcs.annotateColors" }));
         await vi.advanceTimersByTimeAsync(20);
       });
       expect([sha, otherSha, thirdSha].map((c) => bg(view!, c))).toEqual(order);
       for (const raw of ["", "ORDER", "none", '"author"']) {
-        localStorage.setItem("openidea.vcs.annotateColors", raw);
+        localStorage.setItem("gitidea.vcs.annotateColors", raw);
         expect(readAnnotateColors()).toBe("order");
       }
     } finally {

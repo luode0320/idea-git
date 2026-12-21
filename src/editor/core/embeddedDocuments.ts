@@ -20,8 +20,8 @@ class EmbeddedDocumentManager extends DocumentManager {
 }
 
 /** A comparison window asks its project window to keep these documents open. */
-const ADOPT = "openidea://documents/adopt";
-const ADOPTED = "openidea://documents/adopted";
+const ADOPT = "gitidea://documents/adopt";
+const ADOPTED = "gitidea://documents/adopted";
 interface AdoptRequest {
   id: string;
   label: string;

@@ -40,24 +40,24 @@ import styles from "./Markdown.module.css";
 const GUEST_STYLES = `
 html[data-theme=light]{color-scheme:light}
 html[data-theme=dark]{color-scheme:dark}
-html,body{margin:0;padding:0;background:transparent;color:var(--openidea-fg);font-family:var(--openidea-font-ui,system-ui,sans-serif);font-size:var(--mdx-preview-font-size,14px);line-height:1.6}
+html,body{margin:0;padding:0;background:transparent;color:var(--gitidea-fg);font-family:var(--gitidea-font-ui,system-ui,sans-serif);font-size:var(--mdx-preview-font-size,14px);line-height:1.6}
 #mdx-stage{padding:16px 28px 40vh;overflow-wrap:break-word}
 body[data-mdx-mode="custom"] #mdx-stage{padding:0}
-h1,h2,h3,h4,h5,h6{margin:1.2em 0 0.6em;color:var(--openidea-fg-strong);line-height:1.25}
-h1{font-size:1.9em;padding-bottom:0.3em;border-bottom:1px solid var(--openidea-border)}
-h2{font-size:1.5em;padding-bottom:0.3em;border-bottom:1px solid var(--openidea-border)}
+h1,h2,h3,h4,h5,h6{margin:1.2em 0 0.6em;color:var(--gitidea-fg-strong);line-height:1.25}
+h1{font-size:1.9em;padding-bottom:0.3em;border-bottom:1px solid var(--gitidea-border)}
+h2{font-size:1.5em;padding-bottom:0.3em;border-bottom:1px solid var(--gitidea-border)}
 h3{font-size:1.25em}
 #mdx-mount > :first-child{margin-top:0}
 p,ul,ol,blockquote,pre,table{margin:0 0 1em}
-a{color:var(--openidea-link);text-decoration:none;cursor:pointer}
+a{color:var(--gitidea-link);text-decoration:none;cursor:pointer}
 a:hover{text-decoration:underline}
-code{font-family:var(--openidea-font-mono,monospace);font-size:0.9em;padding:0.1em 0.35em;border-radius:4px;background:var(--openidea-bg-elevated)}
-pre{padding:10px 12px;border-radius:6px;background:var(--openidea-bg-elevated);overflow:auto;line-height:1.45}
+code{font-family:var(--gitidea-font-mono,monospace);font-size:0.9em;padding:0.1em 0.35em;border-radius:4px;background:var(--gitidea-bg-elevated)}
+pre{padding:10px 12px;border-radius:6px;background:var(--gitidea-bg-elevated);overflow:auto;line-height:1.45}
 pre code{padding:0;background:none;font-size:0.93em}
-blockquote{margin:0 0 1em;padding:0.2em 1em;border-left:3px solid var(--openidea-border);color:var(--openidea-fg-muted)}
+blockquote{margin:0 0 1em;padding:0.2em 1em;border-left:3px solid var(--gitidea-border);color:var(--gitidea-fg-muted)}
 table{border-collapse:collapse;width:100%}
-th,td{border:1px solid var(--openidea-border);padding:6px 12px;text-align:left}
-th{background:var(--openidea-bg-elevated);font-weight:600}
+th,td{border:1px solid var(--gitidea-border);padding:6px 12px;text-align:left}
+th{background:var(--gitidea-bg-elevated);font-weight:600}
 img,svg,video{max-width:100%}
 video{display:block;height:auto;margin:0 0 1em;border-radius:6px;background:#000}
 audio{display:block;width:100%;max-width:100%;margin:0 0 1em}
@@ -69,38 +69,38 @@ audio{display:block;width:100%;max-width:100%;margin:0 0 1em}
 .mdx-mermaid-output{margin:0 0 1em;overflow-x:auto;overflow-y:hidden;text-align:center}
 .mdx-mermaid-output svg{display:block;margin:0 auto;max-width:100%;height:auto}
 .mdx-mermaid-output[style*="--diagram-width"] svg{width:min(var(--diagram-width),100%)}
-.mdx-mermaid-error{margin:-0.5em 0 1em;padding:6px 10px;border-left:3px solid var(--openidea-danger);border-radius:4px;background:var(--openidea-bg-elevated);color:var(--openidea-danger);font-family:var(--openidea-font-mono,monospace);font-size:0.88em;white-space:pre-wrap;text-align:left}
-aside[data-mdx-callout]{margin:0 0 1em;padding:10px 14px;border:1px solid var(--openidea-border);border-left-width:4px;border-radius:6px;background:var(--openidea-bg-elevated)}
-aside[data-mdx-callout="note"],aside[data-mdx-callout="info"]{border-left-color:var(--openidea-info)}
-aside[data-mdx-callout="tip"],aside[data-mdx-callout="check"]{border-left-color:var(--openidea-success)}
-aside[data-mdx-callout="warning"]{border-left-color:var(--openidea-warning)}
-aside[data-mdx-callout="danger"]{border-left-color:var(--openidea-danger)}
-[data-mdx-callout-title]{margin:0 0 4px;font-weight:600;color:var(--openidea-fg-strong)}
+.mdx-mermaid-error{margin:-0.5em 0 1em;padding:6px 10px;border-left:3px solid var(--gitidea-danger);border-radius:4px;background:var(--gitidea-bg-elevated);color:var(--gitidea-danger);font-family:var(--gitidea-font-mono,monospace);font-size:0.88em;white-space:pre-wrap;text-align:left}
+aside[data-mdx-callout]{margin:0 0 1em;padding:10px 14px;border:1px solid var(--gitidea-border);border-left-width:4px;border-radius:6px;background:var(--gitidea-bg-elevated)}
+aside[data-mdx-callout="note"],aside[data-mdx-callout="info"]{border-left-color:var(--gitidea-info)}
+aside[data-mdx-callout="tip"],aside[data-mdx-callout="check"]{border-left-color:var(--gitidea-success)}
+aside[data-mdx-callout="warning"]{border-left-color:var(--gitidea-warning)}
+aside[data-mdx-callout="danger"]{border-left-color:var(--gitidea-danger)}
+[data-mdx-callout-title]{margin:0 0 4px;font-weight:600;color:var(--gitidea-fg-strong)}
 [data-mdx-cards]{display:grid;gap:12px;margin:0 0 1em;grid-template-columns:repeat(2,minmax(0,1fr))}
 [data-mdx-cards="1"]{grid-template-columns:minmax(0,1fr)}
 [data-mdx-cards="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 [data-mdx-cards="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-[data-mdx-card]{padding:12px 14px;border:1px solid var(--openidea-border);border-radius:6px;background:var(--openidea-bg-elevated)}
-[data-mdx-card-title]{margin:0 0 4px;font-weight:600;color:var(--openidea-fg-strong)}
+[data-mdx-card]{padding:12px 14px;border:1px solid var(--gitidea-border);border-radius:6px;background:var(--gitidea-bg-elevated)}
+[data-mdx-card-title]{margin:0 0 4px;font-weight:600;color:var(--gitidea-fg-strong)}
 [data-mdx-steps]{counter-reset:mdx-step;margin:0 0 1em;padding-left:8px}
-[data-mdx-step]{counter-increment:mdx-step;position:relative;padding:0 0 12px 30px;border-left:1px solid var(--openidea-border)}
+[data-mdx-step]{counter-increment:mdx-step;position:relative;padding:0 0 12px 30px;border-left:1px solid var(--gitidea-border)}
 [data-mdx-step]:last-child{border-left-color:transparent;padding-bottom:0}
-[data-mdx-step]::before{content:counter(mdx-step);position:absolute;left:-11px;top:0;width:21px;height:21px;border-radius:50%;background:var(--openidea-bg-elevated);border:1px solid var(--openidea-border);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
-[data-mdx-step-title]{margin:0 0 4px;font-weight:600;color:var(--openidea-fg-strong)}
-[data-mdx-tabs]{margin:0 0 1em;border:1px solid var(--openidea-border);border-radius:6px;overflow:hidden}
-.mdx-guest-tabbar{display:flex;gap:2px;padding:4px 8px 0;background:var(--openidea-bg-elevated);border-bottom:1px solid var(--openidea-border)}
-.mdx-guest-tabbar button{appearance:none;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--openidea-fg-muted);padding:5px 10px;font:inherit;font-size:0.9em;cursor:pointer}
-.mdx-guest-tabbar button.active{color:var(--openidea-fg-strong);border-bottom-color:var(--openidea-accent);font-weight:600}
+[data-mdx-step]::before{content:counter(mdx-step);position:absolute;left:-11px;top:0;width:21px;height:21px;border-radius:50%;background:var(--gitidea-bg-elevated);border:1px solid var(--gitidea-border);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+[data-mdx-step-title]{margin:0 0 4px;font-weight:600;color:var(--gitidea-fg-strong)}
+[data-mdx-tabs]{margin:0 0 1em;border:1px solid var(--gitidea-border);border-radius:6px;overflow:hidden}
+.mdx-guest-tabbar{display:flex;gap:2px;padding:4px 8px 0;background:var(--gitidea-bg-elevated);border-bottom:1px solid var(--gitidea-border)}
+.mdx-guest-tabbar button{appearance:none;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--gitidea-fg-muted);padding:5px 10px;font:inherit;font-size:0.9em;cursor:pointer}
+.mdx-guest-tabbar button.active{color:var(--gitidea-fg-strong);border-bottom-color:var(--gitidea-accent);font-weight:600}
 .mdx-guest-tabpanel{padding:10px 12px}
-details{margin:0 0 0.75em;border:1px solid var(--openidea-border);border-radius:6px;padding:8px 12px;background:var(--openidea-bg-elevated)}
-summary{font-weight:600;cursor:pointer;color:var(--openidea-fg-strong)}
-[data-mdx-badge]{display:inline-block;padding:1px 7px;border-radius:999px;font-size:0.8em;font-weight:600;border:1px solid var(--openidea-border);background:var(--openidea-bg-elevated)}
-[data-mdx-update]{margin:0 0 1.2em;padding:10px 14px;border-left:2px solid var(--openidea-accent);background:var(--openidea-bg-elevated);border-radius:0 6px 6px 0}
+details{margin:0 0 0.75em;border:1px solid var(--gitidea-border);border-radius:6px;padding:8px 12px;background:var(--gitidea-bg-elevated)}
+summary{font-weight:600;cursor:pointer;color:var(--gitidea-fg-strong)}
+[data-mdx-badge]{display:inline-block;padding:1px 7px;border-radius:999px;font-size:0.8em;font-weight:600;border:1px solid var(--gitidea-border);background:var(--gitidea-bg-elevated)}
+[data-mdx-update]{margin:0 0 1.2em;padding:10px 14px;border-left:2px solid var(--gitidea-accent);background:var(--gitidea-bg-elevated);border-radius:0 6px 6px 0}
 [data-mdx-update-head]{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
-[data-mdx-update-head]>span{color:var(--openidea-fg-muted);font-size:0.9em}
-[data-mdx-param]{margin:0 0 0.9em;padding-bottom:0.9em;border-bottom:1px solid var(--openidea-border)}
+[data-mdx-update-head]>span{color:var(--gitidea-fg-muted);font-size:0.9em}
+[data-mdx-param]{margin:0 0 0.9em;padding-bottom:0.9em;border-bottom:1px solid var(--gitidea-border)}
 [data-mdx-param-head]{display:flex;align-items:center;gap:8px;margin:0 0 4px}
-[data-mdx-param-head]>span{color:var(--openidea-fg-muted);font-size:0.9em}
+[data-mdx-param-head]>span{color:var(--gitidea-fg-muted);font-size:0.9em}
 `;
 
 const FRAME_GESTURE_WINDOW_MS = 1500;
@@ -140,7 +140,7 @@ function createChannelNonce(): string {
 function buildGuestHtml(initialTheme: SandboxFrameTheme, fontSize: number, channelNonce: string): string {
   const safeScript = guestBundleCode.replace(/<\/(script)/gi, "<\\/$1");
   const varsStyle = Object.entries(initialTheme.vars)
-    .filter(([k]) => k.startsWith("--openidea-"))
+    .filter(([k]) => k.startsWith("--gitidea-"))
     .map(([k, v]) => `${k}:${v}`)
     .join(";");
   const darkCls = initialTheme.dark ? ' class="dark"' : "";
@@ -149,7 +149,7 @@ function buildGuestHtml(initialTheme: SandboxFrameTheme, fontSize: number, chann
     `<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${MDX_FRAME_CSP}">`,
     `<style>${GUEST_STYLES}</style></head>`,
     `<body><div id="mdx-stage"><div id="root"></div><div id="mdx-mount"></div></div>`,
-    `<script>window.__OPENIDEA_MDX_NONCE__=${JSON.stringify(channelNonce)};</script>`,
+    `<script>window.__GITIDEA_MDX_NONCE__=${JSON.stringify(channelNonce)};</script>`,
     `<script>${safeScript}</script></body></html>`,
   ].join("");
 }

@@ -54,7 +54,7 @@ impl MetadataWatch {
         })
         .map_err(|e| IdeError::internal(format!("Git metadata watcher: {e}")))?;
         std::thread::Builder::new()
-            .name("openidea-git-metadata".into())
+            .name("gitidea-git-metadata".into())
             .spawn(move || {
                 while let Ok(first) = rx.recv() {
                     let deadline = Instant::now() + MAX_WAIT;

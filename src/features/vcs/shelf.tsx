@@ -1,5 +1,5 @@
 /**
- * Shelf: Shelve Changes… (named patch under `.openidea/shelf`, changes reverted),
+ * Shelf: Shelve Changes… (named patch under `.gitidea/shelf`, changes reverted),
  * the Shelf tab of the Commit tool window, Unshelve (3-way, conflicts go to the
  * merge UI), rename and delete.
  */
@@ -74,7 +74,7 @@ type ShelfViewOption = "groupByDir" | "groupByModule" | "diffPreview";
 
 function readShelfViewOption(option: ShelfViewOption, fallback: boolean): boolean {
   try {
-    const saved = localStorage.getItem(`openidea.vcs.shelf.${option}`);
+    const saved = localStorage.getItem(`gitidea.vcs.shelf.${option}`);
     return saved === null ? fallback : saved === "true";
   } catch {
     return fallback;
@@ -83,7 +83,7 @@ function readShelfViewOption(option: ShelfViewOption, fallback: boolean): boolea
 
 function saveShelfViewOption(option: ShelfViewOption, value: boolean) {
   try {
-    localStorage.setItem(`openidea.vcs.shelf.${option}`, String(value));
+    localStorage.setItem(`gitidea.vcs.shelf.${option}`, String(value));
   } catch {
     // The view remains usable if browser storage is unavailable.
   }
@@ -415,10 +415,10 @@ function ShelveDialog({
       </div>
       <FileChecklist files={files} selected={selected} onChange={setSelected} label="Files to shelve" />
       <div className={styles.form}>
-        <label className={styles.fieldLabel} htmlFor="openidea-shelf-name">
+        <label className={styles.fieldLabel} htmlFor="gitidea-shelf-name">
           <T>Name:</T>
         </label>
-        <Input id="openidea-shelf-name" data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
+        <Input id="gitidea-shelf-name" data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
       </div>
     </Dialog>
   );
@@ -1048,7 +1048,7 @@ export function ShelfPanel() {
           id="shelf-panes"
           className={shelfStyles.split}
           orientation={stacked ? "vertical" : "horizontal"}
-          storageKey={`openidea.vcs.shelf.layout.${stacked ? "stacked" : "sideBySide"}`}
+          storageKey={`gitidea.vcs.shelf.layout.${stacked ? "stacked" : "sideBySide"}`}
         >
           <SplitPanel id="shelf-tree" defaultSize="50%" minSize="25%">
             {tree}

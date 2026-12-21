@@ -12,7 +12,7 @@ const savedSettings = useProject.getState().settings;
 afterEach(() => {
   useSettingsDialog.setState(saved);
   useProject.setState({ settings: savedSettings });
-  localStorage.removeItem("openidea.colorPicker.recent.v1");
+  localStorage.removeItem("gitidea.colorPicker.recent.v1");
 });
 
 function Accent() {

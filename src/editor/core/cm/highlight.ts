@@ -29,7 +29,7 @@ function token(
     color: defaults.color ? variable("", "inherit") : `var(--syn-${name})`,
     fontStyle: variable("-italic", defaults.italic ?? "inherit"),
     fontWeight: variable("-bold", defaults.bold ?? "inherit"),
-    "--openidea-token-bg": variable("-bg", "initial"),
+    "--gitidea-token-bg": variable("-bg", "initial"),
     ...inlineTokenBackground,
     textDecoration: variable("-effect", defaults.effect ?? "none"),
     // WebKit takes a decoration with a style or colour only through the prefixed property.
@@ -39,7 +39,7 @@ function token(
   };
 }
 
-export const openideaHighlightStyle = HighlightStyle.define([
+export const gitideaHighlightStyle = HighlightStyle.define([
   // Markdown tags whole links / quotes; listed first so marks, URL and title inside keep their own colours.
   token(t.link, "link", { effect: "underline" }),
   token(t.quote, "string"),

@@ -224,7 +224,7 @@ describe("bookmark gutter", () => {
       state: EditorState.create({ doc: "a\nb\n", extensions: bookmarkGutter("/p/a", () => {}) }),
     });
     await act(() => new Promise((r) => setTimeout(r, 0)));
-    expect(view.dom.querySelector(".cm-openidea-bookmarkMnemonic")?.textContent).toBe("Q");
+    expect(view.dom.querySelector(".cm-gitidea-bookmarkMnemonic")?.textContent).toBe("Q");
     view.destroy();
   });
 
@@ -242,11 +242,11 @@ describe("bookmark gutter", () => {
       }),
     });
 
-    const icon = view.dom.querySelector(".cm-openidea-bookmark");
+    const icon = view.dom.querySelector(".cm-gitidea-bookmark");
     expect(icon?.tagName.toLowerCase()).toBe("svg");
     expect(icon?.getAttribute("width")).toBe("14");
-    expect(view.dom.querySelector(".cm-openidea-bookmarkMarker")?.getAttribute("title")).toBe("const answer = 42;");
-    expect(view.dom.querySelector(".cm-openidea-bookmarkMnemonic")?.getAttribute("title")).toBe("Main result");
+    expect(view.dom.querySelector(".cm-gitidea-bookmarkMarker")?.getAttribute("title")).toBe("const answer = 42;");
+    expect(view.dom.querySelector(".cm-gitidea-bookmarkMnemonic")?.getAttribute("title")).toBe("Main result");
     expect(view.dom.querySelectorAll("[title='(empty line)']")).toHaveLength(1);
     view.destroy();
   });

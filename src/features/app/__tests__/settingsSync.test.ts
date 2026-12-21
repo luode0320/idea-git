@@ -28,51 +28,51 @@ describe("Settings Sync storage", () => {
   it("splits IDE state by category and keeps project-scoped entries out", () => {
     expect(
       syncedStorage({
-        "openidea.liveTemplates.v1": "[]",
-        "openidea.fileTemplates.v1.project:/p": "{}",
-        "openidea.macros.v1": "{}",
-        "openidea.projectTree.options": "{}",
+        "gitidea.liveTemplates.v1": "[]",
+        "gitidea.fileTemplates.v1.project:/p": "{}",
+        "gitidea.macros.v1": "{}",
+        "gitidea.projectTree.options": "{}",
       }),
     ).toEqual({
-      templates: { "openidea.liveTemplates.v1": "[]" },
-      macros: { "openidea.macros.v1": "{}" },
-      ui: { "openidea.projectTree.options": "{}" },
+      templates: { "gitidea.liveTemplates.v1": "[]" },
+      macros: { "gitidea.macros.v1": "{}" },
+      ui: { "gitidea.projectTree.options": "{}" },
     });
   });
 
   it("replaces only the changed categories and never writes other keys", () => {
     localStorage.clear();
-    localStorage.setItem("openidea.macros.v1", "old");
-    localStorage.setItem("openidea.postfix.v1", "mine");
-    localStorage.setItem("openidea.projectTree.options", "gone");
+    localStorage.setItem("gitidea.macros.v1", "old");
+    localStorage.setItem("gitidea.postfix.v1", "mine");
+    localStorage.setItem("gitidea.projectTree.options", "gone");
     const sent = syncedStorage();
     writeSyncedStorage(
-      { ui: { "openidea.vim.v1": "on", "openidea.recentProjects": "x" }, macros: { "openidea.macros.v1": "new" } },
+      { ui: { "gitidea.vim.v1": "on", "gitidea.recentProjects": "x" }, macros: { "gitidea.macros.v1": "new" } },
       sent,
       localStorage,
     );
-    expect(localStorage.getItem("openidea.macros.v1")).toBe("new");
-    expect(localStorage.getItem("openidea.postfix.v1")).toBe("mine");
-    expect(localStorage.getItem("openidea.projectTree.options")).toBeNull();
-    expect(localStorage.getItem("openidea.vim.v1")).toBe("on");
-    expect(localStorage.getItem("openidea.recentProjects")).toBeNull();
+    expect(localStorage.getItem("gitidea.macros.v1")).toBe("new");
+    expect(localStorage.getItem("gitidea.postfix.v1")).toBe("mine");
+    expect(localStorage.getItem("gitidea.projectTree.options")).toBeNull();
+    expect(localStorage.getItem("gitidea.vim.v1")).toBe("on");
+    expect(localStorage.getItem("gitidea.recentProjects")).toBeNull();
   });
 
   it("keeps what changed here while the sync ran", () => {
     localStorage.clear();
-    localStorage.setItem("openidea.toolWindowLayouts.v1", "before");
-    localStorage.setItem("openidea.projectTree.options", "before");
+    localStorage.setItem("gitidea.toolWindowLayouts.v1", "before");
+    localStorage.setItem("gitidea.projectTree.options", "before");
     const sent = syncedStorage();
-    localStorage.setItem("openidea.toolWindowLayouts.v1", "edited during the sync");
-    localStorage.setItem("openidea.vim.v1", "added during the sync");
+    localStorage.setItem("gitidea.toolWindowLayouts.v1", "edited during the sync");
+    localStorage.setItem("gitidea.vim.v1", "added during the sync");
     writeSyncedStorage(
-      { ui: { "openidea.toolWindowLayouts.v1": "remote", "openidea.vim.v1": "remote" } },
+      { ui: { "gitidea.toolWindowLayouts.v1": "remote", "gitidea.vim.v1": "remote" } },
       sent,
       localStorage,
     );
-    expect(localStorage.getItem("openidea.toolWindowLayouts.v1")).toBe("edited during the sync");
-    expect(localStorage.getItem("openidea.vim.v1")).toBe("added during the sync");
-    expect(localStorage.getItem("openidea.projectTree.options")).toBeNull();
+    expect(localStorage.getItem("gitidea.toolWindowLayouts.v1")).toBe("edited during the sync");
+    expect(localStorage.getItem("gitidea.vim.v1")).toBe("added during the sync");
+    expect(localStorage.getItem("gitidea.projectTree.options")).toBeNull();
   });
 });
 
@@ -148,7 +148,7 @@ describe("automatic Settings Sync", () => {
 
     useProject.setState({
       settings: {
-        settingsSync: { backend: "webdav", webdavUrl: "https://dav.example.test/dav/openidea", auto: true },
+        settingsSync: { backend: "webdav", webdavUrl: "https://dav.example.test/dav/gitidea", auto: true },
       } as never,
     });
     listeners.get("settingsChanged")!();

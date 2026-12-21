@@ -25,7 +25,7 @@ vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
 import { CloneDialog } from "../clone";
 
 beforeEach(() => {
-  localStorage.setItem("openidea.vcs.cloneParent", "/work");
+  localStorage.setItem("gitidea.vcs.cloneParent", "/work");
 });
 
 afterEach(() => {

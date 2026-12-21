@@ -143,14 +143,14 @@ class BlameWidget extends WidgetType {
     const inner = el.firstElementChild as HTMLElement | null;
     if (!line || !inner) return;
     let width = foldChipWidth(el);
-    const hint = line.querySelector<HTMLElement>(".cm-openidea-lensInlineInner");
-    // The hint's inner box sits its anchor's `--openidea-hint-offset` past that anchor.
-    if (hint) width += Math.round(hint.getBoundingClientRect().width) + offsetOf(hint, "--openidea-hint-offset");
+    const hint = line.querySelector<HTMLElement>(".cm-gitidea-lensInlineInner");
+    // The hint's inner box sits its anchor's `--gitidea-hint-offset` past that anchor.
+    if (hint) width += Math.round(hint.getBoundingClientRect().width) + offsetOf(hint, "--gitidea-hint-offset");
     // Plugin messages are zero-width anchors; their inner boxes carry the visible width and
-    // inherit the anchor's `--openidea-message-offset`.
+    // inherit the anchor's `--gitidea-message-offset`.
     for (const anchor of line.querySelectorAll<HTMLElement>(".cm-plugin-after")) {
       const box = anchor.firstElementChild as HTMLElement | null;
-      if (box) width += Math.round(box.getBoundingClientRect().width) + offsetOf(box, "--openidea-message-offset");
+      if (box) width += Math.round(box.getBoundingClientRect().width) + offsetOf(box, "--gitidea-message-offset");
     }
     if (width === this.appliedWidth) return;
     this.appliedWidth = width;

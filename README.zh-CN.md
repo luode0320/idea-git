@@ -58,11 +58,11 @@ GitIDEA 是一个基于 Rust 与 Tauri 2 的桌面 IDE，面向已经习惯 Inte
 
 ## 支持平台
 
-| 平台 | 架构 |
-| --- | --- |
-| macOS 11+ | Apple Silicon (arm64)、Intel (x64) |
-| Windows 10/11 | x64、arm64 |
-| Linux | x64、arm64 |
+| 平台          | 架构                               |
+| ------------- | ---------------------------------- |
+| macOS 11+     | Apple Silicon (arm64)、Intel (x64) |
+| Windows 10/11 | x64、arm64                         |
+| Linux         | x64、arm64                         |
 
 发布产物包含自动更新清单，安装后可在应用内检查更新。
 
@@ -102,15 +102,15 @@ pnpm e2e
 
 ## 项目结构
 
-| 路径 | 说明 |
-| --- | --- |
-| `crates/ide-*` | Rust 后端，每个 crate 负责一个领域（`ide-vcs`、`ide-host`、`ide-core` 等） |
-| `src-tauri/` | Tauri 桌面壳与 IPC 胶水层 |
-| `src/` | 前端工作台（React + CSS Modules） |
-| `src/features/` | 按功能划分的 feature，各自导出 `activate()` |
-| `languages/` | 语言定义（检测、注释、语法支持） |
-| `e2e/` | Playwright UI 测试 |
-| `fixtures/` | 示例与测试用项目 |
+| 路径            | 说明                                                                       |
+| --------------- | -------------------------------------------------------------------------- |
+| `crates/ide-*`  | Rust 后端，每个 crate 负责一个领域（`ide-vcs`、`ide-host`、`ide-core` 等） |
+| `src-tauri/`    | Tauri 桌面壳与 IPC 胶水层                                                  |
+| `src/`          | 前端工作台（React + CSS Modules）                                          |
+| `src/features/` | 按功能划分的 feature，各自导出 `activate()`                                |
+| `languages/`    | 语言定义（检测、注释、语法支持）                                           |
+| `e2e/`          | Playwright UI 测试                                                         |
+| `fixtures/`     | 示例与测试用项目                                                           |
 
 ## 与上游的关系
 

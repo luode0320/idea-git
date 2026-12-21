@@ -328,7 +328,7 @@ exit "$(cat code 2>/dev/null || echo 0)"
     #[test]
     fn missing_program_is_a_start_failure() {
         let (_tmp, root, _) = project();
-        let Err(Failure::Failed(message)) = run(Path::new("/openidea-no-such/direnv"), &root).0 else { panic!() };
+        let Err(Failure::Failed(message)) = run(Path::new("/gitidea-no-such/direnv"), &root).0 else { panic!() };
         assert!(message.starts_with("cannot start"), "{message}");
     }
 
@@ -363,14 +363,14 @@ exit "$(cat code 2>/dev/null || echo 0)"
     #[test]
     fn children_in_the_project_get_what_direnv_exported() {
         let (_tmp, root, program) = project();
-        std::fs::write(root.join("out.json"), r#"{"OPENIDEA_TEST_DEVSHELL":"1"}"#).unwrap();
+        std::fs::write(root.join("out.json"), r#"{"GITIDEA_TEST_DEVSHELL":"1"}"#).unwrap();
         let events = load_with(&root, Some(&program), true);
         assert!(statuses(&events).is_empty());
         assert!(!ide_core::project_env::is_loading(&root));
         let mut cmd = Command::new("true");
         cmd.current_dir(root.join("src"));
         ide_core::process::host_env(&mut cmd);
-        assert!(cmd.get_envs().any(|(k, v)| k == "OPENIDEA_TEST_DEVSHELL" && v == Some("1".as_ref())));
+        assert!(cmd.get_envs().any(|(k, v)| k == "GITIDEA_TEST_DEVSHELL" && v == Some("1".as_ref())));
         // A task shows the progress, and ends.
         let tasks: Vec<_> = events
             .0

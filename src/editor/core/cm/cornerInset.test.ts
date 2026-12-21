@@ -35,7 +35,7 @@ const inset = () => view.dom.style.getPropertyValue("--cm-corner-inset");
 
 /** The corner's measured width arrives from the ResizeObserver, not from jsdom. */
 function resizeTo(width: number) {
-  const corner = view.dom.querySelector<HTMLElement>(".cm-openidea-corner");
+  const corner = view.dom.querySelector<HTMLElement>(".cm-gitidea-corner");
   if (!corner) throw new Error("no corner");
   corner.getBoundingClientRect = () => ({ width }) as DOMRect;
   resize?.();

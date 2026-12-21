@@ -28,7 +28,7 @@ function setMetrics(scroller: HTMLElement, clientWidth: number, scrollWidth: num
 it("keeps a spacer at the visible right edge as the view scrolls and resets at scrollLeft 0", () => {
   const view = mount();
   const scroller = view.scrollDOM;
-  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-openidea-scrollHold")!;
+  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-gitidea-scrollHold")!;
   expect(spacer.getAttribute("aria-hidden")).toBe("true");
   setMetrics(scroller, 500, 800);
   scroller.scrollLeft = 40;
@@ -42,7 +42,7 @@ it("keeps a spacer at the visible right edge as the view scrolls and resets at s
 it("caps the spacer at scrollWidth - 1 during right-edge overscroll (#7270)", () => {
   const view = mount();
   const scroller = view.scrollDOM;
-  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-openidea-scrollHold")!;
+  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-gitidea-scrollHold")!;
   setMetrics(scroller, 500, 800);
   // Elastic overscroll pushes scrollLeft past scrollWidth - clientWidth (300).
   scroller.scrollLeft = 340;
@@ -53,7 +53,7 @@ it("caps the spacer at scrollWidth - 1 during right-edge overscroll (#7270)", ()
 it("never places the spacer past scrollWidth on fractional scrollLeft (#7270)", () => {
   const view = mount();
   const scroller = view.scrollDOM;
-  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-openidea-scrollHold")!;
+  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-gitidea-scrollHold")!;
   setMetrics(scroller, 500, 800);
   // Mid-range fractional scroll keeps the full visible edge inside scrollWidth.
   scroller.scrollLeft = 40.5;
@@ -68,7 +68,7 @@ it("never places the spacer past scrollWidth on fractional scrollLeft (#7270)", 
 it("leaves the spacer at 0 when content fits or on negative overscroll", () => {
   const view = mount();
   const scroller = view.scrollDOM;
-  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-openidea-scrollHold")!;
+  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-gitidea-scrollHold")!;
   setMetrics(scroller, 500, 500);
   scroller.scrollLeft = 10;
   scroller.dispatchEvent(new Event("scroll"));
@@ -83,7 +83,7 @@ it("leaves the spacer at 0 when content fits or on negative overscroll", () => {
 it("tracks a growing scrollWidth when lines become longer and recedes when scrolling left", () => {
   const view = mount();
   const scroller = view.scrollDOM;
-  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-openidea-scrollHold")!;
+  const spacer = scroller.querySelector<HTMLElement>(":scope > .cm-gitidea-scrollHold")!;
   setMetrics(scroller, 500, 800);
   scroller.scrollLeft = 300;
   scroller.dispatchEvent(new Event("scroll"));
@@ -106,5 +106,5 @@ it("removes the spacer with the editor", () => {
   const scroller = view.scrollDOM;
   view.destroy();
   views.splice(views.indexOf(view), 1);
-  expect(scroller.querySelector(".cm-openidea-scrollHold")).toBeNull();
+  expect(scroller.querySelector(".cm-gitidea-scrollHold")).toBeNull();
 });

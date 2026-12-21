@@ -3,7 +3,7 @@
  * setting: it stays out of the settings JSON and lives in localStorage, which the separate
  * Settings window shares with the workbench through the same origin.
  */
-const KEY = "openidea.settings.lastPage.v1";
+const KEY = "gitidea.settings.lastPage.v1";
 
 /** Page id characters of every built-in and plugin page (`editor.general`, `tools.sshConfigurations`). */
 const PAGE_ID = /^[\w.-]{1,200}$/;

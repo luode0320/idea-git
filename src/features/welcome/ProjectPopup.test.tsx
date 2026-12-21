@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe("ProjectPopup", () => {
   it("refreshes an open phone picker when the desktop opens a project", async () => {
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     open = [];
     recent = [project("local", 1)];
     const anchor = createRef<HTMLButtonElement>();
@@ -169,10 +169,10 @@ describe("ProjectPopup", () => {
   });
 
   it("keeps projects in a flat recency-ordered list", async () => {
-    open = [{ name: "openidea_all", root: "/Users/me/git/openidea_all", current: true, remote: null } as OpenProject];
+    open = [{ name: "gitidea_all", root: "/Users/me/git/gitidea_all", current: true, remote: null } as OpenProject];
     groups = [];
     recent = [
-      { path: "/Users/me/git/openidea_all", name: "openidea_all", openedAtMs: 90, branch: null },
+      { path: "/Users/me/git/gitidea_all", name: "gitidea_all", openedAtMs: 90, branch: null },
       { path: "/Users/me/git/gocommon", name: "gocommon", openedAtMs: 80, branch: "main" },
       { path: "/Users/me/git/superpowers", name: "superpowers", openedAtMs: 50, branch: null },
     ];

@@ -413,7 +413,7 @@ type FailureHandler = unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyO
 static FAILURE_HANDLERS: OnceLock<[Option<FailureHandler>; 2]> = OnceLock::new();
 
 fn failure_notification() -> &'static objc2_foundation::NSNotificationName {
-    ns_string!("OpenIDEAWindowFullScreenTransitionFailed")
+    ns_string!("GitIDEAWindowFullScreenTransitionFailed")
 }
 
 unsafe extern "C-unwind" fn fullscreen_failed(delegate: *mut AnyObject, selector: Sel, window: *mut AnyObject) {
@@ -715,7 +715,7 @@ mod tests {
         }
 
         let base = AnyClass::get(c"NSObject").unwrap();
-        let mut builder = ClassBuilder::new(c"OpenIdeaFailureTestDelegate", base).unwrap();
+        let mut builder = ClassBuilder::new(c"GitIdeaFailureTestDelegate", base).unwrap();
         unsafe {
             builder.add_method(sel!(windowDidFailToEnterFullScreen:), original as FailureHandler);
         }

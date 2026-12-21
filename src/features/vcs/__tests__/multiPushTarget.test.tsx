@@ -684,7 +684,7 @@ it("confirms two repositories' targets one by one when only their joined names a
 });
 
 it("does not take the earlier app-wide silenced targets for this project", async () => {
-  localStorage.setItem("openidea.vcs.silentForcePushTargets", JSON.stringify(["origin/feat-x"]));
+  localStorage.setItem("gitidea.vcs.silentForcePushTargets", JSON.stringify(["origin/feat-x"]));
   await forcePushFrom("/p/a");
   expect(askedTargets()).toEqual(["origin/feat-x"]);
 });

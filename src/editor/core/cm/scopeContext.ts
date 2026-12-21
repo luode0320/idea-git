@@ -21,7 +21,7 @@ function matchingScope(view: EditorView) {
 
   const layout = readEditorTopLayout(view);
   const { viewport } = layout;
-  const sticky = view.dom.querySelector<HTMLElement>(".cm-openidea-sticky");
+  const sticky = view.dom.querySelector<HTMLElement>(".cm-gitidea-sticky");
   const stickyHeight = sticky?.offsetHeight ?? 0;
   if (
     closing.top < viewport.top + stickyHeight * view.scaleY ||
@@ -69,7 +69,7 @@ export const scopeContext = ViewPlugin.fromClass(
           const { first, last, layout, stickyHeight } = scope;
           const { state } = this.view;
           const dom = this.view.dom.ownerDocument.createElement("div");
-          dom.className = "cm-openidea-scopeContext";
+          dom.className = "cm-gitidea-scopeContext";
           dom.setAttribute("role", "tooltip");
           dom.setAttribute("aria-label", tx("Matching scope"));
           dom.style.top = `${layout.top + stickyHeight}px`;
@@ -78,15 +78,15 @@ export const scopeContext = ViewPlugin.fromClass(
           dom.style.tabSize = String(state.tabSize);
           for (let line = first; line <= last; line++) {
             const row = dom.ownerDocument.createElement("div");
-            row.className = "cm-openidea-scopeLine";
+            row.className = "cm-gitidea-scopeLine";
             if (layout.gutterWidth > 0) {
               const gutter = dom.ownerDocument.createElement("span");
-              gutter.className = "cm-openidea-stickyGutter";
+              gutter.className = "cm-gitidea-stickyGutter";
               gutter.style.width = `${layout.gutterWidth}px`;
               gutter.setAttribute("aria-hidden", "true");
               if (layout.numberWidth > 0) {
                 const number = dom.ownerDocument.createElement("span");
-                number.className = "cm-openidea-stickyNumber";
+                number.className = "cm-gitidea-stickyNumber";
                 number.style.width = `${layout.numberWidth}px`;
                 number.style.marginLeft = `${layout.numberLeft}px`;
                 number.textContent = editorLineNumber(state, line);
@@ -95,7 +95,7 @@ export const scopeContext = ViewPlugin.fromClass(
               row.append(gutter);
             }
             const code = dom.ownerDocument.createElement("span");
-            code.className = "cm-openidea-scopeCode";
+            code.className = "cm-gitidea-scopeCode";
             code.style.paddingInlineStart = `${LINE_INSET}px`;
             renderContextLine(state, line, code);
             row.append(code);

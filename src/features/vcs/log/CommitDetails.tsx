@@ -470,7 +470,7 @@ export function CommitDetails({ commits, fileHistory = false }: { commits: Commi
     <SplitGroup
       orientation={fileHistory ? "horizontal" : "vertical"}
       id={fileHistory ? "git-file-history-details" : "git-log-details"}
-      storageKey={fileHistory ? "openidea.vcs.fileHistoryDetailsSplit" : "openidea.vcs.logDetailsSplit"}
+      storageKey={fileHistory ? "gitidea.vcs.fileHistoryDetailsSplit" : "gitidea.vcs.logDetailsSplit"}
     >
       {fileHistory && (
         <>
@@ -639,7 +639,7 @@ export function CommitDetails({ commits, fileHistory = false }: { commits: Commi
         <SplitGroup
           orientation={diffLocation === "right" ? "horizontal" : "vertical"}
           id={`git-${fileHistory ? "file-history" : "log"}-preview-${diffLocation}`}
-          storageKey={`openidea.vcs.${fileHistory ? "fileHistory" : "log"}PreviewSplit.${diffLocation}`}
+          storageKey={`gitidea.vcs.${fileHistory ? "fileHistory" : "log"}PreviewSplit.${diffLocation}`}
         >
           <SplitPanel id="changes" style={PANE_STYLE} defaultSize="55%" minSize="20%">
             {details}

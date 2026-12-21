@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Prepare and open an OpenIDEA pull request that a maintainer can accept from its description — scope check, the checks CI runs, evidence chosen by the kind of change, UX consistency review, and a filled-in template. Use before opening or updating a PR ("提 pr", "open a PR", "写 PR 描述", "准备验收证据").
+description: Prepare and open a GitIDEA pull request that a maintainer can accept from its description — scope check, the checks CI runs, evidence chosen by the kind of change, UX consistency review, and a filled-in template. Use before opening or updating a PR ("提 pr", "open a PR", "写 PR 描述", "准备验收证据").
 ---
 
 # Open a pull request with evidence
@@ -14,7 +14,7 @@ that it works and didn't break its neighbours. Evidence is the part people skip;
 - `Closes #<n>` when it resolves an issue. Read the issue's comments first: a maintainer may
   already have decided how it should behave.
 - The diff contains only what the problem needs: no drive-by refactors, formatting of untouched
-  files, generated files you didn't need to regenerate, or local IDE state (`.openidea/`).
+  files, generated files you didn't need to regenerate, or local IDE state (`.gitidea/`).
 - A product decision you can't make (layout or navigation restructure, a changed default, an
   unclear expected behaviour) → ask in the issue, label `needs-decision`, stop.
 - Title in Conventional Commits, written as the commit you want on `main`:

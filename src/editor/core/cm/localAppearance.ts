@@ -7,7 +7,7 @@ import { editorPrefs, type EditorExtras } from "@/platform/editorSettings";
 
 /**
  * Gutter icon groups of Settings › Editor › General › Gutter Icons. A hidden group sets
- * `cm-openidea-hideGutter-<id>` on the editor (the theme hides the bookmark, color and
+ * `cm-gitidea-hideGutter-<id>` on the editor (the theme hides the bookmark, color and
  * script/compose run columns by it); the icon area's run and inheritance icons read the
  * setting themselves.
  */

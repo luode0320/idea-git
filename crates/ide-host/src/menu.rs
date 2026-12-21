@@ -1,6 +1,6 @@
 //! The application menu as data: the spec table ([`spec`]) every window's menu is built from,
 //! and its model ([`model`]) for a menu bar drawn by the frontend. The desktop app renders the
-//! spec with the native menu API; `openidea-server --web` serves the model to the browser.
+//! spec with the native menu API; `gitidea-server --web` serves the model to the browser.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -89,7 +89,7 @@ impl Native {
             Native::Paste => "Paste",
             Native::SelectAll => "Select All",
             Native::Services => "Services",
-            Native::Hide => "Hide OpenIDEA",
+            Native::Hide => "Hide GitIDEA",
             Native::HideOthers => "Hide Others",
             Native::ShowAll => "Show All",
             Native::Minimize => "Minimize",
@@ -181,13 +181,13 @@ pub fn spec(os: Os) -> Vec<Entry> {
     if mac {
         menus.push(sub(
             "app",
-            "OpenIDEA",
+            "GitIDEA",
             vec![
-                act("app.about", "About OpenIDEA"),
+                act("app.about", "About GitIDEA"),
                 act("app.checkForUpdates", "Check for Updates…"),
                 SEP,
-                act("app.installCli", "Install 'openidea' Command"),
-                act("app.uninstallCli", "Uninstall 'openidea' Command"),
+                act("app.installCli", "Install 'gitidea' Command"),
+                act("app.uninstallCli", "Uninstall 'gitidea' Command"),
                 SEP,
                 act("file.settings", "Settings…"),
                 SEP,
@@ -197,7 +197,7 @@ pub fn spec(os: Os) -> Vec<Entry> {
                 Entry::Native(Native::HideOthers),
                 Entry::Native(Native::ShowAll),
                 SEP,
-                accel("app.quit", "Quit OpenIDEA", "CmdOrCtrl+Q"),
+                accel("app.quit", "Quit GitIDEA", "CmdOrCtrl+Q"),
             ],
         ));
     }
@@ -673,8 +673,8 @@ pub fn spec(os: Os) -> Vec<Entry> {
     if !mac {
         tools.extend([
             SEP,
-            act("app.installCli", "Install 'openidea' Command"),
-            act("app.uninstallCli", "Uninstall 'openidea' Command"),
+            act("app.installCli", "Install 'gitidea' Command"),
+            act("app.uninstallCli", "Uninstall 'gitidea' Command"),
         ]);
     }
     menus.push(sub("tools", "Tools", tools));
@@ -774,7 +774,7 @@ pub fn spec(os: Os) -> Vec<Entry> {
         act("help.showLog", show_log),
     ];
     if !mac {
-        help.extend([act("app.checkForUpdates", "Check for Updates…"), SEP, act("app.about", "About OpenIDEA")]);
+        help.extend([act("app.checkForUpdates", "Check for Updates…"), SEP, act("app.about", "About GitIDEA")]);
     }
     menus.push(sub("help", "Help", help));
     menus

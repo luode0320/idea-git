@@ -17,7 +17,7 @@ export interface CombinedDiffData {
   title?: string;
 }
 
-const KEY = "openidea.diff.allInOne";
+const KEY = "gitidea.diff.allInOne";
 
 export const combinedDiffDocumentOwner = (tab: string, diff: string) => `${tab}\0${diff}`;
 

@@ -193,9 +193,9 @@ describe("plain-text views of file contents", () => {
     ["src/features/search/common/CodePreview.module.css", ".preview"],
   ])("%s %s draws with the editor's font", (file, selector) => {
     const css = rule(file, selector);
-    expect(css).toMatch(/font-family: var\(--openidea-editor-font, var\(--font-mono\)\);/);
-    expect(css).toMatch(/font-size: var\(--openidea-editor-font-size, var\(--fs-code\)\);/);
-    expect(css).toMatch(/line-height: var\(--openidea-editor-line-height, var\(--lh-code\)\);/);
+    expect(css).toMatch(/font-family: var\(--gitidea-editor-font, var\(--font-mono\)\);/);
+    expect(css).toMatch(/font-size: var\(--gitidea-editor-font-size, var\(--fs-code\)\);/);
+    expect(css).toMatch(/line-height: var\(--gitidea-editor-line-height, var\(--lh-code\)\);/);
     expect(css).toMatch(/font-weight: var\(--fw-code\);/);
   });
 });

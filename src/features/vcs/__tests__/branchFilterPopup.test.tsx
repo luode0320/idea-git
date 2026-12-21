@@ -50,7 +50,7 @@ describe("branch filter popup", () => {
   });
 
   it("shows the user's favorite branches, local and remote, under Favorites by name", () => {
-    localStorage.setItem("openidea.vcs.favoriteBranches:", JSON.stringify(["origin/develop", "feature/demo"]));
+    localStorage.setItem("gitidea.vcs.favoriteBranches:", JSON.stringify(["origin/develop", "feature/demo"]));
     renderPopup();
     expect(rowTexts()).toEqual(["HEAD (Current Branch)", "feature/demo", "origin/develop", "Local", "Remote"]);
     const input = screen.getByRole("textbox", { name: "Search branches" });

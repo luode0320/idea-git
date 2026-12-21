@@ -5,7 +5,7 @@ use std::path::Path;
 
 /// The objects asked for: targets, cache, toolchains and the CMake files.
 pub const QUERIES: [&str; 4] = ["codemodel-v2", "cache-v2", "toolchains-v1", "cmakeFiles-v1"];
-const QUERY: &str = ".cmake/api/v1/query/client-openidea";
+const QUERY: &str = ".cmake/api/v1/query/client-gitidea";
 /// Where CMake writes its replies, relative to the build directory.
 pub const REPLY: &str = ".cmake/api/v1/reply";
 

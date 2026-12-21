@@ -83,7 +83,7 @@ it("routes replies and transferables through the popup's own helper and switches
   const { host, doc } = popup();
   const guest = frame();
   const docked = vi.spyOn(guest.contentWindow!, "postMessage").mockImplementation(() => {});
-  const message = { tag: "openidea-view", text: "docked" };
+  const message = { tag: "gitidea-view", text: "docked" };
   postToFrame(guest, message);
   expect(docked).toHaveBeenLastCalledWith(message, "*");
 
@@ -96,9 +96,9 @@ it("routes replies and transferables through the popup's own helper and switches
 
   const bridge = (
     host as Window & {
-      __openideaToolWindowBridge: { post(frame: HTMLIFrameElement, message: unknown): void };
+      __gitideaToolWindowBridge: { post(frame: HTMLIFrameElement, message: unknown): void };
     }
-  ).__openideaToolWindowBridge;
+  ).__gitideaToolWindowBridge;
   expect(Object.isFrozen(bridge)).toBe(true);
   const invalid = frame();
   bridge.post(invalid, { text: "wrong owner" });

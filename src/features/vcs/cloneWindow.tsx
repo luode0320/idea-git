@@ -14,7 +14,7 @@ import { WindowResizeHandles } from "@/workbench/WindowResizeHandles";
 import { CLONED, CloneDialog } from "./clone";
 
 /** Same event as `windows::LAUNCH_EVENT`: a pending launch (URL) is waiting. */
-const LAUNCH_EVENT = "openidea://launch";
+const LAUNCH_EVENT = "gitidea://launch";
 
 /** The launch's URL, with a key that remounts the form for each new one. */
 const useLaunch = create<{ url: string; key: number } | null>(() => null);

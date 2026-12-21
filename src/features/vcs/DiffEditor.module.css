@@ -271,7 +271,7 @@
 .hunkGutter {
   min-width: var(--h-row);
 }
-.host :global(.cm-openidea-withOverview .cm-gutters-after):has(> .hunkGutter) {
+.host :global(.cm-gitidea-withOverview .cm-gutters-after):has(> .hunkGutter) {
   inset-inline-end: var(--space-3);
   margin-inline-end: var(--space-3);
 }
@@ -292,7 +292,7 @@
   color: var(--fg-secondary);
 }
 .unifiedRevert .hunkButtons {
-  height: var(--openidea-editor-line-height, var(--lh-code));
+  height: var(--gitidea-editor-line-height, var(--lh-code));
   color: var(--fg-icon);
 }
 .unifiedRevert .hunkButtons > button {
@@ -338,7 +338,7 @@
   position: absolute;
   right: 8px;
   /* Centre on the first row, including when the editor's line height changes. */
-  top: calc((var(--openidea-editor-line-height, var(--lh-code)) - var(--space-4)) / 2);
+  top: calc((var(--gitidea-editor-line-height, var(--lh-code)) - var(--space-4)) / 2);
   display: inline-flex;
   align-items: center;
   gap: 3px;

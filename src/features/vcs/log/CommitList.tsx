@@ -630,7 +630,7 @@ export function CommitList({ fileHistory = false }: { fileHistory?: boolean }) {
               .join("\n"),
           );
           e.clipboardData.setData(
-            "application/x-openidea-vcs-commits",
+            "application/x-gitidea-vcs-commits",
             JSON.stringify({ version: 1, commits: selected.map((c) => ({ root: commitRepo(c), hash: c.id })) }),
           );
         }}

@@ -117,7 +117,7 @@ let defined = false;
 export function defineFunctionTextObjects() {
   if (defined) return;
   defined = true;
-  Vim.defineMotion("openideaFunction", ((
+  Vim.defineMotion("gitideaFunction", ((
     cm: VimCm,
     head: { line: number; ch: number },
     args: { textObjectInner?: boolean; repeat?: number; linewise?: boolean },

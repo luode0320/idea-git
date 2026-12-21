@@ -6,7 +6,7 @@ import { useProject } from "@/platform/project";
 import { editorService, notifications, registerEditorBanner } from "@/workbench/contributions";
 import { errorMessage } from "./ops";
 
-const SETTINGS = [".openidea/settings.toml", ".openidea/run.toml", ".openidea/run.local.toml"];
+const SETTINGS = [".gitidea/settings.toml", ".gitidea/run.toml", ".gitidea/run.local.toml"];
 
 function missingSettings(text: string) {
   const patterns = new Set(text.split(/\r?\n/).map((line) => line.replace(/^\//, "")));
@@ -14,7 +14,7 @@ function missingSettings(text: string) {
 }
 
 function settingsSection(patterns: readonly string[]) {
-  return [tx("# OpenIDEA project settings and run configurations"), ...patterns, ""].join("\n");
+  return [tx("# GitIDEA project settings and run configurations"), ...patterns, ""].join("\n");
 }
 
 export function worktreeIncludeTemplate() {
@@ -127,8 +127,8 @@ export function registerWorktreeIncludeEditor() {
       run: () => useIncludeEditor.getState().session?.resume(),
     },
     {
-      id: "vcs.worktree.addOpenIdeaSettings",
-      title: "Add OpenIDEA Settings",
+      id: "vcs.worktree.addGitIdeaSettings",
+      title: "Add GitIDEA Settings",
       category: "Git",
       hidden: true,
       run: () => useIncludeEditor.getState().session?.appendSettings(),
@@ -144,7 +144,7 @@ export function registerWorktreeIncludeEditor() {
         text: "Edit the files to copy, then return to New Worktree.",
         actions: [
           ...(canAddSettings
-            ? [{ label: "Add OpenIDEA Settings", run: () => void executeAction("vcs.worktree.addOpenIdeaSettings") }]
+            ? [{ label: "Add GitIDEA Settings", run: () => void executeAction("vcs.worktree.addGitIdeaSettings") }]
             : []),
           { label: "Return to New Worktree", run: () => void executeAction("vcs.worktree.returnToDialog") },
         ],

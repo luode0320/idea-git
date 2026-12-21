@@ -44,7 +44,7 @@ pub fn rpm_install_args(package: &Path) -> Vec<std::ffi::OsString> {
 /// log. They go to a new file in a private temporary folder rather than being read again from the
 /// download cache, so what rpm installs as root is what the signature check saw.
 pub fn install_rpm(bytes: &[u8]) -> IdeResult<()> {
-    let dir = tempfile::Builder::new().prefix("openidea-update-").tempdir()?;
+    let dir = tempfile::Builder::new().prefix("gitidea-update-").tempdir()?;
     let package = dir.path().join("update.rpm");
     std::fs::write(&package, bytes)?;
     let output = std::process::Command::new("pkexec")
@@ -331,8 +331,8 @@ mod tests {
     #[test]
     fn rpm_installs_on_linux_skip_the_signature_check_only() {
         use tauri::utils::config::BundleType;
-        let args = rpm_install_args(Path::new("/tmp/openidea-update-x/update.rpm"));
-        assert_eq!(args, ["rpm", "-U", "--nosignature", "/tmp/openidea-update-x/update.rpm"]);
+        let args = rpm_install_args(Path::new("/tmp/gitidea-update-x/update.rpm"));
+        assert_eq!(args, ["rpm", "-U", "--nosignature", "/tmp/gitidea-update-x/update.rpm"]);
         assert!(installs_rpm("linux", Some(BundleType::Rpm)));
         assert!(!installs_rpm("linux", Some(BundleType::Deb)));
         assert!(!installs_rpm("linux", Some(BundleType::AppImage)));

@@ -7,37 +7,37 @@ import { resolveTokenColor, toRgb } from "./cssColor";
 export const MDX_FRAME_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
 
-export const SANDBOX_FRAME_TAG = "openidea-view";
+export const SANDBOX_FRAME_TAG = "gitidea-view";
 
 export const MDX_FRAME_HOST_PATH = ".mdx-frame";
 
 const SANDBOX_THEME_TOKENS = {
-  "--openidea-bg": "--bg-island",
-  "--openidea-bg-elevated": "--bg-elev",
-  "--openidea-bg-hover": "--bg-hover",
-  "--openidea-bg-selected": "--bg-tree-selected",
-  "--openidea-bg-input": "--bg-input",
-  "--openidea-fg": "--fg",
-  "--openidea-fg-strong": "--fg-strong",
-  "--openidea-fg-muted": "--fg-muted",
-  "--openidea-border": "--border",
-  "--openidea-accent": "--accent",
-  "--openidea-fg-on-accent": "--fg-on-accent",
-  "--openidea-link": "--link",
-  "--openidea-focus-ring": "--focus-ring",
-  "--openidea-danger": "--danger",
-  "--openidea-warning": "--warning",
-  "--openidea-success": "--success",
-  "--openidea-info": "--info",
-  "--openidea-change-added": "--gutter-added",
-  "--openidea-change-modified": "--gutter-modified",
-  "--openidea-change-deleted": "--gutter-deleted",
+  "--gitidea-bg": "--bg-island",
+  "--gitidea-bg-elevated": "--bg-elev",
+  "--gitidea-bg-hover": "--bg-hover",
+  "--gitidea-bg-selected": "--bg-tree-selected",
+  "--gitidea-bg-input": "--bg-input",
+  "--gitidea-fg": "--fg",
+  "--gitidea-fg-strong": "--fg-strong",
+  "--gitidea-fg-muted": "--fg-muted",
+  "--gitidea-border": "--border",
+  "--gitidea-accent": "--accent",
+  "--gitidea-fg-on-accent": "--fg-on-accent",
+  "--gitidea-link": "--link",
+  "--gitidea-focus-ring": "--focus-ring",
+  "--gitidea-danger": "--danger",
+  "--gitidea-warning": "--warning",
+  "--gitidea-success": "--success",
+  "--gitidea-info": "--info",
+  "--gitidea-change-added": "--gutter-added",
+  "--gitidea-change-modified": "--gutter-modified",
+  "--gitidea-change-deleted": "--gutter-deleted",
 } as const;
 
 const SANDBOX_FONT_TOKENS = {
-  "--openidea-font-ui": "--font-ui",
-  "--openidea-font-mono": "--font-mono",
-  "--openidea-font-size": "--fs-ui",
+  "--gitidea-font-ui": "--font-ui",
+  "--gitidea-font-mono": "--font-mono",
+  "--gitidea-font-size": "--fs-ui",
 } as const;
 
 export interface SandboxFrameTheme {
@@ -49,7 +49,7 @@ const safeCssValue = (v: string) => v.length <= 400 && !/[<>{};\\]/.test(v);
 
 export function sandboxFrameUrl(path: string, windows = /windows/i.test(navigator.userAgent)): string {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  return windows ? `http://openidea-plugin.localhost/${encoded}` : `openidea-plugin://localhost/${encoded}`;
+  return windows ? `http://gitidea-plugin.localhost/${encoded}` : `gitidea-plugin://localhost/${encoded}`;
 }
 
 export function sandboxFrameTheme(root: HTMLElement = document.documentElement): SandboxFrameTheme {

@@ -3,7 +3,7 @@ import { LayoutActions } from "../LayoutActions";
 import { createLayoutModes, modeOf } from "../layoutModes";
 
 /** reStructuredText editor layout per editor tab: Editor only / Editor and Preview / Preview only. */
-export const rstModes = createLayoutModes("openidea.rst.defaultMode");
+export const rstModes = createLayoutModes("gitidea.rst.defaultMode");
 
 export function RstLayoutActions({ tabId }: { path: string; tabId: string }) {
   const mode = rstModes.useModes((s) => modeOf(s, tabId));

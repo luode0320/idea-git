@@ -25,6 +25,6 @@ application {
 
 tasks.test {
     useJUnitPlatform()
-    // `gradle test -PopenideaFail` runs the intentionally failing test.
-    systemProperty("openidea.fail", project.hasProperty("openideaFail").toString())
+    // `gradle test -PgitideaFail` runs the intentionally failing test.
+    systemProperty("gitidea.fail", project.hasProperty("gitideaFail").toString())
 }

@@ -9,15 +9,15 @@ static std::string banner(const std::string &project, int n) {
 }
 
 int main() {
-    const char *fixture = std::getenv("OPENIDEA_GDB_FIXTURE");
+    const char *fixture = std::getenv("GITIDEA_GDB_FIXTURE");
     int environment_ok = std::getenv("PATH") != nullptr && fixture != nullptr && std::strcmp(fixture, "present") == 0;
     std::vector<std::string> log;
     for (int i = 1; i <= 3; i++) {
-        log.push_back(banner("openidea", i));
+        log.push_back(banner("gitidea", i));
     }
     std::string line;
     // Set a breakpoint here (QA: debugger) and inspect `line`.
-    line = banner("openidea", 3);
+    line = banner("gitidea", 3);
     std::cout << line << "\n";
     return environment_ok ? 0 : 1;
 }

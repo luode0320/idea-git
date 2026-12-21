@@ -1,1 +1,1 @@
-rootProject.name = "openidea-fixture-library"
+rootProject.name = "gitidea-fixture-library"

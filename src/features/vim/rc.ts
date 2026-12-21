@@ -1,7 +1,7 @@
 /**
- * `~/.openideavimrc` / `~/.ideavimrc`: the safe subset IdeaVim users keep in
+ * `~/.gitideavimrc` / `~/.ideavimrc`: the safe subset IdeaVim users keep in
  * their rc file — `set` options, `map` variants, `let mapleader` — plus
- * IdeaVim's `:action <id>` / `<Action>(id)` mappings, which run OpenIDEA
+ * IdeaVim's `:action <id>` / `<Action>(id)` mappings, which run GitIDEA
  * actions. `source` reads another file by the same rules. Everything else is
  * reported as ignored, never executed.
  */
@@ -33,7 +33,7 @@ export interface RcParseResult {
   ignored: RcIgnored[];
 }
 
-export const RC_FILES = [".openideavimrc", ".ideavimrc"] as const;
+export const RC_FILES = [".gitideavimrc", ".ideavimrc"] as const;
 
 const SOURCE_RE = /^so(?:urce)?\s+(.+)$/;
 const MAP_RE = /^(n|v|x|i|o)?(map|noremap)$/;
@@ -242,7 +242,7 @@ export function parseVimrc(text: string, sources?: ReadonlyMap<string, string | 
   return { commands, ignored };
 }
 
-/** The OpenIDEA action for an `:action` argument: an IdeaVim id, or one of ours as is. */
+/** The GitIDEA action for an `:action` argument: an IdeaVim id, or one of ours as is. */
 export function resolveActionId(id: string): string {
   return IDEA_ACTIONS[id] ?? id;
 }

@@ -15,9 +15,9 @@ import { createLayoutModes, modeOf } from "../layoutModes";
 import { useLiveSvg } from "./live";
 import styles from "../markdown/Markdown.module.css";
 
-export const svgModes = createLayoutModes("openidea.svg.defaultMode");
+export const svgModes = createLayoutModes("gitidea.svg.defaultMode");
 
-const SPLIT_STORAGE_KEY = "openidea.svg.split";
+const SPLIT_STORAGE_KEY = "gitidea.svg.split";
 const DEFAULT_SPLIT_LAYOUT = { editor: 50, preview: 50 };
 
 export function SvgLayoutActions({ tabId }: { path: string; tabId: string }) {

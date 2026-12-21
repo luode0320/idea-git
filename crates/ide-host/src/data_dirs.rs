@@ -6,20 +6,20 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Moves the rebuildable local data (tools, language servers, indexes, caches).
-pub const LOCAL_DATA_ENV: &str = "OPENIDEA_LOCAL_DATA_DIR";
+pub const LOCAL_DATA_ENV: &str = "GITIDEA_LOCAL_DATA_DIR";
 /// Moves the configuration (settings, recent projects, language definitions, window state).
-pub const CONFIG_ENV: &str = "OPENIDEA_CONFIG_DIR";
+pub const CONFIG_ENV: &str = "GITIDEA_CONFIG_DIR";
 /// Moves the user data (plugins, scratches, Local History, trusted projects).
-pub const DATA_ENV: &str = "OPENIDEA_DATA_DIR";
+pub const DATA_ENV: &str = "GITIDEA_DATA_DIR";
 /// Moves the logs.
-pub const LOG_ENV: &str = "OPENIDEA_LOG_DIR";
+pub const LOG_ENV: &str = "GITIDEA_LOG_DIR";
 
 /// A portable install's settings file, next to the executable: `NAME=value` lines setting the
 /// variables above (and only those), so the install needs no environment. A variable already set
 /// in the environment wins; a relative value is taken from the file's folder.
-pub const PROPERTIES_FILE: &str = "openidea.properties";
+pub const PROPERTIES_FILE: &str = "gitidea.properties";
 
-/// The folder `openidea.properties` is read from: the executable's, the AppImage file's when run
+/// The folder `gitidea.properties` is read from: the executable's, the AppImage file's when run
 /// from one, the folder holding the `.app` bundle on macOS.
 fn install_dir() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -40,7 +40,7 @@ fn install_dir() -> Option<PathBuf> {
     Some(dir.to_path_buf())
 }
 
-/// The variables an `openidea.properties` in `dir` sets, made absolute, leaving out those
+/// The variables a `gitidea.properties` in `dir` sets, made absolute, leaving out those
 /// `is_set` reports the environment already has. Unknown keys and comments (`#`, `!`) are ignored.
 fn properties_in(dir: &Path, text: &str, is_set: impl Fn(&str) -> bool) -> Vec<(&'static str, PathBuf)> {
     let mut out: Vec<(&'static str, PathBuf)> = Vec::new();
@@ -62,7 +62,7 @@ fn properties_in(dir: &Path, text: &str, is_set: impl Fn(&str) -> bool) -> Vec<(
     out
 }
 
-/// Applies the install's `openidea.properties` to the environment, so the directories below and
+/// Applies the install's `gitidea.properties` to the environment, so the directories below and
 /// every process the IDE starts see the same locations. Call first thing in `main`.
 pub fn load_properties_file() {
     let Some(dir) = install_dir() else { return };
@@ -73,19 +73,19 @@ pub fn load_properties_file() {
     }
 }
 
-/// `$OPENIDEA_CONFIG_DIR/<identifier>` when set, else the OS configuration directory
+/// `$GITIDEA_CONFIG_DIR/<identifier>` when set, else the OS configuration directory
 /// (Tauri's `app_config_dir`). Like the local data, the identifier keeps release and
 /// per-worktree debug builds apart under one root; a relative path is an error.
 pub fn config_dir(identifier: &str) -> Result<PathBuf, String> {
     resolve_env(CONFIG_ENV, std::env::var_os(CONFIG_ENV), dirs::config_dir(), identifier)
 }
 
-/// `$OPENIDEA_DATA_DIR/<identifier>` when set, else the OS data directory (Tauri's `app_data_dir`).
+/// `$GITIDEA_DATA_DIR/<identifier>` when set, else the OS data directory (Tauri's `app_data_dir`).
 pub fn data_dir(identifier: &str) -> Result<PathBuf, String> {
     resolve_env(DATA_ENV, std::env::var_os(DATA_ENV), dirs::data_dir(), identifier)
 }
 
-/// `$OPENIDEA_LOG_DIR/<identifier>` when set, else `~/Library/Logs/<identifier>` on macOS and
+/// `$GITIDEA_LOG_DIR/<identifier>` when set, else `~/Library/Logs/<identifier>` on macOS and
 /// `logs` in the local data directory elsewhere (Tauri's `app_log_dir`), so a custom location
 /// from Settings › System Settings › Caches moves the logs too.
 pub fn log_dir(identifier: &str) -> Result<PathBuf, String> {
@@ -123,7 +123,7 @@ pub const OVERRIDE_FILE: &str = "local-data-dir.txt";
 /// at the next start (before any project opens), like File › Invalidate Caches.
 const MIGRATION_FILE: &str = "local-data-migration.json";
 
-/// `$OPENIDEA_LOCAL_DATA_DIR/<identifier>` when set, else the OS local data directory
+/// `$GITIDEA_LOCAL_DATA_DIR/<identifier>` when set, else the OS local data directory
 /// (Tauri's `app_local_data_dir`). The identifier keeps release and per-worktree
 /// debug builds apart under one root. A set but unusable path is an error, never a
 /// silent fallback to the OS location.
@@ -380,7 +380,7 @@ fn move_entries(from: &Path, to: &Path, entries: &[PathBuf]) {
         }
     }
     if !copies.is_empty() {
-        let result = std::thread::Builder::new().name("openidea-data-migration".into()).spawn(move || {
+        let result = std::thread::Builder::new().name("gitidea-data-migration".into()).spawn(move || {
             for (source, target) in copies {
                 tracing::info!(?source, ?target, "copying data to the new location in background");
                 if let Err(error) = copy_then_remove(&source, &target) {
@@ -700,8 +700,8 @@ mod tests {
         let dir = std::env::temp_dir().join("portable");
         let abs = std::env::temp_dir().join("elsewhere");
         let text = format!(
-            "# portable install\n! also a comment\nOPENIDEA_CONFIG_DIR = data\nOPENIDEA_DATA_DIR=data\n\
-             OPENIDEA_LOCAL_DATA_DIR={}\nOPENIDEA_LOG_DIR=\nOPENIDEA_CONFIG_DIR=ignored\nPATH=/bin\nnot a pair\n",
+            "# portable install\n! also a comment\nGITIDEA_CONFIG_DIR = data\nGITIDEA_DATA_DIR=data\n\
+             GITIDEA_LOCAL_DATA_DIR={}\nGITIDEA_LOG_DIR=\nGITIDEA_CONFIG_DIR=ignored\nPATH=/bin\nnot a pair\n",
             abs.display()
         );
         let set = properties_in(&dir, &text, |_| false);
@@ -719,7 +719,7 @@ mod tests {
             for var in [None, Some(OsString::new())] {
                 assert_eq!(resolve_env(env, var, os.clone(), "id").unwrap(), PathBuf::from("/os/id"));
             }
-            let root = std::env::temp_dir().join("openidea-moved");
+            let root = std::env::temp_dir().join("gitidea-moved");
             assert_eq!(resolve_env(env, Some(root.clone().into()), os.clone(), "id").unwrap(), root.join("id"));
             // Release and per-worktree debug builds stay apart under one root.
             assert_ne!(
@@ -736,16 +736,16 @@ mod tests {
         let os = Some(PathBuf::from("/os-local"));
         for var in [None, Some(OsString::new())] {
             assert_eq!(
-                resolve_local(var, os.clone(), "ai.l0ng.openidea").unwrap(),
-                Path::new("/os-local/ai.l0ng.openidea")
+                resolve_local(var, os.clone(), "ai.l0ng.gitidea").unwrap(),
+                Path::new("/os-local/ai.l0ng.gitidea")
             );
         }
         assert!(resolve_local(None, None, "id").is_err());
 
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().join("missing/nested");
-        let dir = resolve_local(Some(root.clone().into()), os.clone(), "ai.l0ng.openidea").unwrap();
-        assert_eq!(dir, root.join("ai.l0ng.openidea"));
+        let dir = resolve_local(Some(root.clone().into()), os.clone(), "ai.l0ng.gitidea").unwrap();
+        assert_eq!(dir, root.join("ai.l0ng.gitidea"));
         assert!(dir.is_dir());
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
         // Debug worktrees have their own identifiers and stay apart under one root.
@@ -757,7 +757,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("id");
         fs::create_dir(&dir).unwrap();
-        let probe = dir.join(".openidea-write-check");
+        let probe = dir.join(".gitidea-write-check");
         fs::write(&probe, "keep").unwrap();
         assert_eq!(resolve_local(Some(tmp.path().into()), None, "id").unwrap(), dir);
         assert_eq!(fs::read_to_string(probe).unwrap(), "keep");
@@ -772,7 +772,7 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let target = tmp.path().join("target");
         fs::write(&target, "keep").unwrap();
-        let probe = dir.join(".openidea-write-check");
+        let probe = dir.join(".gitidea-write-check");
         std::os::unix::fs::symlink(&target, &probe).unwrap();
         assert_eq!(resolve_local(Some(tmp.path().into()), None, "id").unwrap(), dir);
         assert_eq!(fs::read_to_string(target).unwrap(), "keep");
@@ -1045,7 +1045,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let file = tmp.path().join("local-data-dir.txt");
         let migration = tmp.path().join("local-data-migration.json");
-        let id = "ai.test.openidea";
+        let id = "ai.test.gitidea";
         assert_eq!(stored_override_in(&file), None);
 
         let root = tmp.path().join("custom-root");
@@ -1080,7 +1080,7 @@ mod tests {
         let os = tmp.path().join("os");
         let custom = tmp.path().join("custom");
         let env = tmp.path().join("env");
-        let id = "ai.test.openidea";
+        let id = "ai.test.gitidea";
 
         let error = startup_resolve(None, Some(PathBuf::from("relative")), Some(os.clone()), id).unwrap_err();
         assert!(error.contains("absolute"), "{error}");

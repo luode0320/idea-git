@@ -349,7 +349,7 @@ describe("ProjectView", () => {
     const { tree } = setup();
     expect(screen.queryByRole("button", { name: "Add Package" })).toBeNull();
     open();
-    expect(screen.getByText(/does not have the OpenIDEA package/)).toHaveAttribute("role", "status");
+    expect(screen.getByText(/does not have the GitIDEA package/)).toHaveAttribute("role", "status");
     expect(screen.queryByText(/C# project files are missing/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add Package" }));
     expect(run).toHaveBeenCalledTimes(1);
@@ -437,7 +437,7 @@ describe("ProjectView", () => {
     try {
       setProjectFsForTests(fs, ROOT);
       localStorage.setItem(
-        `openidea.projectTree.expanded:${ROOT}`,
+        `gitidea.projectTree.expanded:${ROOT}`,
         JSON.stringify([
           "/left",
           "/left/src",
@@ -862,7 +862,7 @@ describe("ProjectView", () => {
   });
 
   it("drops the former view-only preview tab option from saved view options", () => {
-    localStorage.setItem("openidea.projectTree.options", JSON.stringify({ previewTab: true, singleClickOpen: true }));
+    localStorage.setItem("gitidea.projectTree.options", JSON.stringify({ previewTab: true, singleClickOpen: true }));
     vi.resetModules();
     return import("./store").then(({ useProjectTree: fresh }) => {
       expect(fresh.getState().options).not.toHaveProperty("previewTab");
@@ -1723,7 +1723,7 @@ it("sorts workspace member roots by the folder names shown in the tree", async (
     "/a/service10/ten.txt": "",
     "/z/Service2/two.txt": "",
     "/m/alpha/first.txt": "",
-    "/workspace/.openidea/workspace.json": "{}",
+    "/workspace/.gitidea/workspace.json": "{}",
   });
   setProjectFsForTests(fs, "/workspace");
   initProjectTree("/workspace", "Workspace", ["/a/service10", "/z/Service2", "/m/alpha"]);
@@ -1877,7 +1877,7 @@ it("hides the path beside workspace roots when Show Root Paths is off, keeping i
   fs = new MemoryFs({
     "/a/service/one.txt": "",
     "/b/web/two.txt": "",
-    "/workspace/.openidea/workspace.json": "{}",
+    "/workspace/.gitidea/workspace.json": "{}",
   });
   setProjectFsForTests(fs, "/workspace");
   initProjectTree("/workspace", "Workspace", ["/a/service", "/b/web"]);
@@ -1929,13 +1929,13 @@ describe("File Details", () => {
 
     act(() => toggle().run!());
     expect(toggle().checked).toBe(true);
-    expect(JSON.parse(localStorage.getItem("openidea.projectTree.options")!)).toMatchObject({ showFileDetails: true });
+    expect(JSON.parse(localStorage.getItem("gitidea.projectTree.options")!)).toMatchObject({ showFileDetails: true });
     const action = getAction("project.option.showFileDetails")!;
     expect(action.toggled!()).toBe(true);
 
     act(() => void executeAction(action.id));
     expect(toggle().checked).toBe(false);
-    expect(JSON.parse(localStorage.getItem("openidea.projectTree.options")!)).toMatchObject({ showFileDetails: false });
+    expect(JSON.parse(localStorage.getItem("gitidea.projectTree.options")!)).toMatchObject({ showFileDetails: false });
   });
 
   it("renders metadata on file rows only without changing root paths", async () => {

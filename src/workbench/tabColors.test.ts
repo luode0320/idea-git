@@ -16,7 +16,7 @@ it("resolves a preset slot override to that theme slot", () => {
 });
 
 it("resolves a hex override to a flat colour", () => {
-  expect(tabColorVars("openidea", "#aabbcc")).toEqual({
+  expect(tabColorVars("gitidea", "#aabbcc")).toEqual({
     "--project-color": "#aabbcc",
     "--project-color-end": "#aabbcc",
   });
@@ -37,9 +37,9 @@ it("clears the override back to the default", () => {
 });
 
 it("ignores invalid stored values", () => {
-  localStorage.setItem("openidea.tabColor.v1:/front", "not-a-colour");
-  localStorage.setItem("openidea.tabColor.v1:/back", "10");
-  localStorage.setItem("openidea.tabColor.v1:/docs", "#abc");
+  localStorage.setItem("gitidea.tabColor.v1:/front", "not-a-colour");
+  localStorage.setItem("gitidea.tabColor.v1:/back", "10");
+  localStorage.setItem("gitidea.tabColor.v1:/docs", "#abc");
   expect(tabColorOverride("/front")).toBeNull();
   expect(tabColorOverride("/back")).toBeNull();
   expect(tabColorOverride("/docs")).toBeNull();
@@ -58,9 +58,9 @@ it("notifies subscribers on a local change", () => {
 it("notifies subscribers on a cross-window storage event for a tab colour key", () => {
   const listener = vi.fn();
   const off = subscribeTabColors(listener);
-  window.dispatchEvent(new StorageEvent("storage", { key: "openidea.tabColor.v1:/front" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.tabColor.v1:/front" }));
   expect(listener).toHaveBeenCalledTimes(1);
-  window.dispatchEvent(new StorageEvent("storage", { key: "openidea.layout.v1:/front" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.layout.v1:/front" }));
   expect(listener).toHaveBeenCalledTimes(1);
   off();
 });

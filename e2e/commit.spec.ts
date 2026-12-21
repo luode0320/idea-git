@@ -668,7 +668,7 @@ test("commit message history shows compact message previews above the editor", a
   await expect(message).toBeVisible();
   await page.evaluate((root) => {
     localStorage.setItem(
-      `openidea.vcs.commitMessages:${root}`,
+      `gitidea.vcs.commitMessages:${root}`,
       JSON.stringify([
         "Update inventory\n\nReview settlement totals",
         "Update inventory\n\nReconcile export records",
@@ -1021,7 +1021,7 @@ for (const editDraft of [false, true]) {
     await expect(panel.getByRole("checkbox", { name: "Amend", exact: true })).not.toBeChecked();
     if (editDraft)
       await expect
-        .poll(() => page.evaluate((root) => localStorage.getItem(`openidea.vcs.commitDraft:${root}`), ROOT))
+        .poll(() => page.evaluate((root) => localStorage.getItem(`gitidea.vcs.commitDraft:${root}`), ROOT))
         .toBe("New draft after conflict");
   });
 }

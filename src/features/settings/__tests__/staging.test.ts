@@ -323,7 +323,7 @@ describe("reopening Settings", () => {
 
   it("ignores a recorded value that is not a page id", () => {
     rememberSettingsPage("editor.general");
-    localStorage.setItem("openidea.settings.lastPage.v1", "not a page!");
+    localStorage.setItem("gitidea.settings.lastPage.v1", "not a page!");
     expect(lastSettingsPage()).toBeNull();
     openSettings();
     expect(useSettingsDialog.getState().pageId).toBe(DEFAULT_PAGE);

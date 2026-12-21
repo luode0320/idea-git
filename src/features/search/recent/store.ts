@@ -66,7 +66,7 @@ export function hideRecentPopup() {
 
 // --- recent files ----------------------------------------------------------
 
-const RECENT_FILES_KEY_PREFIX = "openidea.recentFiles.v1:";
+const RECENT_FILES_KEY_PREFIX = "gitidea.recentFiles.v1:";
 const RECENT_FILES_LIMIT = 50;
 
 interface RecentFilesState {

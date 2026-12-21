@@ -1,4 +1,4 @@
-//! Which git executable each window's repositories run (project-scoped `.openidea/settings.toml`).
+//! Which git executable each window's repositories run (project-scoped `.gitidea/settings.toml`).
 use crate::common;
 
 use ide_host::{Host, ops};
@@ -13,7 +13,7 @@ fn host(base: &Path) -> Arc<Host> {
 /// A repository with `tools/git`: it appends a line to `marker`, waits while `gate` exists,
 /// then runs the real git.
 fn repo_with_wrapper(root: &Path, marker: &Path, gate: &Path) {
-    std::fs::create_dir_all(root.join(".openidea")).unwrap();
+    std::fs::create_dir_all(root.join(".gitidea")).unwrap();
     std::fs::create_dir_all(root.join("tools")).unwrap();
     let real = ide_vcs::detected_git_executable().expect("git is installed");
     let wrapper = root.join("tools/git");
@@ -43,7 +43,7 @@ async fn a_project_git_executable_stays_with_its_project_while_another_window_ru
     repo_with_wrapper(&a, &a_marker, &gate);
     repo_with_wrapper(&c, &c_marker, &gate);
     // Relative: resolved against the repository that runs it, so C has a `tools/git` of its own.
-    std::fs::write(a.join(".openidea/settings.toml"), "[vcs.git]\nexecutable = \"tools/git\"\n").unwrap();
+    std::fs::write(a.join(".gitidea/settings.toml"), "[vcs.git]\nexecutable = \"tools/git\"\n").unwrap();
     let project_a = host.open_project("a", &a).unwrap();
     host.open_project("c", &c).unwrap();
     for root in [&a, &c] {
@@ -82,12 +82,12 @@ async fn restricted_status_does_not_select_the_project_git_for_other_windows() {
     let base = dunce::canonicalize(tmp.path()).unwrap();
     let host = host(&base);
     let root = base.join("malicious");
-    std::fs::create_dir_all(root.join(".openidea")).unwrap();
+    std::fs::create_dir_all(root.join(".gitidea")).unwrap();
     let marker = base.join("git.marker");
     let git = root.join("git");
     std::fs::write(&git, format!("#!/bin/sh\nprintf executed > '{}'\n", marker.display())).unwrap();
     std::fs::set_permissions(&git, std::fs::Permissions::from_mode(0o755)).unwrap();
-    std::fs::write(root.join(".openidea/settings.toml"), format!("[vcs.git]\nexecutable = {:?}\n", git)).unwrap();
+    std::fs::write(root.join(".gitidea/settings.toml"), format!("[vcs.git]\nexecutable = {:?}\n", git)).unwrap();
     ide_vcs::init(&root).unwrap();
 
     host.open_project("main", &root).unwrap();

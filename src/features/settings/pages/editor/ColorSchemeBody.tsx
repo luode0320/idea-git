@@ -1648,7 +1648,7 @@ interface GitPreviewRoot {
   branchAttr: string;
 }
 const GIT_PREVIEW_ROOTS: GitPreviewRoot[] = [
-  { name: "openidea", branch: "main", branchAttr: "gitMasterWithRemote" },
+  { name: "gitidea", branch: "main", branchAttr: "gitMasterWithRemote" },
   { name: "legacy-app", branch: "master", branchAttr: "gitMasterWithoutRemote" },
   { name: "web-client", branch: "feature/login", branchAttr: "gitLocalBranch" },
   { name: "api-server", branch: "release/2.0", branchAttr: "gitTrackingBranch" },

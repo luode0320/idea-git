@@ -13,7 +13,7 @@ import { tx } from "@/platform/i18n";
 import { iconMarkup } from "@/ui";
 import { bookmarkLabel, sortBookmarks, updateBookmarks, useBookmarks, type Bookmark } from "./store";
 
-const ICON_SIZE = "var(--openidea-gutter-icon-size, 14px)";
+const ICON_SIZE = "var(--gitidea-gutter-icon-size, 14px)";
 
 class BookmarkMarker extends GutterMarker {
   constructor(
@@ -28,17 +28,17 @@ class BookmarkMarker extends GutterMarker {
   override toDOM() {
     if (this.mnemonic) {
       const el = document.createElement("span");
-      el.className = "cm-openidea-bookmarkMnemonic";
+      el.className = "cm-gitidea-bookmarkMnemonic";
       el.textContent = this.mnemonic;
       el.setAttribute("aria-label", tx`Bookmark ${this.mnemonic}: ${this.label}`);
       el.title = this.label;
       return el;
     }
     const el = document.createElement("span");
-    el.className = "cm-openidea-bookmarkMarker";
+    el.className = "cm-gitidea-bookmarkMarker";
     el.setAttribute("aria-label", tx`Bookmark: ${this.label}`);
     el.title = this.label;
-    el.innerHTML = iconMarkup("bookmark", 14, "cm-openidea-bookmark") ?? "";
+    el.innerHTML = iconMarkup("bookmark", 14, "cm-gitidea-bookmark") ?? "";
     return el;
   }
 }
@@ -193,7 +193,7 @@ export function bookmarkGutter(path: string, toggle: (line: number) => void): Ex
     field,
     sync,
     gutter({
-      class: "cm-openidea-bookmarks",
+      class: "cm-gitidea-bookmarks",
       markers: (v) => v.state.field(field).markers,
       // Reserve the bookmark's width only while this file has bookmarks.
       initialSpacer: () => emptyGutterSpacer,
@@ -204,17 +204,17 @@ export function bookmarkGutter(path: string, toggle: (line: number) => void): Ex
 }
 
 const theme = EditorView.baseTheme({
-  ".cm-openidea-bookmarks .cm-gutterElement": {
+  ".cm-gitidea-bookmarks .cm-gutterElement": {
     display: "flex",
     alignItems: "center",
     // Spare width stays left of the bookmark, which sits next to the code.
     justifyContent: "flex-end",
   },
   // Not on the empty spacer, so the column collapses fully in files without bookmarks.
-  ".cm-openidea-bookmarks .cm-gutterElement:not(:empty)": { padding: "0 2px" },
-  ".cm-openidea-bookmarkMarker": { display: "inline-flex", alignItems: "center" },
-  ".cm-openidea-bookmark, .cm-openidea-bookmarkMnemonic": { width: ICON_SIZE, height: ICON_SIZE },
-  ".cm-openidea-bookmarkMnemonic": {
+  ".cm-gitidea-bookmarks .cm-gutterElement:not(:empty)": { padding: "0 2px" },
+  ".cm-gitidea-bookmarkMarker": { display: "inline-flex", alignItems: "center" },
+  ".cm-gitidea-bookmark, .cm-gitidea-bookmarkMnemonic": { width: ICON_SIZE, height: ICON_SIZE },
+  ".cm-gitidea-bookmarkMnemonic": {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -223,7 +223,7 @@ const theme = EditorView.baseTheme({
     border: "1px solid var(--accent)",
     color: "var(--fg-strong)",
     background: "var(--accent-soft)",
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontSize: `calc(${ICON_SIZE} * 0.75)`,
     fontWeight: "400",
     lineHeight: "1",

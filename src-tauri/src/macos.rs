@@ -860,7 +860,7 @@ mod tests {
         assert!(!patch_webview_class_key_handlers(AnyClass::get(c"NSObject").unwrap()));
 
         let sub_cls =
-            ClassBuilder::new(c"OpenIdeaKeyHandlerTestWebView", wk_cls).expect("unique test subclass").register();
+            ClassBuilder::new(c"GitIdeaKeyHandlerTestWebView", wk_cls).expect("unique test subclass").register();
         assert!(patch_webview_class_key_handlers(sub_cls));
         assert!(patch_webview_class_key_handlers(sub_cls));
 

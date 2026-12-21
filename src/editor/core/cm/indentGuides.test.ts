@@ -44,8 +44,8 @@ function mount(doc: string, extensions: Extension[] = [], guides: Extension = in
 }
 
 const line = (v: EditorView, n: number) => v.contentDOM.querySelectorAll<HTMLElement>(".cm-line")[n]!;
-const images = (el: HTMLElement) => el.style.getPropertyValue("--openidea-guide-images");
-const positions = (el: HTMLElement) => el.style.getPropertyValue("--openidea-guide-positions");
+const images = (el: HTMLElement) => el.style.getPropertyValue("--gitidea-guide-images");
+const positions = (el: HTMLElement) => el.style.getPropertyValue("--gitidea-guide-positions");
 /** Runs the measure phase, where code lens rows take their line's guides. */
 const flush = (v: EditorView) => (v as unknown as { measure(): void }).measure();
 const lineStyles = (v: EditorView) =>
@@ -56,26 +56,26 @@ describe("indent guides", () => {
     expect(guideVars(0, 4)).toBeNull();
     expect(guideVars(1, 4)).toBeNull();
     expect(guideVars(3, 4)).toEqual({
-      images: "var(--openidea-guide), var(--openidea-guide)",
-      positions: "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+      images: "var(--gitidea-guide), var(--gitidea-guide)",
+      positions: "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     });
   });
 
   it("positions each guide the same way on lines of different depth", () => {
     const v = mount(SOURCE);
-    expect(line(v, 1).classList.contains("cm-openidea-guides")).toBe(false);
-    expect(line(v, 2).style.getPropertyValue("--openidea-guide-positions")).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0",
+    expect(line(v, 1).classList.contains("cm-gitidea-guides")).toBe(false);
+    expect(line(v, 2).style.getPropertyValue("--gitidea-guide-positions")).toBe(
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0",
     );
-    expect(line(v, 3).style.getPropertyValue("--openidea-guide-positions")).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+    expect(line(v, 3).style.getPropertyValue("--gitidea-guide-positions")).toBe(
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     );
   });
 
   it("keeps guides through blank lines inside a block", () => {
     const v = mount(SOURCE);
-    expect(line(v, 4).style.getPropertyValue("--openidea-guide-positions")).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+    expect(line(v, 4).style.getPropertyValue("--gitidea-guide-positions")).toBe(
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     );
   });
 
@@ -89,12 +89,12 @@ describe("indent guides", () => {
       ]),
     ]);
     flush(v);
-    const [implLens, fnLens] = [...v.contentDOM.querySelectorAll<HTMLElement>(".cm-openidea-lens")];
-    expect(v.contentDOM.classList.contains("cm-openidea-guidesOn")).toBe(true);
-    expect(fnLens!.style.getPropertyValue("--openidea-guide-positions")).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0",
+    const [implLens, fnLens] = [...v.contentDOM.querySelectorAll<HTMLElement>(".cm-gitidea-lens")];
+    expect(v.contentDOM.classList.contains("cm-gitidea-guidesOn")).toBe(true);
+    expect(fnLens!.style.getPropertyValue("--gitidea-guide-positions")).toBe(
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0",
     );
-    expect(implLens!.style.getPropertyValue("--openidea-guide-positions")).toBe("");
+    expect(implLens!.style.getPropertyValue("--gitidea-guide-positions")).toBe("");
   });
 });
 
@@ -133,16 +133,16 @@ describe("the caret's indent guide", () => {
   it("draws the brace guide over the caret's", () => {
     const v = mount(SOURCE);
     v.dispatch({ selection: { anchor: SOURCE.indexOf("{", SOURCE.indexOf("for")) + 1 } });
-    expect(images(line(v, 3))).toBe("var(--openidea-guide-brace), var(--openidea-guide)");
+    expect(images(line(v, 3))).toBe("var(--gitidea-guide-brace), var(--gitidea-guide)");
   });
 
   it("draws that guide on its lines in the selected colour", () => {
     const v = mount(SOURCE);
     v.dispatch({ selection: { anchor: v.state.doc.line(4).from + 8 } });
-    expect(images(line(v, 3))).toBe("var(--openidea-guide), var(--openidea-guide-active)");
-    expect(images(line(v, 6))).toBe("var(--openidea-guide)");
+    expect(images(line(v, 3))).toBe("var(--gitidea-guide), var(--gitidea-guide-active)");
+    expect(images(line(v, 6))).toBe("var(--gitidea-guide)");
     v.dispatch({ selection: { anchor: v.state.doc.line(4).from + 12 } });
-    expect(images(line(v, 3))).toBe("var(--openidea-guide), var(--openidea-guide)");
+    expect(images(line(v, 3))).toBe("var(--gitidea-guide), var(--gitidea-guide)");
   });
 });
 
@@ -151,31 +151,31 @@ describe("rainbow indent guides", () => {
     expect(guideVars(0, 4, true)).toBeNull();
     expect(guideVars(1, 4, true)).toBeNull();
     expect(guideVars(3, 4, true)).toEqual({
-      images: "var(--openidea-guide-1), var(--openidea-guide-2)",
-      positions: "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+      images: "var(--gitidea-guide-1), var(--gitidea-guide-2)",
+      positions: "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     });
     const deep = guideVars(8, 2, true)!;
-    expect(deep.images.split(", ")).toEqual([1, 2, 3, 4, 5, 1, 2].map((n) => `var(--openidea-guide-${n})`));
+    expect(deep.images.split(", ")).toEqual([1, 2, 3, 4, 5, 1, 2].map((n) => `var(--gitidea-guide-${n})`));
     // Same strips at the same offsets as plain guides: only the colour changes.
     expect(deep.positions).toBe(guideVars(8, 2)!.positions);
   });
 
   it("leaves plain guides as they are", () => {
-    expect(guideVars(8, 2)!.images.split(", ")).toEqual(Array(7).fill("var(--openidea-guide)"));
+    expect(guideVars(8, 2)!.images.split(", ")).toEqual(Array(7).fill("var(--gitidea-guide)"));
     const v = mount(SOURCE);
-    expect(images(line(v, 3))).toBe("var(--openidea-guide), var(--openidea-guide)");
+    expect(images(line(v, 3))).toBe("var(--gitidea-guide), var(--gitidea-guide)");
   });
 
   it("colours guides by depth in the editor, through blank lines too", () => {
     const v = mount(SOURCE, [], rainbowIndentGuides);
-    expect(line(v, 1).classList.contains("cm-openidea-guides")).toBe(false);
-    expect(images(line(v, 2))).toBe("var(--openidea-guide-1)");
-    expect(images(line(v, 3))).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
-    expect(images(line(v, 4))).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
+    expect(line(v, 1).classList.contains("cm-gitidea-guides")).toBe(false);
+    expect(images(line(v, 2))).toBe("var(--gitidea-guide-1)");
+    expect(images(line(v, 3))).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
+    expect(images(line(v, 4))).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
     expect(positions(line(v, 4))).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     );
-    expect(images(line(v, 6))).toBe("var(--openidea-guide-1)");
+    expect(images(line(v, 6))).toBe("var(--gitidea-guide-1)");
   });
 
   it("counts depth in indent units, with tabs as with spaces", () => {
@@ -183,12 +183,12 @@ describe("rainbow indent guides", () => {
     const body = (indent: string) => Array.from({ length: depth }, (_, i) => `${indent.repeat(i)}level${i}`).join("\n");
     const deepest = (v: EditorView) => line(v, depth - 1);
     const spaces = mount(body("  "), [], rainbowIndentGuides, "  ");
-    const expected = [1, 2, 3, 4, 5, 1].map((n) => `var(--openidea-guide-${n})`).join(", ");
+    const expected = [1, 2, 3, 4, 5, 1].map((n) => `var(--gitidea-guide-${n})`).join(", ");
     expect(images(deepest(spaces))).toBe(expected);
     spaces.destroy();
     const tabs = mount(body("\t"), [EditorState.tabSize.of(4)], rainbowIndentGuides, "\t");
     expect(images(deepest(tabs))).toBe(expected);
-    expect(positions(deepest(tabs)).split(/, (?=calc)/)[1]).toBe("calc(0.5px + 8 * var(--openidea-space, 1ch)) 0");
+    expect(positions(deepest(tabs)).split(/, (?=calc)/)[1]).toBe("calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0");
   });
 
   it("measures a column as the font's space width, so a proportional font keeps guides in the indentation", () => {
@@ -202,9 +202,9 @@ describe("rainbow indent guides", () => {
     try {
       const v = mount(SOURCE);
       (v as unknown as { measure(): void }).measure();
-      expect(v.scrollDOM.style.getPropertyValue("--openidea-space")).toBe("3.5px");
+      expect(v.scrollDOM.style.getPropertyValue("--gitidea-space")).toBe("3.5px");
       v.destroy();
-      expect(v.scrollDOM.style.getPropertyValue("--openidea-space")).toBe("");
+      expect(v.scrollDOM.style.getPropertyValue("--gitidea-space")).toBe("");
       view = undefined;
     } finally {
       rect.mockRestore();
@@ -214,7 +214,7 @@ describe("rainbow indent guides", () => {
   it("does not count a partial indent unit as a level", () => {
     const v = mount("a {\n       b\n}", [], rainbowIndentGuides);
     // 7 columns at a unit of 4: one level, no guide.
-    expect(line(v, 1).classList.contains("cm-openidea-guides")).toBe(false);
+    expect(line(v, 1).classList.contains("cm-gitidea-guides")).toBe(false);
   });
 
   it("switches colours in place when the setting is toggled", () => {
@@ -225,11 +225,11 @@ describe("rainbow indent guides", () => {
     });
     const plain = lineStyles(view);
     view.dispatch({ effects: guides.reconfigure(rainbowIndentGuides) });
-    expect(images(line(view, 3))).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
+    expect(images(line(view, 3))).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
     view.dispatch({ effects: guides.reconfigure(indentGuides) });
     expect(lineStyles(view)).toEqual(plain);
     view.dispatch({ effects: guides.reconfigure([]) });
-    expect(view.contentDOM.querySelector(".cm-openidea-guides")).toBeNull();
+    expect(view.contentDOM.querySelector(".cm-gitidea-guides")).toBeNull();
   });
 
   it("colours the guides of code lens rows and follows the setting there", () => {
@@ -247,15 +247,15 @@ describe("rainbow indent guides", () => {
       }),
       parent: document.body,
     });
-    const lens = () => view!.contentDOM.querySelector<HTMLElement>(".cm-openidea-lens")!;
+    const lens = () => view!.contentDOM.querySelector<HTMLElement>(".cm-gitidea-lens")!;
     flush(view);
-    expect(images(lens())).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
+    expect(images(lens())).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
     expect(positions(lens())).toBe(
-      "calc(0.5px + 4 * var(--openidea-space, 1ch)) 0, calc(0.5px + 8 * var(--openidea-space, 1ch)) 0",
+      "calc(0.5px + 4 * var(--gitidea-space, 1ch)) 0, calc(0.5px + 8 * var(--gitidea-space, 1ch)) 0",
     );
     view.dispatch({ effects: guides.reconfigure(indentGuides) });
     flush(view);
-    expect(images(lens())).toBe("var(--openidea-guide), var(--openidea-guide)");
+    expect(images(lens())).toBe("var(--gitidea-guide), var(--gitidea-guide)");
     view.dispatch({ effects: guides.reconfigure([]) });
     expect(images(lens())).toBe("");
   });
@@ -264,36 +264,36 @@ describe("rainbow indent guides", () => {
     const render = (indentGuides: boolean, rainbowIndentGuides: boolean) => {
       const settings = { appearance: { indentGuides, rainbowIndentGuides } } as unknown as EditorSettings;
       const v = mount(SOURCE, [heavyExtension(SOURCE.length, settings)], []);
-      const out = { on: v.contentDOM.classList.contains("cm-openidea-guidesOn"), images: images(line(v, 3)) };
+      const out = { on: v.contentDOM.classList.contains("cm-gitidea-guidesOn"), images: images(line(v, 3)) };
       v.destroy();
       view = undefined;
       return out;
     };
-    expect(render(true, false)).toEqual({ on: true, images: "var(--openidea-guide), var(--openidea-guide)" });
-    expect(render(true, true)).toEqual({ on: true, images: "var(--openidea-guide-1), var(--openidea-guide-2)" });
+    expect(render(true, false)).toEqual({ on: true, images: "var(--gitidea-guide), var(--gitidea-guide)" });
+    expect(render(true, true)).toEqual({ on: true, images: "var(--gitidea-guide-1), var(--gitidea-guide-2)" });
     expect(render(false, true)).toEqual({ on: false, images: "" });
     expect(render(false, false)).toEqual({ on: false, images: "" });
   });
 });
 
 describe("fill indent levels", () => {
-  const sizes = (el: HTMLElement) => el.style.getPropertyValue("--openidea-guide-sizes");
+  const sizes = (el: HTMLElement) => el.style.getPropertyValue("--gitidea-guide-sizes");
   const fill = (levels: number, step = 4, active = 0, brace = 0, brackets: readonly (number | undefined)[] = []) =>
     guideVars(levels, step, true, active, brace, brackets, true);
-  const fills = (levels: number[]) => levels.map((n) => `var(--openidea-guide-fill-${n})`).join(", ");
-  const at = (col: number) => `calc(2.5px + ${col} * var(--openidea-space, 1ch)) 0`;
+  const fills = (levels: number[]) => levels.map((n) => `var(--gitidea-guide-fill-${n})`).join(", ");
+  const at = (col: number) => `calc(2.5px + ${col} * var(--gitidea-space, 1ch)) 0`;
 
   it("fills every step of the leading whitespace, the first one too (Indent Rainbow)", () => {
     expect(fill(0)).toBeNull();
     expect(fill(1)).toEqual({
-      images: "var(--openidea-guide-fill-5)",
+      images: "var(--gitidea-guide-fill-5)",
       positions: at(0),
-      sizes: "calc(4 * var(--openidea-space, 1ch)) 100%",
+      sizes: "calc(4 * var(--gitidea-space, 1ch)) 100%",
     });
     const v3 = fill(3)!;
     expect(v3.images).toBe(fills([5, 1, 2]));
     expect(v3.positions).toBe([0, 4, 8].map(at).join(", "));
-    expect(v3.sizes).toBe("calc(4 * var(--openidea-space, 1ch)) 100%");
+    expect(v3.sizes).toBe("calc(4 * var(--gitidea-space, 1ch)) 100%");
     const deep = fill(8, 2)!;
     expect(deep.images).toBe(fills([5, 1, 2, 3, 4, 5, 1, 2]));
     expect(deep.positions).toBe([0, 2, 4, 6, 8, 10, 12, 14].map((col) => at(col)).join(", "));
@@ -301,25 +301,25 @@ describe("fill indent levels", () => {
 
   it("keeps the bracket, caret and matched-brace colours of the guides", () => {
     expect(fill(3, 4, 0, 0, [undefined, 1, undefined])!.images).toBe(
-      [fills([5]), "var(--openidea-guide-fill-bracket-2)", fills([2])].join(", "),
+      [fills([5]), "var(--gitidea-guide-fill-bracket-2)", fills([2])].join(", "),
     );
     expect(fill(3, 4, 1, 2, [undefined, 0, 1])!.images).toBe(
-      [fills([5]), "var(--openidea-guide-fill-active)", "var(--openidea-guide-fill-brace)"].join(", "),
+      [fills([5]), "var(--gitidea-guide-fill-active)", "var(--gitidea-guide-fill-brace)"].join(", "),
     );
   });
 
   it("leaves guides without the option exactly as they are", () => {
-    const line = (col: number) => `calc(0.5px + ${col} * var(--openidea-space, 1ch)) 0`;
+    const line = (col: number) => `calc(0.5px + ${col} * var(--gitidea-space, 1ch)) 0`;
     expect(guideVars(3, 4)).toEqual({
-      images: "var(--openidea-guide), var(--openidea-guide)",
+      images: "var(--gitidea-guide), var(--gitidea-guide)",
       positions: `${line(4)}, ${line(8)}`,
     });
     expect(guideVars(3, 4, true)).toEqual({
-      images: "var(--openidea-guide-1), var(--openidea-guide-2)",
+      images: "var(--gitidea-guide-1), var(--gitidea-guide-2)",
       positions: `${line(4)}, ${line(8)}`,
     });
     expect(guideVars(3, 4, true, 0, 0, [undefined, 1])).toEqual({
-      images: "var(--openidea-guide-bracket-2), var(--openidea-guide-2)",
+      images: "var(--gitidea-guide-bracket-2), var(--gitidea-guide-2)",
       positions: `${line(4)}, ${line(8)}`,
     });
   });
@@ -327,24 +327,24 @@ describe("fill indent levels", () => {
   it("fills the editor through blank lines, without the option leaves the 1px guides", () => {
     const v = mount(SOURCE, [], rainbowIndentGuidesFill);
     // The unindented line has no step to fill; the one-unit line fills its first step only.
-    expect(line(v, 0).classList.contains("cm-openidea-guides")).toBe(false);
+    expect(line(v, 0).classList.contains("cm-gitidea-guides")).toBe(false);
     expect(images(line(v, 1))).toBe(fills([5]));
     expect(images(line(v, 3))).toBe(fills([5, 1, 2]));
-    expect(sizes(line(v, 3))).toBe("calc(4 * var(--openidea-space, 1ch)) 100%");
+    expect(sizes(line(v, 3))).toBe("calc(4 * var(--gitidea-space, 1ch)) 100%");
     expect(images(line(v, 4))).toBe(images(line(v, 3)));
     expect(sizes(line(v, 4))).toBe(sizes(line(v, 3)));
     v.destroy();
     const plain = mount(SOURCE, [], rainbowIndentGuides);
-    expect(images(line(plain, 3))).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
+    expect(images(line(plain, 3))).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
     expect(sizes(line(plain, 3))).toBe("");
   });
 
   it("tints the caret's and the matched brace's fill in the editor", () => {
     const v = mount(SOURCE, [], rainbowIndentGuidesFill);
     v.dispatch({ selection: { anchor: v.state.doc.line(4).from + 8 } });
-    expect(images(line(v, 3))).toBe([fills([5, 1]), "var(--openidea-guide-fill-active)"].join(", "));
+    expect(images(line(v, 3))).toBe([fills([5, 1]), "var(--gitidea-guide-fill-active)"].join(", "));
     v.dispatch({ selection: { anchor: SOURCE.indexOf("{", SOURCE.indexOf("for")) + 1 } });
-    expect(images(line(v, 3))).toBe([fills([5]), "var(--openidea-guide-fill-brace)", fills([2])].join(", "));
+    expect(images(line(v, 3))).toBe([fills([5]), "var(--gitidea-guide-fill-brace)", fills([2])].join(", "));
   });
 
   it("continues the fill through a code lens row", () => {
@@ -362,9 +362,9 @@ describe("fill indent levels", () => {
       parent: document.body,
     });
     flush(view);
-    const lens = view.contentDOM.querySelector<HTMLElement>(".cm-openidea-lens")!;
+    const lens = view.contentDOM.querySelector<HTMLElement>(".cm-gitidea-lens")!;
     expect(images(lens)).toBe(images(line(view, 3)));
-    expect(sizes(lens)).toBe("calc(4 * var(--openidea-space, 1ch)) 100%");
+    expect(sizes(lens)).toBe("calc(4 * var(--gitidea-space, 1ch)) 100%");
   });
 
   it("switches between stripes and 1px guides in place", () => {
@@ -378,13 +378,13 @@ describe("fill indent levels", () => {
     });
     expect(images(line(view, 3))).toBe(fills([5, 1, 2]));
     // The class that puts the stripes under the selection layer (theme.ts).
-    expect(view.contentDOM.classList.contains("cm-openidea-guidesFill")).toBe(true);
+    expect(view.contentDOM.classList.contains("cm-gitidea-guidesFill")).toBe(true);
     view.dispatch({ effects: guides.reconfigure(rainbowIndentGuides) });
-    expect(images(line(view, 3))).toBe("var(--openidea-guide-1), var(--openidea-guide-2)");
+    expect(images(line(view, 3))).toBe("var(--gitidea-guide-1), var(--gitidea-guide-2)");
     expect(sizes(line(view, 3))).toBe("");
-    expect(view.contentDOM.classList.contains("cm-openidea-guidesFill")).toBe(false);
+    expect(view.contentDOM.classList.contains("cm-gitidea-guidesFill")).toBe(false);
     view.dispatch({ effects: guides.reconfigure([]) });
-    expect(view.contentDOM.querySelector(".cm-openidea-guides")).toBeNull();
+    expect(view.contentDOM.querySelector(".cm-gitidea-guides")).toBeNull();
   });
 
   it("is installed by the setting, only while rainbow indent guides are on", () => {
@@ -393,30 +393,28 @@ describe("fill indent levels", () => {
         appearance: { indentGuides: true, rainbowIndentGuides: true, rainbowIndentGuidesFill: fillSetting },
       } as unknown as EditorSettings;
       const v = mount(SOURCE, [heavyExtension(SOURCE.length, settings)], []);
-      const out = { on: v.contentDOM.classList.contains("cm-openidea-guidesOn"), stripes: images(line(v, 3)) };
+      const out = { on: v.contentDOM.classList.contains("cm-gitidea-guidesOn"), stripes: images(line(v, 3)) };
       v.destroy();
       view = undefined;
       return out;
     };
     expect(render(true)).toEqual({ on: true, stripes: fills([5, 1, 2]) });
-    expect(render(false)).toEqual({ on: true, stripes: "var(--openidea-guide-1), var(--openidea-guide-2)" });
+    expect(render(false)).toEqual({ on: true, stripes: "var(--gitidea-guide-1), var(--gitidea-guide-2)" });
   });
 });
 
 describe("rainbow guides of bracket blocks", () => {
-  const bracket = (n: number) => `var(--openidea-guide-bracket-${n})`;
-  const depth = (n: number) => `var(--openidea-guide-${n})`;
+  const bracket = (n: number) => `var(--gitidea-guide-bracket-${n})`;
+  const depth = (n: number) => `var(--gitidea-guide-${n})`;
 
   it("takes the bracket colour for a level with a bracket block, the depth colour otherwise", () => {
     expect(guideVars(4, 4, true, 0, 0, [undefined, 1, undefined])!.images).toBe(
       [bracket(2), depth(2), depth(3)].join(", "),
     );
     // Plain guides stay plain; the caret's and the brace guide still win.
-    expect(guideVars(3, 4, false, 0, 0, [undefined, 0, 1])!.images).toBe(
-      "var(--openidea-guide), var(--openidea-guide)",
-    );
+    expect(guideVars(3, 4, false, 0, 0, [undefined, 0, 1])!.images).toBe("var(--gitidea-guide), var(--gitidea-guide)");
     expect(guideVars(3, 4, true, 1, 2, [undefined, 0, 1])!.images).toBe(
-      "var(--openidea-guide-active), var(--openidea-guide-brace)",
+      "var(--gitidea-guide-active), var(--gitidea-guide-brace)",
     );
   });
 
@@ -504,7 +502,7 @@ describe("rainbow guides of bracket blocks", () => {
     const doc = "mod a {\n    impl B {\n        mod c {\n            fn d() {}\n        }\n    }\n}";
     const lens = codeLenses.compute(["doc"], (s) => [{ pos: s.doc.toString().indexOf("fn d"), title: "1 usage" }]);
     const v = mount(doc, [rainbowBrackets(), codeLensExtension, lens], rainbowIndentGuides);
-    const row = () => v.contentDOM.querySelector<HTMLElement>(".cm-openidea-lens")!;
+    const row = () => v.contentDOM.querySelector<HTMLElement>(".cm-gitidea-lens")!;
     flush(v);
     expect(images(row())).toBe([bracket(2), bracket(3)].join(", "));
     expect(images(row())).toBe(images(line(v, 3)));

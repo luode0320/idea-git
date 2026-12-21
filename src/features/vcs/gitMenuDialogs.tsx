@@ -230,7 +230,7 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
   const [refresh, setRefresh] = useState(0);
   const remoteBusy = useVcs((s) => s.remoteBusy);
   const branches = useBranches(repo, true, refresh);
-  const [optionsKey] = useState(() => `openidea.vcs.pullOptions:${useVcs.getState().root ?? ""}`);
+  const [optionsKey] = useState(() => `gitidea.vcs.pullOptions:${useVcs.getState().root ?? ""}`);
   const [flags, setFlags] = useState(() => savedPullFlags(optionsKey));
   const supportsNoVerify = useGitSupportsNoVerify();
 
@@ -423,7 +423,7 @@ function MergeDialog({ initialRepo, onClose }: { initialRepo?: string | null; on
   const head = liveHead ? liveHead.head : info?.head;
   const version = useVcs((state) => state.version);
   const branches = useBranches(repo, true, version);
-  const [settingsKey] = useState(() => `openidea.vcs.mergeOptions:${useVcs.getState().root ?? ""}`);
+  const [settingsKey] = useState(() => `gitidea.vcs.mergeOptions:${useVcs.getState().root ?? ""}`);
   const [saved] = useState(() => savedMerge(settingsKey));
   const [chosenRef, setRef] = useState(saved.ref);
   const [flags, setFlags] = useState(saved.flags);
@@ -739,7 +739,7 @@ function RebaseDialog({ initialRepo, onClose }: { initialRepo?: string | null; o
   const branches = useBranches(repo);
   const operation = useVcs((s) => s.operations[repo ?? s.roots[0] ?? ""]);
   const [tagList, setTagList] = useState<{ repo: string | null; tags: string[] } | null>(null);
-  const [settingsKey] = useState(() => `openidea.vcs.rebaseOptions:${useVcs.getState().root ?? ""}`);
+  const [settingsKey] = useState(() => `gitidea.vcs.rebaseOptions:${useVcs.getState().root ?? ""}`);
   const [saved] = useState(() => savedRebase(settingsKey));
   const [flags, setFlags] = useState(saved.flags);
   const [upstream, setUpstream] = useState(saved.base);

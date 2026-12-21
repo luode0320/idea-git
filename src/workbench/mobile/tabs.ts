@@ -28,7 +28,7 @@ const DEFAULT_RANK: readonly TabSlot[] = [
   "tool:todo",
 ];
 
-const KEY = "openidea.mobile.tabs";
+const KEY = "gitidea.mobile.tabs";
 
 interface Saved {
   tabs: TabSlot[];

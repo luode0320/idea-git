@@ -1,4 +1,4 @@
-/** Dev only: answers `scripts/phone-eval.ts`. */
+/** Dev only: answers `scripts/dev/phone-eval.ts`. */
 export function installPhoneEval() {
   const hot = import.meta.hot;
   if (!hot) return;

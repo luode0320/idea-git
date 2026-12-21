@@ -1,7 +1,7 @@
 /**
- * Browser runtime bridge for `openidea-server --web`.
+ * Browser runtime bridge for `gitidea-server --web`.
  *
- * When the page is served by `openidea-server --web` (indicated by `<meta name="openidea-web" content="1">`),
+ * When the page is served by `gitidea-server --web` (indicated by `<meta name="gitidea-web" content="1">`),
  * this module opens a WebSocket to `api/ws` (resolved relative to `window.location.href` so reverse-proxy
  * subpaths work automatically) and installs a lightweight `window.__TAURI_INTERNALS__` shim backed by that
  * WebSocket. All generated `commands.*`, streaming `Channel`s, and `onIdeEvent` subscriptions then run
@@ -27,7 +27,7 @@ export const useWebConnection = create<WebConnectionState>(() => ({
   serverOs: "linux",
 }));
 
-/** True when this page is connected to `openidea-server --web` in a regular browser. */
+/** True when this page is connected to `gitidea-server --web` in a regular browser. */
 export function isWebMode(): boolean {
   return useWebConnection.getState().active;
 }
@@ -40,7 +40,7 @@ export function takeOverWebSession(): void {
   triggerTakeOver();
 }
 
-const WINDOW_SESSION_KEY = "openidea.web.window";
+const WINDOW_SESSION_KEY = "gitidea.web.window";
 const SERIALIZE_TO_IPC_FN = "__TAURI_TO_IPC_KEY__";
 const CHANNEL_RE = /^__CHANNEL__:(\d+)$/;
 
@@ -135,8 +135,8 @@ export function encodeWebArgs(value: unknown, channels?: number[]): unknown {
 export function shouldActivateWebRuntime(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if ("__TAURI_INTERNALS__" in window) return false;
-  if (document.querySelector('meta[name="openidea-web"]')?.getAttribute("content") === "1") return true;
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("openidea-web")) return true;
+  if (document.querySelector('meta[name="gitidea-web"]')?.getAttribute("content") === "1") return true;
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("gitidea-web")) return true;
   return false;
 }
 
@@ -172,7 +172,7 @@ interface PendingCall {
 }
 
 /**
- * Connects to `openidea-server --web` and installs the `window.__TAURI_INTERNALS__` shim.
+ * Connects to `gitidea-server --web` and installs the `window.__TAURI_INTERNALS__` shim.
  * Returns `false` when running in native Tauri desktop or standalone frontend dev/test mode.
  */
 export async function initWebRuntime(): Promise<boolean> {
@@ -344,7 +344,7 @@ export async function initWebRuntime(): Promise<boolean> {
     const encoded = encodeWebArgs(args, callChannels);
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       for (const cid of callChannels) endChannel(cid);
-      return Promise.reject({ kind: "io", message: "Not connected to OpenIDEA server" });
+      return Promise.reject({ kind: "io", message: "Not connected to GitIDEA server" });
     }
     const id = nextInvokeId++;
     for (const cid of callChannels) activeChannels.add(cid);
@@ -406,7 +406,7 @@ export async function initWebRuntime(): Promise<boolean> {
             if (!settled) {
               settled = true;
               socket.close();
-              rejectInitial(new Error(`Timed out connecting to OpenIDEA server at ${wsUrl}`));
+              rejectInitial(new Error(`Timed out connecting to GitIDEA server at ${wsUrl}`));
             }
           }, 15_000)
         : null;
@@ -502,12 +502,12 @@ export async function initWebRuntime(): Promise<boolean> {
           }
           return;
         }
-        rejectAllPending("Connection to OpenIDEA server closed");
+        rejectAllPending("Connection to GitIDEA server closed");
         endAllActiveChannels();
         if (!settled) {
           settled = true;
           if (initialTimer !== null) window.clearTimeout(initialTimer);
-          rejectInitial(new Error(`Could not connect to OpenIDEA server at ${wsUrl}`));
+          rejectInitial(new Error(`Could not connect to GitIDEA server at ${wsUrl}`));
           return;
         }
         useWebConnection.setState({ status: "reconnecting" });

@@ -44,7 +44,7 @@ pub struct LocalDataInfo {
     pub default_dir: String,
     /// The custom root stored by Settings, if any (`current` is `<root>/<identifier>`).
     pub custom_root: Option<String>,
-    /// `OPENIDEA_LOCAL_DATA_DIR` is set and wins over everything Settings stores.
+    /// `GITIDEA_LOCAL_DATA_DIR` is set and wins over everything Settings stores.
     pub env_override: bool,
 }
 

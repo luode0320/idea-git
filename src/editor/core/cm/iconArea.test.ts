@@ -45,7 +45,7 @@ it("puts every source's icons in one column, in order within a line", () => {
     { order: 10, markers: (view) => RangeSet.of([new Dot("run").range(lineStart(view.state, 1))]) },
   ]);
   expect(v.dom.querySelectorAll(".cm-gutter")).toHaveLength(1);
-  const rows = [...v.dom.querySelectorAll(".cm-openidea-iconArea .cm-gutterElement")].filter((el) =>
+  const rows = [...v.dom.querySelectorAll(".cm-gitidea-iconArea .cm-gutterElement")].filter((el) =>
     el.querySelector(".dot"),
   );
   expect(rows.map((el) => [...el.querySelectorAll(".dot")].map((d) => d.className))).toEqual([
@@ -68,10 +68,10 @@ it("routes a press to the source that handles it", () => {
 
 it("keeps an icon's width only while a source asks for it", () => {
   const empty = open([{ order: 1, markers: () => RangeSet.empty }]);
-  expect(empty.dom.querySelector(".cm-openidea-iconSpacer")).toBeNull();
+  expect(empty.dom.querySelector(".cm-gitidea-iconSpacer")).toBeNull();
   empty.destroy();
   const v = open([{ order: 1, markers: () => RangeSet.empty, reserve: () => true }]);
-  expect(v.dom.querySelector(".cm-openidea-iconArea .cm-openidea-iconSpacer")).toBeTruthy();
+  expect(v.dom.querySelector(".cm-gitidea-iconArea .cm-gitidea-iconSpacer")).toBeTruthy();
 });
 
 describe("while edits place icons again", () => {
@@ -88,7 +88,7 @@ describe("while edits place icons again", () => {
   const dots = (name: string, field: StateField<number[]>) => (view: EditorView) =>
     RangeSet.of(view.state.field(field).map((l) => new Dot(name).range(lineStart(view.state, l))));
 
-  const spacerIcons = (v: EditorView) => v.dom.querySelectorAll(".cm-openidea-iconSpacer").length;
+  const spacerIcons = (v: EditorView) => v.dom.querySelectorAll(".cm-gitidea-iconSpacer").length;
 
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -174,7 +174,7 @@ describe("icon size under font zoom", () => {
   // The px the CSS resolves to for an editor font of `font` px.
   function sizeAt(font: number): number {
     const m =
-      /^clamp\((\d+)px, calc\(var\(--openidea-editor-font-size, var\(--fs-code\)\) \+ (\d+)px\), (\d+)px\)$/.exec(
+      /^clamp\((\d+)px, calc\(var\(--gitidea-editor-font-size, var\(--fs-code\)\) \+ (\d+)px\), (\d+)px\)$/.exec(
         GUTTER_ICON_SIZE,
       );
     if (!m) throw new Error(`unexpected size: ${GUTTER_ICON_SIZE}`);
@@ -198,17 +198,17 @@ describe("icon size under font zoom", () => {
 
   it("sets the size on the editor and sizes the spacer, so lines with and without icons stay aligned", () => {
     open([{ order: 10, markers: (view) => RangeSet.of([new Dot("run").range(lineStart(view.state, 1))]) }]);
-    expect(css()).toContain(`--openidea-gutter-icon-size: ${GUTTER_ICON_SIZE}`);
-    expect(css()).toMatch(/\.cm-openidea-iconSpacer \{[^}]*width: var\(--openidea-gutter-icon-size, 14px\)/);
+    expect(css()).toContain(`--gitidea-gutter-icon-size: ${GUTTER_ICON_SIZE}`);
+    expect(css()).toMatch(/\.cm-gitidea-iconSpacer \{[^}]*width: var\(--gitidea-gutter-icon-size, 14px\)/);
   });
 
   it("scales the 14px and 12px icon markup in the icon gutters, keeping the play glyph's ratio", () => {
     open([]);
     expect(css()).toMatch(
-      /\.cm-openidea-iconArea svg\[width="14"\][^{]*\{[^}]*width: var\(--openidea-gutter-icon-size, 14px\)/,
+      /\.cm-gitidea-iconArea svg\[width="14"\][^{]*\{[^}]*width: var\(--gitidea-gutter-icon-size, 14px\)/,
     );
     expect(css()).toMatch(
-      /\.cm-openidea-db-gutter svg\[width="12"\][^{]*\{[^}]*width: calc\(var\(--openidea-gutter-icon-size, 14px\) \* 6 \/ 7\)/,
+      /\.cm-gitidea-db-gutter svg\[width="12"\][^{]*\{[^}]*width: calc\(var\(--gitidea-gutter-icon-size, 14px\) \* 6 \/ 7\)/,
     );
   });
 });

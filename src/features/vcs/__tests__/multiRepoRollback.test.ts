@@ -462,11 +462,11 @@ describe("renaming a common branch", () => {
   });
 
   // Each repository keeps its own recent branches.
-  const recents = (root: string) => JSON.parse(localStorage.getItem(`openidea.vcs.recentBranches:${root}`) ?? "[]");
+  const recents = (root: string) => JSON.parse(localStorage.getItem(`gitidea.vcs.recentBranches:${root}`) ?? "[]");
   const keepRecents = () => {
     useVcs.setState({ root: "/p" });
     for (const root of ["/a", "/b", "/c"])
-      localStorage.setItem(`openidea.vcs.recentBranches:${root}`, JSON.stringify(["feature", "main"]));
+      localStorage.setItem(`gitidea.vcs.recentBranches:${root}`, JSON.stringify(["feature", "main"]));
   };
 
   it("renames the branch in recent branches once it stayed renamed", async () => {

@@ -578,8 +578,8 @@ function chevron(open: boolean, visibility: FoldingOutlineVisibility, button = f
     span.type = "button";
     span.tabIndex = -1; // Arrow keys and the Collapse / Expand actions keep keyboard focus in the editor.
   }
-  span.className = open ? "cm-openidea-foldOpen" : "cm-openidea-foldClosed";
-  span.classList.toggle("cm-openidea-foldOnHover", open && visibility === "hover");
+  span.className = open ? "cm-gitidea-foldOpen" : "cm-gitidea-foldClosed";
+  span.classList.toggle("cm-gitidea-foldOnHover", open && visibility === "hover");
   span.title = open ? tx("Collapse") : tx("Expand");
   if (button) span.setAttribute("aria-label", span.title);
   const ns = "http://www.w3.org/2000/svg";
@@ -669,7 +669,7 @@ class FoldArrow extends GutterMarker {
     const bottom = this.direction === "bottom";
     const open = this.direction !== "closed";
     const el = chevron(open, this.visibility, true);
-    if (bottom) el.classList.replace("cm-openidea-foldOpen", "cm-openidea-foldBottom");
+    if (bottom) el.classList.replace("cm-gitidea-foldOpen", "cm-gitidea-foldBottom");
     el.addEventListener("mousedown", (e) => e.preventDefault());
     el.addEventListener("click", () => {
       if (!bottom) {

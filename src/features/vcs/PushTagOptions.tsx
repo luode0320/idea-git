@@ -26,7 +26,7 @@ function readMode(key: string | null): PushTags | null {
 
 export function usePushTagOptions() {
   const [{ key, initial }] = useState(() => {
-    const key = projectPushStorageKey("openidea.vcs.pushTags");
+    const key = projectPushStorageKey("gitidea.vcs.pushTags");
     return { key, initial: readMode(key) };
   });
   const [enabled, setEnabled] = useState(initial !== null);

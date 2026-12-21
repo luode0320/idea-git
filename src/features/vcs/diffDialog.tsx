@@ -17,7 +17,7 @@ import { openDialog } from "./dialogs";
 import { GitMergeDiff } from "./GitMergeDiff";
 import { currentStagedDiffPath, stagedDocumentAtPath } from "./stagedDocument";
 
-const SIZE_KEY = "openidea.vcs.diffDialogSize";
+const SIZE_KEY = "gitidea.vcs.diffDialogSize";
 
 /** The diff window's last size (#2328); null on first run, clamped to the window by Dialog. */
 export function loadDiffDialogSize(): { w: number; h: number } | null {

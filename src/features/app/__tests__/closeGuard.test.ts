@@ -34,7 +34,7 @@ const base: CloseInput = {
   confirmTerminate: false,
   processes: [],
   dirty: 0,
-  project: "openidea",
+  project: "gitidea",
 };
 
 describe("decideClose", () => {
@@ -290,7 +290,7 @@ it("confirmLeave asks about running processes before closing", async () => {
   const { confirmLeave } = await import("../closeGuard");
   const { d, asked } = deps([{ button: "cancel", checked: false }]);
   d.runningProcesses = vi.fn(async () => ["app"]);
-  await expect(confirmLeave(d, "openidea")).resolves.toBe(false);
+  await expect(confirmLeave(d, "gitidea")).resolves.toBe(false);
   expect(asked[0]?.title).toContain("app");
   expect(asked[0]?.body).toContain("app");
 });
@@ -301,7 +301,7 @@ it("confirmLeave does not ask about processes or agent tasks another window keep
   d.runningProcesses = vi.fn(async () => ["app"]);
   d.runningAgentTasks = vi.fn(async () => [{ id: "t1", title: "task" }]);
   d.projectShared = vi.fn(async () => true);
-  await expect(confirmLeave(d, "openidea")).resolves.toBe(true);
+  await expect(confirmLeave(d, "gitidea")).resolves.toBe(true);
   expect(asked).toHaveLength(0);
 });
 
@@ -318,7 +318,7 @@ it("counts untitled buffers when leaving a project another window keeps open", a
     // Save with the Save As cancelled keeps the project open.
     const shared = deps([{ button: "save", checked: false }]);
     shared.d.projectShared = vi.fn(async () => true);
-    await expect(confirmLeave(shared.d, "openidea", true)).resolves.toBe(false);
+    await expect(confirmLeave(shared.d, "gitidea", true)).resolves.toBe(false);
     expect(shared.asked[0]?.body).toContain("1");
     // Untitled buffers are saved too: Save As asks for their paths.
     expect(shared.d.saveAll).toHaveBeenCalledWith(undefined);
@@ -341,7 +341,7 @@ it("Don't Save leaves a shared project without saving or closing its documents",
   try {
     const shared = deps([{ button: "discard", checked: false }]);
     shared.d.projectShared = vi.fn(async () => true);
-    await expect(confirmLeave(shared.d, "openidea", true)).resolves.toBe(true);
+    await expect(confirmLeave(shared.d, "gitidea", true)).resolves.toBe(true);
     expect(shared.asked).toHaveLength(1);
     expect(shared.d.saveAll).not.toHaveBeenCalled();
     expect(editorSaveAll).not.toHaveBeenCalled();
@@ -361,14 +361,14 @@ it("a phone leaving a retained project checks unsaved changes without a round tr
   d.prepareClose = async () => ({ dirty: 1, cancel: vi.fn(), discard: vi.fn(), commit: vi.fn() });
   usePairedHost.setState({ host: false, commands: ["mobile_close_project"] }, true);
   try {
-    await expect(confirmLeave(d, "openidea", false)).resolves.toBe(false);
+    await expect(confirmLeave(d, "gitidea", false)).resolves.toBe(false);
     expect(d.projectShared).not.toHaveBeenCalled();
     expect(d.ask).toHaveBeenCalledOnce();
     usePairedHost.setState({ host: true, commands: ["project_shared"] }, true);
-    await expect(confirmLeave(d, "openidea", false)).resolves.toBe(false);
+    await expect(confirmLeave(d, "gitidea", false)).resolves.toBe(false);
     expect(d.projectShared).toHaveBeenCalledOnce();
     d.runningProcesses = vi.fn(async () => []);
-    await expect(confirmLeave(d, "openidea", false)).resolves.toBe(false);
+    await expect(confirmLeave(d, "gitidea", false)).resolves.toBe(false);
     expect(d.projectShared).toHaveBeenCalledOnce();
   } finally {
     usePairedHost.setState(null, true);
@@ -379,7 +379,7 @@ it("a leave whose save is already confirmed does not ask whether the project is 
   const { confirmLeave } = await import("../closeGuard");
   const { d } = deps([]);
   d.projectShared = vi.fn(async () => true);
-  await expect(confirmLeave(d, "openidea", false, true)).resolves.toBe(true);
+  await expect(confirmLeave(d, "gitidea", false, true)).resolves.toBe(true);
   expect(d.projectShared).not.toHaveBeenCalled();
 });
 
@@ -395,11 +395,11 @@ it("counts untitled buffers only when leaving for Welcome, and stays when one is
   try {
     // Another project in place keeps the buffer: nothing to ask.
     const kept = deps([]);
-    await expect(confirmLeave(kept.d, "openidea", true)).resolves.toBe(true);
+    await expect(confirmLeave(kept.d, "gitidea", true)).resolves.toBe(true);
     expect(kept.asked).toHaveLength(0);
     // Close Project asks; Save with the Save As cancelled keeps the project open, quietly.
     const left = deps([{ button: "save", checked: false }]);
-    await expect(confirmLeave(left.d, "openidea", false)).resolves.toBe(false);
+    await expect(confirmLeave(left.d, "gitidea", false)).resolves.toBe(false);
     expect(left.asked[0]?.body).toContain("1");
     expect(left.d.saveAll).toHaveBeenCalled();
     // Saved: the project closes.
@@ -407,7 +407,7 @@ it("counts untitled buffers only when leaving for Welcome, and stays when one is
     saved.d.saveAll = async () => {
       untitled = [];
     };
-    await expect(confirmLeave(saved.d, "openidea", false)).resolves.toBe(true);
+    await expect(confirmLeave(saved.d, "gitidea", false)).resolves.toBe(true);
   } finally {
     spy.mockRestore();
   }

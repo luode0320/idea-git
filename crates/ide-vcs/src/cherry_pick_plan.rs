@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::time::SystemTime;
 
-const PLAN: &str = "openidea-cherry-pick.json";
+const PLAN: &str = "gitidea-cherry-pick.json";
 
 #[derive(Clone, Copy, Default)]
 pub struct CherryPickOptions<'a> {

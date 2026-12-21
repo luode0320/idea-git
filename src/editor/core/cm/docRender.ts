@@ -257,7 +257,7 @@ function inlineTagHtml(tag: string, body: string): string {
       return escapeHtml(body);
     case "link":
     case "linkplain":
-      return `<code class="cm-openidea-docLink">${escapeHtml(linkLabel(body))}</code>`;
+      return `<code class="cm-gitidea-docLink">${escapeHtml(linkLabel(body))}</code>`;
     case "value":
       return `<code>${escapeHtml(linkLabel(body))}</code>`;
     case "inheritDoc":

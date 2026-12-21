@@ -35,7 +35,7 @@ function open(reader: boolean, doc = DOC) {
   return view;
 }
 
-const toggles = (v: EditorView) => [...v.dom.querySelectorAll<HTMLElement>(".cm-openidea-docToggle")];
+const toggles = (v: EditorView) => [...v.dom.querySelectorAll<HTMLElement>(".cm-gitidea-docToggle")];
 
 /** Moves the mouse over the line of `line` (1-based). jsdom lays nothing out, so the block under it is given. */
 async function hover(v: EditorView, line: number) {
@@ -46,7 +46,7 @@ async function hover(v: EditorView, line: number) {
 const pressed = (v: EditorView) => toggles(v).map((t) => t.getAttribute("aria-pressed"));
 
 /** Whether the icon area keeps the toggles an icon's width: its spacer is the icon spacer, else none. */
-const hasColumn = (v: EditorView) => !!v.dom.querySelector(".cm-openidea-iconArea .cm-openidea-iconSpacer");
+const hasColumn = (v: EditorView) => !!v.dom.querySelector(".cm-gitidea-iconArea .cm-gitidea-iconSpacer");
 
 /** Opens the file rendering its comments, then brings this one's source back with its pencil. */
 async function openFlippedToSource() {
@@ -158,7 +158,7 @@ it("while off, Toggle Rendered View renders one comment, and its pencil is the w
 
 it("renders an edited comment anew, and an unchanged one as before", async () => {
   const v = open(true);
-  const text = () => v.dom.querySelector(".cm-openidea-renderedDoc")?.textContent ?? "";
+  const text = () => v.dom.querySelector(".cm-gitidea-renderedDoc")?.textContent ?? "";
   expect(text()).toContain("Books a room.");
   const at = v.state.doc.toString().indexOf("room");
   await act(async () => v.dispatch({ changes: { from: at, to: at + 4, insert: "suite" } }));
@@ -193,9 +193,9 @@ it("shows the source of a rendered comment the caret is put inside, as by Find",
 
 it("indents by the code's character width, so a font size change keeps it in line", () => {
   const v = open(true, ["class A {", "\t/**", "\t * Books.", "\t */", "\tvoid book() {}", "}"].join("\n"));
-  const body = v.dom.querySelector<HTMLElement>(".cm-openidea-renderedDoc")!;
+  const body = v.dom.querySelector<HTMLElement>(".cm-gitidea-renderedDoc")!;
   // A tab is a tab size of columns, not one character.
-  expect(body.style.marginLeft).toContain(`${v.state.tabSize} * var(--openidea-space`);
+  expect(body.style.marginLeft).toContain(`${v.state.tabSize} * var(--gitidea-space`);
 });
 
 it("forgets a flip whose comment is deleted, so the feature turns off again", async () => {
@@ -225,7 +225,7 @@ it("does not flip a comment with nothing to render, nor give it an icon", async 
 
 it("draws the section titles and tooltips again in a new UI language", async () => {
   const v = open(true);
-  const title = () => v.dom.querySelector(".cm-openidea-renderedDocSections dt")?.textContent;
+  const title = () => v.dom.querySelector(".cm-gitidea-renderedDocSections dt")?.textContent;
   expect(title()).toBe("Params:");
   await act(async () =>
     useI18n.setState({ locale: "zh", texts: { Params: "参数", "Toggle Rendered View": "切换渲染视图" } }),
@@ -247,7 +247,7 @@ function themeRule(selector: string): CSSStyleDeclaration | null {
 it("gives the rendered comment no vertical margin, which would push the lines below off their numbers", () => {
   open(true);
   // The editor measures a block widget by its border box: a margin is height it never sees.
-  const rule = themeRule(".cm-openidea-renderedDoc")!;
+  const rule = themeRule(".cm-gitidea-renderedDoc")!;
   expect(rule.marginTop || "0").toMatch(/^0(px)?$/);
   expect(rule.marginBottom || "0").toMatch(/^0(px)?$/);
 });
@@ -256,20 +256,20 @@ it("reflows the rendered text, so the source's line breaks do not carry over", (
   open(true);
   // The content is `white-space: pre`, which the widget inherits unless it says otherwise;
   // jsdom does not compute inheritance, so the rule itself is what is checked.
-  expect(themeRule(".cm-openidea-renderedDoc")?.whiteSpace).toBe("normal");
+  expect(themeRule(".cm-gitidea-renderedDoc")?.whiteSpace).toBe("normal");
   // Code blocks keep theirs.
-  expect(themeRule(".cm-openidea-renderedDoc pre")?.whiteSpace).toBe("pre");
+  expect(themeRule(".cm-gitidea-renderedDoc pre")?.whiteSpace).toBe("pre");
 });
 
 it("gives a {@link} the link colour, over the code colour", () => {
   open(true);
-  expect(themeRule(".cm-openidea-renderedDoc code.cm-openidea-docLink")?.color).toBe("var(--accent)");
+  expect(themeRule(".cm-gitidea-renderedDoc code.cm-gitidea-docLink")?.color).toBe("var(--accent)");
 });
 
 it("wraps the rendered text at the visible width, not the longest line's", () => {
   const v = open(true);
-  const body = v.dom.querySelector<HTMLElement>(".cm-openidea-renderedDoc")!;
-  expect(body.style.maxWidth).toContain("var(--openidea-doc-width");
+  const body = v.dom.querySelector<HTMLElement>(".cm-gitidea-renderedDoc")!;
+  expect(body.style.maxWidth).toContain("var(--gitidea-doc-width");
 });
 
 it("keeps a rendered comment between 350 and 680px wide, as IDEA does, whatever the editor's width", () => {
@@ -281,7 +281,7 @@ it("keeps a rendered comment between 350 and 680px wide, as IDEA does, whatever 
 
 it("insets the rendered text 14px from its guide and 12px from its right edge, and draws the guide in its own colour", () => {
   open(true);
-  const rule = themeRule(".cm-openidea-renderedDoc")!;
+  const rule = themeRule(".cm-gitidea-renderedDoc")!;
   // IDEA: LEFT_INSET 14 from the guide's start (the 2px guide plus 12) and RIGHT_INSET 12.
   expect(rule.borderLeftWidth).toBe("2px");
   expect(rule.paddingLeft).toBe("12px");
@@ -292,7 +292,7 @@ it("insets the rendered text 14px from its guide and 12px from its right edge, a
 
 it("leaves the comment as it is when its rendered text is clicked", async () => {
   const v = open(true);
-  const body = v.dom.querySelector<HTMLElement>(".cm-openidea-renderedDoc")!;
+  const body = v.dom.querySelector<HTMLElement>(".cm-gitidea-renderedDoc")!;
   await act(async () => fireEvent.mouseDown(body, { button: 0 }));
   expect(renderedRanges(v.state)).toHaveLength(1);
 });

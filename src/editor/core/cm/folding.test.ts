@@ -53,17 +53,17 @@ const make = () => EditorState.create({ doc: text, extensions: [braces, codeFold
 describe("bottom fold arrows", () => {
   it("collapses the corresponding region and hides nested arrows until expanded", () => {
     const view = new EditorView({ doc: text, extensions: [braces, foldingExtension()], parent: document.body });
-    const bottoms = () => [...view.dom.querySelectorAll<HTMLButtonElement>(".cm-foldGutter .cm-openidea-foldBottom")];
+    const bottoms = () => [...view.dom.querySelectorAll<HTMLButtonElement>(".cm-foldGutter .cm-gitidea-foldBottom")];
     try {
       expect(bottoms()).toHaveLength(2);
       expect(bottoms()[0]!.title).toBe("Collapse");
-      expect(bottoms()[0]!.classList.contains("cm-openidea-foldOnHover")).toBe(true);
+      expect(bottoms()[0]!.classList.contains("cm-gitidea-foldOnHover")).toBe(true);
       bottoms()[1]!.parentElement!.click();
       expect(foldedRanges(view.state).size).toBe(1);
       const fold = foldedRanges(view.state).iter();
       expect([fold.from, fold.to]).toEqual([view.state.doc.line(1).to, text.lastIndexOf("}")]);
       expect(bottoms()).toHaveLength(0);
-      view.dom.querySelector<HTMLButtonElement>(".cm-openidea-foldClosed")!.click();
+      view.dom.querySelector<HTMLButtonElement>(".cm-gitidea-foldClosed")!.click();
       expect(bottoms()).toHaveLength(2);
     } finally {
       view.destroy();
@@ -76,8 +76,8 @@ describe("bottom fold arrows", () => {
   ])("respects outline %s and bottom arrows %s", (outline, bottom) => {
     const view = new EditorView({ doc: text, extensions: [braces, foldingExtension(outline, "always", bottom)] });
     try {
-      expect(view.dom.querySelector(".cm-openidea-foldBottom")).toBeNull();
-      expect(!!view.dom.querySelector(".cm-openidea-foldOpen")).toBe(outline);
+      expect(view.dom.querySelector(".cm-gitidea-foldBottom")).toBeNull();
+      expect(!!view.dom.querySelector(".cm-gitidea-foldOpen")).toBe(outline);
     } finally {
       view.destroy();
     }
@@ -87,8 +87,8 @@ describe("bottom fold arrows", () => {
     const doc = "if (ready) {\n  go();\n} else {\n  wait();\n}";
     const view = new EditorView({ doc, extensions: [javascript(), foldingExtension()] });
     try {
-      const bottom = view.dom.querySelector<HTMLButtonElement>(".cm-openidea-foldBottom")!;
-      expect(bottom.parentElement!.querySelector(".cm-openidea-foldOpen")).not.toBeNull();
+      const bottom = view.dom.querySelector<HTMLButtonElement>(".cm-gitidea-foldBottom")!;
+      expect(bottom.parentElement!.querySelector(".cm-gitidea-foldOpen")).not.toBeNull();
       bottom.click();
       const fold = foldedRanges(view.state).iter();
       expect([fold.from, fold.to]).toEqual([view.state.doc.line(1).to, view.state.doc.line(3).from]);
@@ -114,7 +114,7 @@ describe("bottom fold arrows", () => {
     vi.spyOn(view, "viewportLineBlocks", "get").mockImplementation(() => [view.lineBlockAt(end().from)]);
     try {
       view.dispatch({ effects: StateEffect.appendConfig.of(foldingExtension()) });
-      const bottom = () => view.dom.querySelector<HTMLButtonElement>(".cm-openidea-foldBottom");
+      const bottom = () => view.dom.querySelector<HTMLButtonElement>(".cm-gitidea-foldBottom");
       await vi.waitFor(() => expect(bottom()).not.toBeNull());
       view.dispatch({
         changes: [
@@ -135,8 +135,8 @@ describe("bottom fold arrows", () => {
     const single = foldService.of(() => ({ from: 2, to: 6 }));
     const view = new EditorView({ doc: "a(test)", extensions: [single, foldingExtension()] });
     try {
-      expect(view.dom.querySelector(".cm-openidea-foldOpen")).not.toBeNull();
-      expect(view.dom.querySelector(".cm-openidea-foldBottom")).toBeNull();
+      expect(view.dom.querySelector(".cm-gitidea-foldOpen")).not.toBeNull();
+      expect(view.dom.querySelector(".cm-gitidea-foldBottom")).toBeNull();
     } finally {
       view.destroy();
     }
@@ -146,10 +146,10 @@ describe("bottom fold arrows", () => {
     const doc = "import a;\nimport b;\nimport c;\n";
     const view = new EditorView({ doc, extensions: [foldingExtension(true, "always")] });
     try {
-      expect(view.dom.querySelector(".cm-openidea-foldBottom")).toBeNull();
+      expect(view.dom.querySelector(".cm-gitidea-foldBottom")).toBeNull();
       view.dispatch({ effects: setBackendFolds.of([{ start_line: 0, end_line: 2, kind: "imports" }]) });
-      const bottom = view.dom.querySelector<HTMLButtonElement>(".cm-openidea-foldBottom")!;
-      expect(bottom.classList.contains("cm-openidea-foldOnHover")).toBe(false);
+      const bottom = view.dom.querySelector<HTMLButtonElement>(".cm-gitidea-foldBottom")!;
+      expect(bottom.classList.contains("cm-gitidea-foldOnHover")).toBe(false);
       bottom.click();
       const fold = foldedRanges(view.state).iter();
       expect([fold.from, fold.to]).toEqual([view.state.doc.line(1).to, view.state.doc.line(3).to]);

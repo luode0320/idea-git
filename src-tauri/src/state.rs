@@ -31,7 +31,7 @@ impl std::ops::Deref for AppState {
 
 impl AppState {
     pub fn new(app: AppHandle, local_data_dir: std::path::PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
-        // `OPENIDEA_CONFIG_DIR` / `OPENIDEA_DATA_DIR` move these; an unusable value fails the start.
+        // `GITIDEA_CONFIG_DIR` / `GITIDEA_DATA_DIR` move these; an unusable value fails the start.
         let config_dir = ide_host::data_dirs::config_dir(&app.config().identifier)?;
         let data_dir = ide_host::data_dirs::data_dir(&app.config().identifier)?;
         std::fs::create_dir_all(&config_dir)?;

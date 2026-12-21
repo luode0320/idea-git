@@ -58,7 +58,7 @@ import { chooseRevision } from "./RevisionChooser";
 import { branchRepositoryRoots } from "./repoBranches";
 
 /** Recent branches are kept per repository (unset: the selected one), like IDEA's per-repository reflog. */
-const recentKey = (repo?: string | null) => `openidea.vcs.recentBranches:${repo ?? currentRepoRoot() ?? ""}`;
+const recentKey = (repo?: string | null) => `gitidea.vcs.recentBranches:${repo ?? currentRepoRoot() ?? ""}`;
 
 function readRecent(key: string): string[] | null {
   try {
@@ -1841,13 +1841,13 @@ export async function renameInRepos(name: string, roots: readonly string[], upst
 
 /** Like IDEA (`DvcsBranchManager`, a project service), each repository of a project has its own favorites. */
 const favoritesKey = (project: string | null, repo: string) =>
-  `openidea.vcs.favoriteBranches.v2:${JSON.stringify([project ?? "", repo])}`;
+  `gitidea.vcs.favoriteBranches.v2:${JSON.stringify([project ?? "", repo])}`;
 
 /**
  * Favorites used to be one list per project. A repository without a list of its own still reads
  * it (never writes it), like IDEA's favorites without a repository, which apply to all of them.
  */
-const projectFavoritesKey = (project: string | null) => `openidea.vcs.favoriteBranches:${project ?? ""}`;
+const projectFavoritesKey = (project: string | null) => `gitidea.vcs.favoriteBranches:${project ?? ""}`;
 
 function storedFavorites(key: string): string[] | null {
   try {

@@ -26,7 +26,7 @@ test("an inline change keeps its actions and original code readable at the edito
   await editor.evaluate(
     async (el, { original, content }) => {
       const { view } = (el.querySelector(".cm-content") as HTMLElement & { cmTile: { view: EditorView } }).cmTile;
-      view.dom.style.setProperty("--openidea-editor-font-size", "18px");
+      view.dom.style.setProperty("--gitidea-editor-font-size", "18px");
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content }, selection: { anchor: 0 } });
       window.__ipc.handlers.vcs_line_hunks = () => [
         { kind: "modified", start: 4, lines: 1, oldStart: 4, oldLines: 1, oldText: original + "\n" },
@@ -158,12 +158,12 @@ test("stages and unstages a mixed gutter change and rolls back to the index", as
     const { view } = (el as HTMLElement & { cmTile: { view: EditorView } }).cmTile;
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
   }, surround(staged));
-  await expect(editor.locator(".cm-openidea-lane").getByTitle("Staged changes", { exact: true })).toBeVisible();
+  await expect(editor.locator(".cm-gitidea-lane").getByTitle("Staged changes", { exact: true })).toBeVisible();
   await content.evaluate((el, text) => {
     const { view } = (el as HTMLElement & { cmTile: { view: EditorView } }).cmTile;
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
   }, surround(working));
-  await editor.locator(".cm-openidea-lane").getByTitle("Staged and unstaged changes", { exact: true }).click();
+  await editor.locator(".cm-gitidea-lane").getByTitle("Staged and unstaged changes", { exact: true }).click();
   const mixed = page.getByRole("dialog", { name: "Staged and unstaged changes" });
   await expect(mixed.getByRole("region", { name: "HEAD" })).toHaveText(head);
   await expect(mixed.getByRole("region", { name: "Staged (index)" })).toHaveText(staged);
@@ -196,7 +196,7 @@ test("stages and unstages a mixed gutter change and rolls back to the index", as
     .poll(() => ipcCalls(page, "vcs_save_staged_text"))
     .toEqual([{ path, text: surround(working), version: "1" }]);
   await fragment.getByRole("button", { name: "Close", exact: true }).last().click();
-  await editor.locator(".cm-openidea-lane").getByTitle("Staged changes", { exact: true }).click();
+  await editor.locator(".cm-gitidea-lane").getByTitle("Staged changes", { exact: true }).click();
   const stagedOnly = page.getByRole("dialog", { name: "Staged changes", exact: true });
   await expect(stagedOnly.getByRole("button", { name: "Rollback" })).toBeDisabled();
   await expect(editor.getByText(working, { exact: true })).toBeVisible();

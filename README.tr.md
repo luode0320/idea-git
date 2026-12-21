@@ -58,11 +58,11 @@ Yukarı akış OpenIDEA'dan farklı olarak bu depo, Git iş akışına odaklanan
 
 ## Desteklenen platformlar
 
-| Platform | Mimari |
-| --- | --- |
-| macOS 11+ | Apple Silicon (arm64), Intel (x64) |
-| Windows 10/11 | x64, arm64 |
-| Linux | x64, arm64 |
+| Platform      | Mimari                             |
+| ------------- | ---------------------------------- |
+| macOS 11+     | Apple Silicon (arm64), Intel (x64) |
+| Windows 10/11 | x64, arm64                         |
+| Linux         | x64, arm64                         |
 
 Sürümler güncelleme bildirimi içerir; uygulama güncellemeleri kendisi denetleyebilir.
 
@@ -102,15 +102,15 @@ IPC türlerini değiştirdikten sonra `pnpm gen:bindings` çalıştırın ve `sr
 
 ## Proje yapısı
 
-| Yol | Açıklama |
-| --- | --- |
-| `crates/ide-*` | Rust arka ucu, her alan için bir crate (`ide-vcs`, `ide-host`, `ide-core`, …) |
-| `src-tauri/` | Tauri masaüstü kabuğu ve IPC yapıştırıcı katmanı |
-| `src/` | Ön yüz çalışma tezgâhı (React + CSS Modules) |
-| `src/features/` | `activate()` dışa aktaran özellikler |
-| `languages/` | Dil tanımları (algılama, yorumlar, sözdizimi desteği) |
-| `e2e/` | Playwright arayüz testleri |
-| `fixtures/` | Örnek ve test projeleri |
+| Yol             | Açıklama                                                                      |
+| --------------- | ----------------------------------------------------------------------------- |
+| `crates/ide-*`  | Rust arka ucu, her alan için bir crate (`ide-vcs`, `ide-host`, `ide-core`, …) |
+| `src-tauri/`    | Tauri masaüstü kabuğu ve IPC yapıştırıcı katmanı                              |
+| `src/`          | Ön yüz çalışma tezgâhı (React + CSS Modules)                                  |
+| `src/features/` | `activate()` dışa aktaran özellikler                                          |
+| `languages/`    | Dil tanımları (algılama, yorumlar, sözdizimi desteği)                         |
+| `e2e/`          | Playwright arayüz testleri                                                    |
+| `fixtures/`     | Örnek ve test projeleri                                                       |
 
 ## Yukarı akışla ilişkisi
 

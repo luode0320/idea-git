@@ -26,20 +26,20 @@ describe("viewer font", () => {
       });
       views.push(view);
       const root = () => document.documentElement.style;
-      expect(root().getPropertyValue("--openidea-editor-font")).toContain("Fira Code");
-      expect(root().getPropertyValue("--openidea-editor-font-size")).toBe("16px");
-      expect(root().getPropertyValue("--openidea-editor-line-height")).toBe("22px");
+      expect(root().getPropertyValue("--gitidea-editor-font")).toContain("Fira Code");
+      expect(root().getPropertyValue("--gitidea-editor-font-size")).toBe("16px");
+      expect(root().getPropertyValue("--gitidea-editor-line-height")).toBe("22px");
       // The pane keeps none of its own, so it inherits every change.
-      expect(view.dom.style.getPropertyValue("--openidea-editor-font")).toBe("");
-      expect(view.dom.style.getPropertyValue("--openidea-editor-font-size")).toBe("");
+      expect(view.dom.style.getPropertyValue("--gitidea-editor-font")).toBe("");
+      expect(view.dom.style.getPropertyValue("--gitidea-editor-font-size")).toBe("");
 
       setEditor({ fontSize: 11 });
-      expect(root().getPropertyValue("--openidea-editor-font")).toBe("");
-      expect(root().getPropertyValue("--openidea-editor-font-size")).toBe("11px");
-      expect(root().getPropertyValue("--openidea-editor-line-height")).toBe("");
+      expect(root().getPropertyValue("--gitidea-editor-font")).toBe("");
+      expect(root().getPropertyValue("--gitidea-editor-font-size")).toBe("11px");
+      expect(root().getPropertyValue("--gitidea-editor-line-height")).toBe("");
     } finally {
       stop();
     }
-    expect(document.documentElement.style.getPropertyValue("--openidea-editor-font-size")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--gitidea-editor-font-size")).toBe("");
   });
 });

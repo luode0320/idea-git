@@ -9,7 +9,7 @@ import { lockDragCursor } from "@/ui";
 import { tx } from "@/platform/i18n";
 import styles from "./EditorArea.module.css";
 
-const KEY = "openidea.editor.sideTabsWidth";
+const KEY = "gitidea.editor.sideTabsWidth";
 const MIN_WIDTH = 80;
 const MAX_WIDTH = 800;
 const KEY_STEP = 16;

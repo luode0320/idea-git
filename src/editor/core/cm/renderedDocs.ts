@@ -320,24 +320,24 @@ class DocWidget extends WidgetType {
     const doc = renderCached(this.style, this.text) ?? { description: "", sections: [] };
     const titles = doc.sections.map(sectionTitle);
     const dom = document.createElement("div");
-    dom.className = "cm-openidea-renderedDoc";
+    dom.className = "cm-gitidea-renderedDoc";
     // In columns of the code's font (`spaceWidth`): the DOM stays right through a font
     // size change or zoom, which does not draw the widget again.
     const left = `(${this.indent} * ${SPACE} + ${LINE_INSET}px)`;
     dom.style.marginLeft = `calc${left}`;
     // The content is as wide as its longest line; the comment wraps at `docBlockWidth` instead,
     // which its indent is part of, as in IDEA. The widest one until the editor is measured.
-    dom.style.maxWidth = `calc(var(--openidea-doc-width, ${DOC_MAX_WIDTH}px) - ${left})`;
+    dom.style.maxWidth = `calc(var(--gitidea-doc-width, ${DOC_MAX_WIDTH}px) - ${left})`;
     dom.setAttribute("role", "note");
     if (doc.description) {
       const body = document.createElement("div");
-      body.className = "cm-openidea-renderedDocBody";
+      body.className = "cm-gitidea-renderedDocBody";
       body.innerHTML = doc.description;
       dom.appendChild(body);
     }
     if (doc.sections.length) {
       const list = document.createElement("dl");
-      list.className = "cm-openidea-renderedDocSections";
+      list.className = "cm-gitidea-renderedDocSections";
       doc.sections.forEach((section, s) => {
         section.rows.forEach((row, i) => {
           const title = document.createElement("dt");
@@ -353,13 +353,13 @@ class DocWidget extends WidgetType {
           if (row.type !== null) {
             if (row.name !== null) value.appendChild(document.createTextNode(" "));
             const type = document.createElement("code");
-            type.className = "cm-openidea-docType";
+            type.className = "cm-gitidea-docType";
             type.textContent = row.type;
             value.appendChild(type);
           }
           if ((row.name !== null || row.type !== null) && row.html) value.appendChild(document.createTextNode(" – "));
           const text = document.createElement("span");
-          text.className = "cm-openidea-renderedDocText";
+          text.className = "cm-gitidea-renderedDocText";
           text.innerHTML = row.html;
           value.appendChild(text);
           list.appendChild(value);
@@ -402,7 +402,7 @@ class ToggleMarker extends GutterMarker {
     const button = document.createElement("button");
     button.type = "button";
     button.tabIndex = -1;
-    button.className = "cm-openidea-docToggle";
+    button.className = "cm-gitidea-docToggle";
     button.title = this.label;
     button.setAttribute("aria-label", this.label);
     button.setAttribute("aria-pressed", String(this.rendered));
@@ -724,7 +724,7 @@ const toggleSource = iconAreaSource.of({
   // text does not shift; it shares the icon area with the run and inheritance icons.
   reserve: (state) => placedComments(state).length > 0,
   mousedown(view, block, event) {
-    const target = event.target instanceof Element ? event.target.closest(".cm-openidea-docToggle") : null;
+    const target = event.target instanceof Element ? event.target.closest(".cm-gitidea-docToggle") : null;
     if (event.button !== 0 || !target) return false;
     // A file that renders none may not have been scanned since its last edit: the flip
     // must land on where its comment starts now.
@@ -839,7 +839,7 @@ export function docBlockWidth(visible: number): number {
 }
 
 /**
- * Publishes on the content the width of a rendered comment, `--openidea-doc-width`, from
+ * Publishes on the content the width of a rendered comment, `--gitidea-doc-width`, from
  * the visible width of the text area (`docBlockWidth`). A block widget is as wide as the
  * content, which without soft wraps is as wide as the longest line, so a rendered comment
  * needs it to wrap where the reader can see.
@@ -860,8 +860,7 @@ const docMetrics = ViewPlugin.fromClass(
         write: (width, view) => {
           const style = view.contentDOM.style;
           const value = `${docBlockWidth(Math.floor(width))}px`;
-          if (style.getPropertyValue("--openidea-doc-width") !== value)
-            style.setProperty("--openidea-doc-width", value);
+          if (style.getPropertyValue("--gitidea-doc-width") !== value) style.setProperty("--gitidea-doc-width", value);
         },
       });
     }
@@ -869,7 +868,7 @@ const docMetrics = ViewPlugin.fromClass(
 );
 
 const docsTheme = EditorView.theme({
-  ".cm-openidea-renderedDoc": {
+  ".cm-gitidea-renderedDoc": {
     // No vertical margin: the editor measures a block widget by its border box, so a
     // margin would push every line below it away from its line number.
     margin: "0",
@@ -892,9 +891,9 @@ const docsTheme = EditorView.theme({
     WebkitUserSelect: "text",
     userSelect: "text",
   },
-  ".cm-openidea-renderedDoc p": { margin: "0 0 6px" },
-  ".cm-openidea-renderedDoc p:last-child": { marginBottom: "0" },
-  ".cm-openidea-renderedDoc code": {
+  ".cm-gitidea-renderedDoc p": { margin: "0 0 6px" },
+  ".cm-gitidea-renderedDoc p:last-child": { marginBottom: "0" },
+  ".cm-gitidea-renderedDoc code": {
     fontFamily: "var(--font-mono)",
     fontSize: "0.92em",
     color: "var(--syn-doc-comment-tag-value)",
@@ -903,7 +902,7 @@ const docsTheme = EditorView.theme({
     background: "var(--bg-elev)",
     border: "1px solid var(--border)",
   },
-  ".cm-openidea-renderedDoc pre": {
+  ".cm-gitidea-renderedDoc pre": {
     margin: "0 0 6px",
     whiteSpace: "pre",
     padding: "6px 8px",
@@ -911,21 +910,21 @@ const docsTheme = EditorView.theme({
     borderRadius: "var(--radius-small)",
     background: "var(--bg-elev)",
   },
-  ".cm-openidea-renderedDoc pre code": { padding: "0", background: "none", border: "none" },
-  ".cm-openidea-renderedDoc ul, .cm-openidea-renderedDoc ol": { margin: "0 0 6px", paddingLeft: "20px" },
+  ".cm-gitidea-renderedDoc pre code": { padding: "0", background: "none", border: "none" },
+  ".cm-gitidea-renderedDoc ul, .cm-gitidea-renderedDoc ol": { margin: "0 0 6px", paddingLeft: "20px" },
   // As specific as the code rule it must beat, or a link takes the plain code colour.
-  ".cm-openidea-renderedDoc code.cm-openidea-docLink": { color: "var(--accent)" },
-  ".cm-openidea-renderedDocSections": {
+  ".cm-gitidea-renderedDoc code.cm-gitidea-docLink": { color: "var(--accent)" },
+  ".cm-gitidea-renderedDocSections": {
     display: "grid",
     gridTemplateColumns: "max-content 1fr",
     gap: "2px 8px",
     margin: "8px 0 0",
   },
-  ".cm-openidea-renderedDoc code.cm-openidea-docType": { color: "var(--syn-doc-comment)" },
-  ".cm-openidea-renderedDocSections dt": { color: "var(--syn-doc-comment)" },
-  ".cm-openidea-renderedDocSections dd": { margin: "0" },
-  ".cm-openidea-renderedDocText p": { display: "inline", margin: "0" },
-  ".cm-openidea-docToggle": {
+  ".cm-gitidea-renderedDoc code.cm-gitidea-docType": { color: "var(--syn-doc-comment)" },
+  ".cm-gitidea-renderedDocSections dt": { color: "var(--syn-doc-comment)" },
+  ".cm-gitidea-renderedDocSections dd": { margin: "0" },
+  ".cm-gitidea-renderedDocText p": { display: "inline", margin: "0" },
+  ".cm-gitidea-docToggle": {
     // At the comment's first line, at the right of the icon area (IDEA aligns it right).
     alignSelf: "flex-start",
     marginLeft: "auto",
@@ -933,15 +932,15 @@ const docsTheme = EditorView.theme({
     alignItems: "center",
     justifyContent: "center",
     // An icon's width, like the other icons of the area, so showing it doesn't widen the area.
-    width: "var(--openidea-gutter-icon-size, 14px)",
-    height: "var(--openidea-editor-line-height, var(--lh-code))",
+    width: "var(--gitidea-gutter-icon-size, 14px)",
+    height: "var(--gitidea-editor-line-height, var(--lh-code))",
     padding: "0",
     border: "none",
     background: "none",
     color: "var(--fg-muted)",
     cursor: "pointer",
   },
-  ".cm-openidea-docToggle:hover": { color: "var(--fg-strong)" },
+  ".cm-gitidea-docToggle:hover": { color: "var(--fg-strong)" },
 });
 
 /** Installed always; a file without doc comments gets no column and no decorations. */

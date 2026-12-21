@@ -5,10 +5,10 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.example</groupId>
-  <artifactId>openidea-fixture-multimodule</artifactId>
+  <artifactId>gitidea-fixture-multimodule</artifactId>
   <version>0.1.0</version>
   <packaging>pom</packaging>
-  <description>OpenIDEA QA fixture: two Maven modules, one depending on the other and on a library</description>
+  <description>GitIDEA QA fixture: two Maven modules, one depending on the other and on a library</description>
 
   <modules>
     <module>core</module>

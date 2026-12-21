@@ -8,8 +8,8 @@ const MAX_SCROLLBACK_BYTES: usize = 256 * 1024;
 const TRIM_SLACK: usize = 128 * 1024;
 /// Maximum incomplete OSC sequence buffered across chunks.
 const MAX_OSC_TAIL: usize = 2048;
-/// PowerShell / OpenIDEA clear-scrollback OSC marker.
-const CLEAR_MARKER: &str = "\x1b]133;OpenIDEA;ClearScrollback\x07";
+/// PowerShell / GitIDEA clear-scrollback OSC marker.
+const CLEAR_MARKER: &str = "\x1b]133;GitIDEA;ClearScrollback\x07";
 const CLEAR_CSI: &str = "\x1b[3J";
 
 const ALT_ON: [&str; 3] = ["\x1b[?1049h", "\x1b[?1047h", "\x1b[?47h"];

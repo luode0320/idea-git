@@ -40,7 +40,7 @@ function useOpenProjects(): OpenProject[] {
         .catch(() => undefined);
     };
     // On the phone the desktop says when a project opens or closes there.
-    const off = import.meta.env.VITE_OPENIDEA_PHONE ? onPhoneProjectsChanged(load) : undefined;
+    const off = import.meta.env.VITE_GITIDEA_PHONE ? onPhoneProjectsChanged(load) : undefined;
     load();
     return () => {
       request++;
@@ -62,7 +62,7 @@ export function ProjectPopup({ anchor, onClose }: ProjectPopupProps) {
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const phone = useFormFactor((s) => s.formFactor === "phone");
-  const canClose = !!import.meta.env.VITE_OPENIDEA_PHONE && phoneServes("mobile_close_project");
+  const canClose = !!import.meta.env.VITE_GITIDEA_PHONE && phoneServes("mobile_close_project");
 
   const entries = useMemo<Entry[]>(() => {
     const groups = groupProjects(recent, openProjects);
@@ -87,7 +87,7 @@ export function ProjectPopup({ anchor, onClose }: ProjectPopupProps) {
     onClose();
     if (e.kind === "action") void executeAction(e.id);
     // An open project goes to its window; the phone opens it alongside the desktop's.
-    else if (e.open && !import.meta.env.VITE_OPENIDEA_PHONE)
+    else if (e.open && !import.meta.env.VITE_GITIDEA_PHONE)
       void call(commands.windowOpenProject(e.m.project.path, false, [], false)).catch(() => undefined);
     else void openRecent(e.m.project, override);
   };
@@ -224,7 +224,7 @@ export function ProjectPopup({ anchor, onClose }: ProjectPopupProps) {
           </div>
         )}
       </div>
-      {import.meta.env.VITE_OPENIDEA_PHONE && <PhoneLinkStatus />}
+      {import.meta.env.VITE_GITIDEA_PHONE && <PhoneLinkStatus />}
     </PickerPopup>
   );
 }

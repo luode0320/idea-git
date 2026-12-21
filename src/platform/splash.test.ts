@@ -25,22 +25,22 @@ it("stays up, under dialogs, until a question asked while the window opens is an
   hideSplash();
   const events: string[] = [];
   const record = (e: Event) => events.push(e.type);
-  window.addEventListener("openidea:boot-question", record);
-  window.addEventListener("openidea:boot-answer", record);
+  window.addEventListener("gitidea:boot-question", record);
+  window.addEventListener("gitidea:boot-answer", record);
   try {
     askOverSplash(question);
     expect(splash()?.classList.contains("splash-under-dialogs")).toBe(true);
     // The startup timeout pauses while the user answers.
-    expect(events).toEqual(["openidea:boot-question"]);
+    expect(events).toEqual(["gitidea:boot-question"]);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(splash()).not.toBeNull();
     answer(false);
     await vi.advanceTimersByTimeAsync(1000);
     expect(splash()).toBeNull();
-    expect(events).toEqual(["openidea:boot-question", "openidea:boot-answer"]);
+    expect(events).toEqual(["gitidea:boot-question", "gitidea:boot-answer"]);
   } finally {
-    window.removeEventListener("openidea:boot-question", record);
-    window.removeEventListener("openidea:boot-answer", record);
+    window.removeEventListener("gitidea:boot-question", record);
+    window.removeEventListener("gitidea:boot-answer", record);
   }
 });
 

@@ -61,7 +61,7 @@ fn effective_python(project: &crate::Project, near: Option<&Path>) -> Option<Pat
 fn render(python: &Path, path: &Path, text: &str, cancel: Option<&CancellationToken>) -> IdeResult<String> {
     // `-c` puts the working directory first on `sys.path`: an empty one shadows nothing.
     let dir = tempfile::Builder::new()
-        .prefix("openidea-rst-")
+        .prefix("gitidea-rst-")
         .tempdir()
         .map_err(|e| IdeError::internal(format!("cannot create a folder to run docutils in: {e}")))?;
     let mut cmd = Command::new(python);

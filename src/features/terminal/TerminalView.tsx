@@ -26,7 +26,7 @@ import {
 import styles from "./Terminal.module.css";
 
 /** 标签页签的 DOM id 前缀，用于 aria-labelledby / aria-controls。 */
-const TAB_PREFIX = "openidea-terminal";
+const TAB_PREFIX = "gitidea-terminal";
 
 /** 标签的 tooltip：标题与工作目录（标题被省略时也给出完整标题）。 */
 function tabTooltip(tab: TerminalTab, sessions: Parameters<typeof tabTitle>[1]): string | undefined {

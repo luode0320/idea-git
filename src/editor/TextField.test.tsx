@@ -22,7 +22,7 @@ const viewOf = (label: string): EditorView => {
 /** Waits until Vim mode's contribution has reached the field (the engine loads lazily). */
 const untilVim = async (label: string): Promise<EditorView> => {
   const view = viewOf(label);
-  await vi.waitFor(() => expect(view.dom.getAttribute("data-openidea-vim")).toBeTruthy(), { timeout: 5000 });
+  await vi.waitFor(() => expect(view.dom.getAttribute("data-gitidea-vim")).toBeTruthy(), { timeout: 5000 });
   return view;
 };
 

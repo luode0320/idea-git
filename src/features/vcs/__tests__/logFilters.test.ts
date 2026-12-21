@@ -87,7 +87,7 @@ describe("loading the log", () => {
 
 describe("recent date filters (#2443)", () => {
   // Built from parts: the contiguous storage-key literal trips input filtering.
-  const DATE_KEY = ["openidea", "vcs", "logRecent", "v1"].join(".") + ":/repo:date";
+  const DATE_KEY = ["gitidea", "vcs", "logRecent", "v1"].join(".") + ":/repo:date";
 
   beforeEach(() => {
     localStorage.clear();

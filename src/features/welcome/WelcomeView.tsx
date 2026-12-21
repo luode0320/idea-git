@@ -8,7 +8,7 @@ import { useProject } from "@/platform/project";
 import { Icon, IconButton, Menu, Spinner, type MenuItem, Button, T } from "@/ui";
 import { useSettingsPages } from "@/workbench/contributions";
 import { ErrorBoundary, Slot } from "@/workbench/ErrorBoundary";
-import logo from "@/assets/openidea-logo.svg";
+import logo from "@/assets/gitidea-logo.svg";
 import { CustomizePage } from "./CustomizePage";
 import { ProjectsPage } from "./ProjectsPage";
 import { loadRecent, useRecent } from "./recent";

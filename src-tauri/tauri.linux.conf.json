@@ -17,8 +17,8 @@
   },
   "bundle": {
     "linux": {
-      "deb": { "desktopTemplate": "linux/openidea.desktop.hbs" },
-      "rpm": { "desktopTemplate": "linux/openidea.desktop.hbs" }
+      "deb": { "desktopTemplate": "linux/gitidea.desktop.hbs" },
+      "rpm": { "desktopTemplate": "linux/gitidea.desktop.hbs" }
     }
   }
 }

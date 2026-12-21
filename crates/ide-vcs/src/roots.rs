@@ -642,7 +642,7 @@ mod tests {
         let docs = mono.join("docs");
         std::fs::create_dir_all(&docs).unwrap();
         let container = base.join("ws");
-        let links = container.join(".openidea/agent-root");
+        let links = container.join(".gitidea/agent-root");
         std::fs::create_dir_all(&links).unwrap();
         for (name, target) in [("api", &api), ("web", &web), ("plain", &plain), ("docs", &docs)] {
             std::os::unix::fs::symlink(target, links.join(name)).unwrap();

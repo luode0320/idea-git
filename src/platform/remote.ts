@@ -204,7 +204,7 @@ export interface RecentRemote {
   openedAtMs: number;
 }
 
-const RECENT_KEY = "openidea.remote.recent";
+const RECENT_KEY = "gitidea.remote.recent";
 
 /** An entry as stored: before WSL it carried `sshConfig` instead of `target`. */
 function normalize(entry: RecentRemote & { sshConfig?: string }): RecentRemote | null {

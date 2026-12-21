@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 const host = process.env.TAURI_DEV_HOST;
-const webServer = process.env.OPENIDEA_WEB_SERVER;
+const webServer = process.env.GITIDEA_WEB_SERVER;
 
 const VIRTUAL_MDX_GUEST = "virtual:mdx-guest-bundle";
 const RESOLVED_MDX_GUEST = `\0${VIRTUAL_MDX_GUEST}`;
@@ -38,7 +38,7 @@ function mdxGuestBundlePlugin(): Plugin {
           sourcemap: false,
           lib: {
             entry: guestEntry,
-            name: "__OpenIdeaMdxGuest",
+            name: "__GitIdeaMdxGuest",
             formats: ["iife"],
             fileName: () => "mdx-guest.js",
           },
@@ -50,14 +50,14 @@ function mdxGuestBundlePlugin(): Plugin {
         }
         const chunk = roll.output.find((item) => item.type === "chunk");
         if (!chunk) throw new Error("No JS chunk produced for mdxGuest.tsx");
-        return `window.__OPENIDEA_MDX_SANDBOX__ = true;\n${chunk.code}`;
+        return `window.__GITIDEA_MDX_SANDBOX__ = true;\n${chunk.code}`;
       });
     }
     return cachedBundlePromise;
   };
 
   return {
-    name: "openidea:mdx-guest-bundle",
+    name: "gitidea:mdx-guest-bundle",
     resolveId(id) {
       if (id === VIRTUAL_MDX_GUEST) return RESOLVED_MDX_GUEST;
       return null;
@@ -81,7 +81,7 @@ export default defineConfig(() => ({
   // WebKit needs the phone viewport before it paints the splash or measures the safe areas.
   define: {
     "import.meta.env.VITE_VIEWPORT": JSON.stringify(
-      process.env.VITE_OPENIDEA_PHONE
+      process.env.VITE_GITIDEA_PHONE
         ? "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
         : "width=device-width, initial-scale=1.0",
     ),

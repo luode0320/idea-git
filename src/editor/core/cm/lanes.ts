@@ -9,7 +9,7 @@ import { gutterLaneMarkers, scrollbarMarks, type ScrollbarMark } from "@/editor/
 import { lockScrollbarCursor } from "@/ui/dragCursor";
 
 export const changeLane: Extension = gutter({
-  class: "cm-openidea-lane",
+  class: "cm-gitidea-lane",
   markers: (view) => view.state.facet(gutterLaneMarkers),
 });
 
@@ -81,10 +81,10 @@ class OverviewLane {
   constructor(private view: EditorView) {
     this.scroller = view.scrollDOM;
     this.dom = document.createElement("div");
-    this.dom.className = "cm-openidea-overview";
+    this.dom.className = "cm-gitidea-overview";
     this.dom.setAttribute("aria-hidden", "true");
     this.thumb = document.createElement("div");
-    this.thumb.className = "cm-openidea-overviewThumb";
+    this.thumb.className = "cm-gitidea-overviewThumb";
     this.dom.addEventListener("mousedown", this.onMouseDown);
     this.thumb.addEventListener("mousedown", this.onThumbMouseDown);
     view.dom.addEventListener("mousemove", this.onPointerMove);
@@ -180,7 +180,7 @@ class OverviewLane {
           const kind = r.mark.kind ?? "line";
           const minHeight = `${MIN_MARK_HEIGHT[kind]}px`;
           el.className =
-            kind === "line" ? "cm-openidea-overviewMark" : `cm-openidea-overviewMark cm-openidea-overviewMark-${kind}`;
+            kind === "line" ? "cm-gitidea-overviewMark" : `cm-gitidea-overviewMark cm-gitidea-overviewMark-${kind}`;
           // Keep the minimum-height dash visible at the bottom, including during resize.
           el.style.top = `clamp(0px, ${r.top}${unit}, calc(100% - ${minHeight}))`;
           el.style.minHeight = minHeight;
@@ -191,7 +191,7 @@ class OverviewLane {
           frag.appendChild(el);
         }
         const c = document.createElement("div");
-        c.className = "cm-openidea-overviewCaret";
+        c.className = "cm-gitidea-overviewCaret";
         c.style.top = `${caret}${unit}`;
         frag.appendChild(c);
         frag.appendChild(this.thumb);
@@ -232,7 +232,7 @@ class OverviewLane {
       write: ({ thumb, over, bottomInset, checkPassThrough }) => {
         this.dom.style.bottom = `${bottomInset}px`;
         this.thumb.style.display = thumb ? "" : "none";
-        if (checkPassThrough) this.dom.classList.toggle("cm-openidea-overview-onThumb", over);
+        if (checkPassThrough) this.dom.classList.toggle("cm-gitidea-overview-onThumb", over);
         if (!thumb) return;
         this.thumb.style.transform = `translateY(${thumb.top}px)`;
         if (thumb.height !== this.lastThumbHeight) {
@@ -257,7 +257,7 @@ class OverviewLane {
       const y = p.y - s.getBoundingClientRect().top;
       over = !!thumb && p.x >= lane.left + 6 && p.x <= lane.right && y >= thumb.top && y <= thumb.bottom;
     }
-    this.dom.classList.toggle("cm-openidea-overview-onThumb", over);
+    this.dom.classList.toggle("cm-gitidea-overview-onThumb", over);
   }
 
   private onPointerMove = (e: MouseEvent) => {
@@ -331,7 +331,7 @@ class OverviewLane {
       }
       return;
     }
-    const marks = [...this.dom.querySelectorAll<HTMLElement>(".cm-openidea-overviewMark")].map((el) => {
+    const marks = [...this.dom.querySelectorAll<HTMLElement>(".cm-gitidea-overviewMark")].map((el) => {
       const r = el.getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, pos: Number(el.dataset.pos) };
     });
@@ -370,5 +370,5 @@ class OverviewLane {
 
 export const overviewLane: Extension = [
   ViewPlugin.define((view) => new OverviewLane(view)),
-  EditorView.editorAttributes.of({ class: "cm-openidea-withOverview" }),
+  EditorView.editorAttributes.of({ class: "cm-gitidea-withOverview" }),
 ];

@@ -7,7 +7,7 @@
  */
 import styles from "./pointerDrag.module.css";
 
-/** What is dragged: `type` is matched by targets (e.g. `application/x-openidea-editor-tab`). */
+/** What is dragged: `type` is matched by targets (e.g. `application/x-gitidea-editor-tab`). */
 export interface DragData {
   type: string;
   payload: string;
@@ -16,12 +16,12 @@ export interface DragData {
 }
 
 /** Project files dragged from the Project view: `payload` is the paths joined by `\n`, folders ending with `/`. */
-export const FILES_DRAG = "application/x-openidea-files";
+export const FILES_DRAG = "application/x-gitidea-files";
 /**
  * Changed files dragged from the Commit tool window's Changes tree: `payload` is the absolute
  * paths joined by `\n`. A change list takes them into it; the agent composer references them.
  */
-export const CHANGES_DRAG = "application/x-openidea-changes";
+export const CHANGES_DRAG = "application/x-gitidea-changes";
 
 export interface DropTarget {
   accepts(type: string, data: DragData): boolean;

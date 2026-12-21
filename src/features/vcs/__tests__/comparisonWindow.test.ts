@@ -34,7 +34,7 @@ it("hands Jump to Source to the project window's editor", async () => {
     expect(local.openFile).not.toHaveBeenCalled();
     expect(emitted).toHaveBeenCalledWith(
       expect.objectContaining({
-        event: "openidea://diff/open-source",
+        event: "gitidea://diff/open-source",
         payload: { path: "/repo/app/src/a.ts", options },
       }),
     );

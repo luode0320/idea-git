@@ -76,9 +76,9 @@ describe("main menu model", () => {
           {
             kind: "action",
             id: "file.openRecentProject",
-            label: "openidea  —  ~/openidea",
+            label: "gitidea  —  ~/gitidea",
             hint: null,
-            arg: "/p/openidea",
+            arg: "/p/gitidea",
             checked: null,
           },
           { kind: "placeholder", id: "recent.none", label: "No Recent Projects" },
@@ -92,8 +92,8 @@ describe("main menu model", () => {
     expect(sub[0]).toEqual({
       kind: "action",
       action: "file.openRecentProject",
-      arg: "/p/openidea",
-      label: "openidea  —  ~/openidea",
+      arg: "/p/gitidea",
+      label: "gitidea  —  ~/gitidea",
     });
     expect(sub[1]).toMatchObject({ label: "No Recent Projects", disabled: true });
   });

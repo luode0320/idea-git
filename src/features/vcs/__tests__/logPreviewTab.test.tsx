@@ -71,7 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  localStorage.removeItem("openidea.diff.allInOne");
+  localStorage.removeItem("gitidea.diff.allInOne");
   useGitLog.setState({ commits: [], selection: [], selected: null, filters: emptyFilters() });
   useLogOptions.setState({ ...DEFAULT_LOG_OPTIONS });
   useProject.setState({ settings: null });
@@ -142,7 +142,7 @@ describe("Git Log selection preview", () => {
 
   it("still previews when an all-in-one diff opens a tab despite the setting", async () => {
     diffAsEditorTab(false);
-    localStorage.setItem("openidea.diff.allInOne", "true");
+    localStorage.setItem("gitidea.diff.allInOne", "true");
     render(<CommitDetails commits={[commit]} />);
     await selectSecondFile();
     expect(openInput).toHaveBeenCalledTimes(1);

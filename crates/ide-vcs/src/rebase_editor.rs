@@ -72,7 +72,7 @@ pub enum RebaseTodoRow {
 }
 
 // Git removes the saved drafts when it removes its rebase state.
-const EDITOR_MARKER: &str = "rebase-merge/openidea-editor";
+const EDITOR_MARKER: &str = "rebase-merge/gitidea-editor";
 const EDITOR_COMMENT: &str = "\u{1}";
 const EDITOR_COMMENT_CONFIG: &str = "core.commentChar=\u{1}";
 const SCISSORS: &str = "------------------------ >8 ------------------------";
@@ -84,9 +84,9 @@ struct SavedEditor {
 
 // Blank lines keep the editor tied to the host's output pipe and are dropped by the reader.
 const EDITOR: &str = r#"set -e
-dir=$OPENIDEA_GIT_EDITOR_DIR
+dir=$GITIDEA_GIT_EDITOR_DIR
 cp -- "$2" "$dir/input"
-printf '\n%s:%s\n' "$OPENIDEA_GIT_EDITOR_SIGNAL" "$1"
+printf '\n%s:%s\n' "$GITIDEA_GIT_EDITOR_SIGNAL" "$1"
 while [ -d "$dir" ] && [ ! -f "$dir/reply" ] && [ ! -f "$dir/cancel" ]; do
     sleep 0.1
     printf '\n'
@@ -158,19 +158,19 @@ impl Repo {
         out: &dyn Fn(String),
         edit: &dyn Fn(RebaseEdit) -> Option<RebaseEditorReply>,
     ) -> IdeResult<()> {
-        let session = tempfile::Builder::new().prefix("openidea-git-editor-").tempdir()?;
+        let session = tempfile::Builder::new().prefix("gitidea-git-editor-").tempdir()?;
         let dir = session.path();
         let script = dir.join("editor.sh");
         fs::write(&script, EDITOR)?;
         let sequence = format!("sh {} plan", ops::quote_for_shell(&script));
         let message = format!("sh {} message", ops::quote_for_shell(&script));
-        let signal = dir.file_name().and_then(OsStr::to_str).unwrap_or("openidea-git-editor");
+        let signal = dir.file_name().and_then(OsStr::to_str).unwrap_or("gitidea-git-editor");
         let dir_env = dir.to_string_lossy().replace('\\', "/");
         let env = [
             ("GIT_SEQUENCE_EDITOR", OsStr::new(&sequence)),
             ("GIT_EDITOR", OsStr::new(&message)),
-            ("OPENIDEA_GIT_EDITOR_DIR", OsStr::new(&dir_env)),
-            ("OPENIDEA_GIT_EDITOR_SIGNAL", OsStr::new(signal)),
+            ("GITIDEA_GIT_EDITOR_DIR", OsStr::new(&dir_env)),
+            ("GITIDEA_GIT_EDITOR_SIGNAL", OsStr::new(signal)),
         ];
         let declined = Cell::new(false);
         let pipe_failed = Cell::new(false);

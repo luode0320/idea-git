@@ -119,7 +119,7 @@ export function mountWindowRoot(View: ComponentType, { prefetchLazy = false }: {
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement, {
     onUncaughtError: (error) => {
       logError("Uncaught render error", error);
-      window.dispatchEvent(new CustomEvent("openidea:boot-error", { detail: error }));
+      window.dispatchEvent(new CustomEvent("gitidea:boot-error", { detail: error }));
     },
   }).render(
     <React.StrictMode>

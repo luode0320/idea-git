@@ -328,7 +328,7 @@ fn mixed_cherry_pick_keeps_per_commit_origins_when_resumed() {
     assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD"]), "");
     assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD~1"]), format!("(cherry picked from commit {})", picks[1]));
     assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD~2"]), format!("(cherry picked from commit {})", picks[0]));
-    assert!(!fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
 }
 
 #[test]
@@ -483,7 +483,7 @@ fn reviewed_cherry_pick_keeps_the_edited_message_and_resumes_both_kinds_of_queue
         assert!(fx.git(&["show", "-s", "--format=%B", "HEAD~1"]).contains("# Context\npublished edit"));
         assert!(fx.git(&["show", "-s", "--format=%B", "HEAD~1"]).contains(&picks[1]));
         assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD"]).contains(&picks[2]), !mixed);
-        assert!(!fx.path(".git/openidea-cherry-pick.json").exists());
+        assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
     }
 }
 
@@ -649,7 +649,7 @@ fn creating_an_empty_cherry_pick_after_resolution_continues_a_mixed_batch() {
     let action = EmptyCherryPickAction::CreateEmpty;
     let options = CherryPickOptions { record_origin_for: &picks[..2], empty_action: action, ..Default::default() };
     assert!(fx.repo().cherry_pick_with_options(&picks, options, &cancel, &out).is_err());
-    assert!(fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(fx.path(".git/gitidea-cherry-pick.json").exists());
     fx.write("f.txt", "main\n");
     let repo = fx.repo();
     repo.stage(&[fx.path("f.txt")]).unwrap();
@@ -660,7 +660,7 @@ fn creating_an_empty_cherry_pick_after_resolution_continues_a_mixed_batch() {
     assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD"]), "");
     assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD~1"]), format!("(cherry picked from commit {})", picks[1]));
     assert_eq!(fx.git(&["rev-parse", "HEAD~1^{tree}"]), fx.git(&["rev-parse", "HEAD~2^{tree}"]));
-    assert!(!fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
 }
 
 #[test]
@@ -669,13 +669,13 @@ fn aborting_a_mixed_cherry_pick_keeps_already_applied_commits() {
     let (cancel, out) = quiet();
     let repo = fx.repo();
     assert!(repo.cherry_pick_with_origins(&picks, &picks[..2], &cancel, &out).is_err());
-    assert!(fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(fx.path(".git/gitidea-cherry-pick.json").exists());
     repo.abort_expected_operation(Some("cherry-pick"), &cancel, &out).unwrap();
     assert_eq!(repo.operation().unwrap(), None);
     assert_eq!(fx.git(&["log", "-2", "--format=%s"]), "published setup\nmain edit");
     assert_eq!(fx.read("f.txt"), "main\n");
     assert!(!fx.path("followup.txt").exists());
-    assert!(!fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
 }
 
 #[test]
@@ -708,7 +708,7 @@ fn a_cherry_pick_started_externally_does_not_resume_an_abandoned_batch() {
     repo.continue_operation(&cancel, &out).unwrap();
     assert_eq!(fx.git(&["log", "-2", "--format=%s"]), "published edit\nnew HEAD");
     assert!(!fx.path("followup.txt").exists());
-    assert!(!fx.path(".git/openidea-cherry-pick.json").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
 }
 
 #[test]

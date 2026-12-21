@@ -68,9 +68,9 @@ function branchDetail(n: BranchTreeNode, total: number, sync: BranchSyncSummary 
 const EMPTY_BRANCHES: Branch[] = [];
 const EMPTY_TAGS: string[] = [];
 
-const GROUP_KEY = "openidea.vcs.branchesPane.groupByRepository";
-const DIR_GROUP_KEY = "openidea.vcs.branchesPane.groupByDirectory";
-const COLLAPSED_KEY_PREFIX = "openidea.vcs.branchesPane.collapsed:";
+const GROUP_KEY = "gitidea.vcs.branchesPane.groupByRepository";
+const DIR_GROUP_KEY = "gitidea.vcs.branchesPane.groupByDirectory";
+const COLLAPSED_KEY_PREFIX = "gitidea.vcs.branchesPane.collapsed:";
 
 /** A merged ref acts in each repository that has it, with that repository's own branch. */
 function expand(n: BranchTreeNode, scopedRepo?: string): BranchTarget[] {

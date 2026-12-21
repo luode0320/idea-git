@@ -52,9 +52,9 @@ class IconSpacer extends GutterMarker {
   }
   override toDOM(): Node {
     const el = document.createElement("span");
-    el.className = "cm-openidea-iconAreaSpacer";
+    el.className = "cm-gitidea-iconAreaSpacer";
     for (let i = 0; i < this.count; i++)
-      el.appendChild(document.createElement("span")).className = "cm-openidea-iconSpacer";
+      el.appendChild(document.createElement("span")).className = "cm-gitidea-iconSpacer";
     return el;
   }
 }
@@ -118,7 +118,7 @@ const spacer = (view: EditorView, prev: GutterMarker | null, update: ViewUpdate 
   view.plugin(areaWidth)?.spacer(prev, update) ?? noSpacer;
 
 const areaGutter = gutter({
-  class: "cm-openidea-iconArea",
+  class: "cm-gitidea-iconArea",
   markers: (view) => view.state.facet(iconAreaSource).map((s) => s.markers(view)),
   widgetMarker: (view, widget, block) => {
     for (const s of view.state.facet(iconAreaSource)) {
@@ -143,37 +143,37 @@ const areaGutter = gutter({
  * default 13px font, one px larger than the font when zoomed, within 10..32px so icons stay
  * clickable when zoomed out and don't crowd the code when zoomed in. Whole px, so SVGs stay crisp.
  */
-export const GUTTER_ICON_SIZE = "clamp(10px, calc(var(--openidea-editor-font-size, var(--fs-code)) + 1px), 32px)";
-const iconSize = "var(--openidea-gutter-icon-size, 14px)";
+export const GUTTER_ICON_SIZE = "clamp(10px, calc(var(--gitidea-editor-font-size, var(--fs-code)) + 1px), 32px)";
+const iconSize = "var(--gitidea-gutter-icon-size, 14px)";
 const smallIcon = `calc(${iconSize} * 6 / 7)`;
 /** The gutters of icons: this area, and the run columns of `.http`, GraphQL and database consoles. */
 const iconGutters = [
-  ".cm-openidea-iconArea",
-  ".cm-openidea-gutter-http",
-  ".cm-openidea-gutter-graphql",
-  ".cm-openidea-db-gutter",
+  ".cm-gitidea-iconArea",
+  ".cm-gitidea-gutter-http",
+  ".cm-gitidea-gutter-graphql",
+  ".cm-gitidea-db-gutter",
 ];
 
 const areaTheme = EditorView.baseTheme({
   // On the editor, so every gutter (and the icons' wrappers in feature CSS) reads one size.
-  "&": { "--openidea-gutter-icon-size": GUTTER_ICON_SIZE },
+  "&": { "--gitidea-gutter-icon-size": GUTTER_ICON_SIZE },
   // Icon markup carries a fixed 14px (12px for the plain play glyph, see `gutterIconMarkup`).
   [iconGutters.map((g) => `${g} svg[width="14"]`).join(", ")]: { width: iconSize, height: iconSize },
   [iconGutters.map((g) => `${g} svg[width="12"]`).join(", ")]: { width: smallIcon, height: smallIcon },
-  ".cm-openidea-iconArea .cm-gutterElement": {
+  ".cm-gitidea-iconArea .cm-gutterElement": {
     display: "flex",
     alignItems: "center",
     justifyContent: "flex-start",
     gap: "2px",
   },
   // Room around the icons, not the element: an area without icons takes no width.
-  ".cm-openidea-iconArea .cm-gutterElement > *, .cm-openidea-iconAreaSpacer > *": { margin: "0 1px" },
-  ".cm-openidea-iconArea .cm-gutterElement > :first-child, .cm-openidea-iconAreaSpacer > :first-child": {
+  ".cm-gitidea-iconArea .cm-gutterElement > *, .cm-gitidea-iconAreaSpacer > *": { margin: "0 1px" },
+  ".cm-gitidea-iconArea .cm-gutterElement > :first-child, .cm-gitidea-iconAreaSpacer > :first-child": {
     marginLeft: "5px",
   },
   // The spacer's icons are laid out as the line's own.
-  ".cm-openidea-iconAreaSpacer": { display: "contents" },
-  ".cm-openidea-iconSpacer": { display: "inline-block", width: iconSize },
+  ".cm-gitidea-iconAreaSpacer": { display: "contents" },
+  ".cm-gitidea-iconSpacer": { display: "inline-block", width: iconSize },
 });
 
 /** Installed in every editor; empty (no width) while no source has markers or reserves room. */

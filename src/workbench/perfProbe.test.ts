@@ -30,8 +30,8 @@ afterEach(() => {
 test("the probe acknowledges only a fresh empty publication in the current temporal opening, not cached state", async () => {
   disposeEvents = installDiagnosticsEvents();
   disposeProbe = installPerfProbe();
-  const w = window as unknown as { __openideaPerf: PerfProbe };
-  const probe = w.__openideaPerf;
+  const w = window as unknown as { __gitideaPerf: PerfProbe };
+  const probe = w.__gitideaPerf;
   emitLocalIdeEvent({ type: "diagnostics", path: "/p/A.java", source: "jdtls", items: [] });
   const first = await probe.openFileForDiagnostics("/p/A.java", "jdtls");
   expect(probe.diagnosticsPublished(first)).toBe(false);

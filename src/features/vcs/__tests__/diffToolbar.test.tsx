@@ -146,26 +146,26 @@ describe("Diff toolbar", () => {
   });
 
   it("keeps options another viewer saved after this one opened when changing its own", async () => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
     const mounted = render(<DiffEditor input={input} />);
     await waitFor(() => expect(mounted.container.querySelectorAll(".cm-editor")).toHaveLength(2));
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", imageHighlight: true }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", imageHighlight: true }));
     fireEvent.click(screen.getByRole("button", { name: "Unified Viewer" }));
-    expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!)).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!)).toMatchObject({
       mode: "unified",
       imageHighlight: true,
     });
     mounted.unmount();
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   });
 
   it("can start an embedded comparison side by side without overwriting saved viewer preferences", async () => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "unified" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "unified" }));
     const mounted = render(<DiffEditor input={{ ...input, data: { ...(input.data as object), mode: "split" } }} />);
     await waitFor(() => expect(mounted.container.querySelectorAll(".cm-editor")).toHaveLength(2));
-    expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).mode).toBe("unified");
+    expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).mode).toBe("unified");
     mounted.unmount();
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   });
   it.each([
     {
@@ -179,7 +179,7 @@ describe("Diff toolbar", () => {
       right: { type: "text", text: "", label: "(deleted)", absent: true },
     },
   ])("shows $name alone, full width, keeping the saved side-by-side mode", async ({ left, right }) => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
     const mounted = render(<DiffEditor input={{ ...input, data: { path: "/p/a.ts", left, right } } as EditorInput} />);
     await waitFor(() => expect(mounted.container.querySelectorAll(".cm-editor")).toHaveLength(1));
     expect(mounted.container.querySelector(".cm-mergeView")).toBeNull();
@@ -188,12 +188,12 @@ describe("Diff toolbar", () => {
     expect(wordsIn(mounted.container)).toEqual([]);
     expect(screen.getByRole("button", { name: "Side-by-side Viewer" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Unified Viewer" })).toBeDisabled();
-    expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).mode).toBe("split");
+    expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).mode).toBe("split");
     mounted.unmount();
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   });
   it("shows lines added to two texts as one block in the unified viewer, as a plugin's diff", async () => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "unified", highlight: "words" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "unified", highlight: "words" }));
     const data = {
       path: "plugin-diff:/Rules.java",
       left: { type: "text", text: "class Rules {\n  int a;\n}\n", label: "Before" },
@@ -205,7 +205,7 @@ describe("Diff toolbar", () => {
     expect(mounted.container.querySelector(".cm-changedText, .cm-diffChunkWord")).toBeNull();
     expect(wordsIn(mounted.container)).toEqual([]);
     mounted.unmount();
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   });
   it("shows a binary notice for disk comparisons instead of identical empty text", async () => {
     probe.mockResolvedValue({ status: "ok", data: { size: 3, binary: true, tooLarge: false } });
@@ -244,14 +244,14 @@ describe("Diff toolbar", () => {
   });
 
   it("does not describe ignored whitespace as only line separators", async () => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ ignore: "whitespace" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ ignore: "whitespace" }));
     texts.HEAD = "a \r\n";
     texts.abc123 = "a\n";
     const mounted = render(<DiffEditor input={input} />);
     await waitFor(() => expect(mounted.container.querySelectorAll(".cm-editor")).toHaveLength(2));
     expect(screen.queryByText("Contents differ only in line separators")).toBeNull();
     mounted.unmount();
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   });
 
   it("compares a normalized live CRLF document with a raw CRLF revision", async () => {
@@ -352,7 +352,7 @@ describe("Diff toolbar", () => {
     // The lock turns scrolling together off without rebuilding the panes.
     const divider = document.querySelector(".cm-diffDivider");
     (await screen.findByRole("button", { name: "Synchronize Scrolling" })).click();
-    await waitFor(() => expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).syncScroll).toBe(false));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).syncScroll).toBe(false));
     expect(document.querySelector(".cm-diffDivider")).toBe(divider);
     (await screen.findByRole("button", { name: "Settings" })).click();
     const item = await screen.findByRole("menuitemcheckbox", { name: "Align Changes" });
@@ -361,7 +361,7 @@ describe("Diff toolbar", () => {
     // Padded panes, the changed lines' gutters still tinted as in IDEA.
     await waitFor(() => expect(document.querySelector(".cm-diffDivider")).toBeNull());
     expect(document.querySelector(".cm-merge-b .cm-lineNumbers .cm-diffGutter-inserted")?.textContent).toBe("2");
-    expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!)).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!)).toMatchObject({
       alignChanges: true,
       syncScroll: false,
     });
@@ -389,7 +389,7 @@ describe("Diff toolbar", () => {
       { name: "soft wraps are off in the editor", softWrap: false, files: "*.ts", mode: "split", expected: false },
     ] as const)("follow the editor's setting when $name", async ({ softWrap, files, mode, expected }) => {
       editorSettings(softWrap, files);
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode }));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode }));
       render(<DiffEditor input={input} />);
       const panes = mode === "split" ? 2 : 1;
       await waitFor(() => expect(document.querySelectorAll(".cm-editor")).toHaveLength(panes));
@@ -403,7 +403,7 @@ describe("Diff toolbar", () => {
       { mode: "unified", alignChanges: false },
     ])("reconfigures $mode (aligned: $alignChanges) without losing selection", async ({ mode, alignChanges }) => {
       editorSettings(true, "*.ts");
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode, alignChanges }));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode, alignChanges }));
       const mounted = render(
         <>
           <DiffEditor input={input} />
@@ -425,7 +425,7 @@ describe("Diff toolbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Settings" }));
       fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Use Soft Wraps" }));
       await waitFor(() => expect(wrapped()).toEqual(Array(count).fill(false)));
-      expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).softWrap).toBe(false);
+      expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).softWrap).toBe(false);
       editorSettings(true, "*");
       await waitFor(() => expect(wrapped()).toEqual(Array(count).fill(false)));
       for (const view of views) {
@@ -456,7 +456,7 @@ describe("Diff toolbar", () => {
       expect(item.getAttribute("aria-checked")).toBe("false");
       item.click();
       await waitFor(() => expect(wrapped()).toEqual([true, true]));
-      expect(JSON.parse(localStorage.getItem("openidea.vcs.diffOptions")!).softWrap).toBe(true);
+      expect(JSON.parse(localStorage.getItem("gitidea.vcs.diffOptions")!).softWrap).toBe(true);
       // The next diff opens wrapped although the editor would not wrap this file.
       mounted.unmount();
       render(<DiffEditor input={input} />);
@@ -689,7 +689,7 @@ describe("Compare Previous / Next File buttons (#2492)", () => {
   });
 
   it("switches the files popup's grouping from its View Options, apart from the Commit tree's", async () => {
-    localStorage.removeItem("openidea.vcs.diffFilesGrouping");
+    localStorage.removeItem("gitidea.vcs.diffFilesGrouping");
     // The Commit tree's own choice, set to the opposite of what the popup ends on.
     useCommit.setState({ groupByDir: true, groupByRepo: false });
     const status: FileStatus[] = [
@@ -929,7 +929,7 @@ describe("Unified Revert", () => {
       ["", "added"],
       ["deleted", ""],
     ])(`${control} restores %j from %j`, async (original, changed) => {
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "unified", collapse: false }));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "unified", collapse: false }));
       texts.HEAD = original;
       working = changed;
       const mounted = render(
@@ -979,7 +979,7 @@ it("reverts a deletion from the aligned split diff alongside commit inclusion co
     byPath: new Map([[changed.path, changed]]),
   });
   localStorage.setItem(
-    "openidea.vcs.diffOptions",
+    "gitidea.vcs.diffOptions",
     JSON.stringify({ mode: "split", alignChanges: true, collapse: false }),
   );
   const middle = "same 1\nsame 2\nsame 3\nsame 4\n";
@@ -1006,7 +1006,7 @@ it("reverts a deletion from the aligned split diff alongside commit inclusion co
   } finally {
     mounted.unmount();
     useVcs.setState({ status, byPath });
-    localStorage.removeItem("openidea.vcs.diffOptions");
+    localStorage.removeItem("gitidea.vcs.diffOptions");
   }
 });
 
@@ -1026,7 +1026,7 @@ describe("Diff navigation caret", () => {
 
   /** One change on line 2 of the right (or only) pane. */
   const reveal = async (mode: "split" | "unified") => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode }));
     texts.HEAD = "a\nb\nc\n";
     texts.abc123 = "a\nB\nc\n";
     const mounted = render(<DiffEditor input={input} />);
@@ -1116,7 +1116,7 @@ describe("Diff navigation caret", () => {
     applyKeymapSettings("intellij-macos", {});
     const unregister = registerCompareActions();
     const uninstall = installKeyboardDispatcher(window);
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split" }));
     texts.HEAD = "a\nb\nc\n";
     texts.abc123 = "a\nB\nc\n";
     const mounted = render(

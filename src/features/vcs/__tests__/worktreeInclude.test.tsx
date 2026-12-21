@@ -148,16 +148,16 @@ it("creates and opens the include file, then saves it and resumes with the branc
   );
 });
 
-it("adds only missing OpenIDEA patterns and lets closing the include tab cancel the draft", async () => {
+it("adds only missing GitIDEA patterns and lets closing the include tab cancel the draft", async () => {
   exists = true;
-  content = ".env.local\n/.openidea/settings.toml\n";
+  content = ".env.local\n/.gitidea/settings.toml\n";
   act(() => showNewWorktree({ repo: "/source" }));
   fireEvent.change(screen.getByLabelText("Name:"), { target: { value: "abandoned" } });
   fireEvent.click(await screen.findByRole("button", { name: "Edit .worktreeinclude…" }));
   await waitFor(() => expect(mocks.openFile).toHaveBeenCalled());
-  await act(() => executeAction("vcs.worktree.addOpenIdeaSettings"));
-  await waitFor(() => expect(content).toContain("\n.openidea/run.local.toml\n"));
-  expect(content.match(/\.openidea\/settings\.toml/g)).toHaveLength(1);
+  await act(() => executeAction("vcs.worktree.addGitIdeaSettings"));
+  await waitFor(() => expect(content).toContain("\n.gitidea/run.local.toml\n"));
+  expect(content.match(/\.gitidea\/settings\.toml/g)).toHaveLength(1);
   expect(mocks.create).not.toHaveBeenCalled();
 
   mocks.openPaths.mockReturnValue([]);

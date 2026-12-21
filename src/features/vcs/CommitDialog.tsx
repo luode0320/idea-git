@@ -30,7 +30,7 @@ import styles from "./CommitDialog.module.css";
 
 let open = false;
 
-const SIZE_KEY = "openidea.vcs.commitDialogSize";
+const SIZE_KEY = "gitidea.vcs.commitDialogSize";
 
 /** The Commit dialog's last size, as IDEA remembers a dialog's bounds; null until it is resized. */
 function loadCommitDialogSize(): { w: number; h: number } | null {
@@ -146,7 +146,7 @@ function CommitDialog({ onClose }: { onClose: () => void }) {
         <SplitGroup
           orientation="vertical"
           className={styles.split}
-          storageKey={diff ? "openidea.vcs.commitDialogDiffSplit" : undefined}
+          storageKey={diff ? "gitidea.vcs.commitDialogDiffSplit" : undefined}
         >
           <SplitPanel id="main" defaultSize={diff ? "60%" : "100%"} minSize="45%">
             {/* IDEA's CommitChangeListDialog: the changes over the message (a splitter, half and half),
@@ -155,7 +155,7 @@ function CommitDialog({ onClose }: { onClose: () => void }) {
               <SplitGroup
                 orientation="vertical"
                 className={styles.split}
-                storageKey="openidea.vcs.commitDialogMessageSplit"
+                storageKey="gitidea.vcs.commitDialogMessageSplit"
               >
                 <SplitPanel id="changes" defaultSize="50%" minSize="25%" className={styles.changesPanel}>
                   <div className={styles.changes}>

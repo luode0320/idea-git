@@ -1,5 +1,5 @@
 //! User-facing settings. Layered: defaults → global `settings.toml` →
-//! project `.openidea/settings.toml`. Loading/merging lives in `ide-workspace`.
+//! project `.gitidea/settings.toml`. Loading/merging lives in `ide-workspace`.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -156,7 +156,7 @@ pub struct AgentSettings {
     #[serde(deserialize_with = "or_default")]
     #[specta(type = NetworkRetryWindow)]
     pub network_retry_window: NetworkRetryWindow,
-    /// What opening a project does with tasks interrupted when OpenIDEA closed or restarted.
+    /// What opening a project does with tasks interrupted when GitIDEA closed or restarted.
     /// User settings only.
     #[serde(deserialize_with = "or_default")]
     #[specta(type = ResumeInterruptedPolicy)]
@@ -274,8 +274,8 @@ fn non_secret_otlp_headers<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTr
 
 /// Settings › Agents › Observability: local ledger indexing, dead-weight reporting thresholds,
 /// and opt-in OpenTelemetry (OTLP/HTTP JSON) trace export.
-/// Always read from user/global settings (`~/.config/openidea/settings.toml`); project-scoped
-/// `.openidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
+/// Always read from user/global settings (`~/.config/gitidea/settings.toml`); project-scoped
+/// `.gitidea/settings.toml` overrides are ignored so repositories cannot redirect trace export.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AgentObservabilitySettings {
@@ -506,7 +506,7 @@ pub struct AgentPluginSettings {
     pub entries: BTreeMap<String, AgentPluginEntryPolicy>,
 }
 
-/// When OpenIDEA holds an OS idle-sleep assertion during active automation turns.
+/// When GitIDEA holds an OS idle-sleep assertion during active automation turns.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AutomationPreventSleep {
@@ -537,7 +537,7 @@ pub struct AgentAutomationSettings {
     /// Automatically register the headless login/boot scheduler service while at least one
     /// automation is enabled, and unregister it when none remain enabled.
     pub auto_start_service: bool,
-    /// Keep the local OpenIDEA host alive in the background when windows close while local
+    /// Keep the local GitIDEA host alive in the background when windows close while local
     /// automations are enabled.
     pub keep_alive_in_background: bool,
     /// Prevent system idle sleep while an automated turn is running.
@@ -548,7 +548,7 @@ pub struct AgentAutomationSettings {
     #[serde(deserialize_with = "or_default")]
     #[specta(type = AutomationMisfirePolicy)]
     pub misfire_policy: AutomationMisfirePolicy,
-    /// Keep `openidea-server --daemon` alive across disconnects while the remote host has
+    /// Keep `gitidea-server --daemon` alive across disconnects while the remote host has
     /// enabled scheduled automations.
     pub keep_remote_daemon_alive: bool,
     /// Automatically remove temporary automation worktrees when a run finishes with zero diff
@@ -1322,7 +1322,7 @@ impl Default for DateFormatSettings {
 pub struct NotificationSettings {
     pub balloons: bool,
     pub sound: bool,
-    /// Mirror balloon notifications to the OS when no OpenIDEA window is focused.
+    /// Mirror balloon notifications to the OS when no GitIDEA window is focused.
     #[serde(default = "default_true")]
     pub system_notifications: bool,
     /// Terminal command completions (#3712): `off` | `longRunning` | `all`.
@@ -2410,7 +2410,7 @@ pub enum GradleRunUsing {
     /// A `JavaExec` task on the source set's runtime classpath (`gradleRun.gradle`).
     #[default]
     Gradle,
-    /// The Java language server's classpath, launched by OpenIDEA.
+    /// The Java language server's classpath, launched by GitIDEA.
     Ide,
 }
 
@@ -2511,7 +2511,7 @@ impl Default for MavenSettings {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum MavenRunTestsUsing {
-    /// OpenIDEA's JUnit Platform runner on the language server's test classpath (`java/junit-runner`).
+    /// GitIDEA's JUnit Platform runner on the language server's test classpath (`java/junit-runner`).
     #[default]
     Ide,
     /// Surefire (`mvn test -Dtest=…`).

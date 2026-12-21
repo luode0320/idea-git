@@ -66,7 +66,7 @@ beforeEach(() => {
   provideNotificationService({ notify });
   provideToolWindowService({ show: vi.fn(), hide: vi.fn(), toggle: vi.fn(), isVisible: () => false });
   mocks.gitVersion = "git version 2.49.0.windows.1";
-  localStorage.removeItem("openidea.vcs.mergeOptions:/p");
+  localStorage.removeItem("gitidea.vcs.mergeOptions:/p");
   useVcs.setState({
     root: "/p",
     roots: ["/p/a", "/p/b"],

@@ -23,8 +23,8 @@ const SYSTEM_WEBKIT_PLIST: &str = "/System/Library/Frameworks/WebKit.framework/R
 const DYLD_FRAMEWORK_PATH: &str = "DYLD_FRAMEWORK_PATH";
 /// Set on the re-exec so we never loop, and so the second process knows to
 /// drop the dyld variable before spawning children.
-const REEXEC_MARKER: &str = "OPENIDEA_WEBKIT_REEXEC";
-const DISABLE: &str = "OPENIDEA_DISABLE_STAGED_WEBKIT";
+const REEXEC_MARKER: &str = "GITIDEA_WEBKIT_REEXEC";
+const DISABLE: &str = "GITIDEA_DISABLE_STAGED_WEBKIT";
 
 /// WebKit's CFBundleVersion starts with `166NN`, where NN is the engine
 /// generation: 16611 = Safari 14.1 / WebKit 611, 16613 = Safari 15.4 / WebKit
@@ -40,7 +40,7 @@ pub fn ensure_modern_webkit() {
         clear_dyld_framework_path();
         return;
     }
-    // The `openidea` CLI wrapper runs this binary too, but never opens a
+    // The `gitidea` CLI wrapper runs this binary too, but never opens a
     // webview; don't pay for a re-exec on every git hook invocation.
     if std::env::args_os().any(|arg| arg.as_os_str() == std::ffi::OsStr::new("--cli")) {
         return;

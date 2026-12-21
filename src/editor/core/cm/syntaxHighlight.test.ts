@@ -3,7 +3,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { highlightingFor, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import { openideaHighlightStyle, parameter, shellCommand } from "./highlight";
+import { gitideaHighlightStyle, parameter, shellCommand } from "./highlight";
 import { findLanguageDescription, loadSupport } from "./languages";
 import { setSyntaxHighlights, syntaxHighlightField } from "./syntaxHighlight";
 
@@ -22,7 +22,7 @@ describe("syntaxHighlightField", () => {
   const create = () =>
     EditorState.create({
       doc: "def hi, do: :ok",
-      extensions: [syntaxHighlighting(openideaHighlightStyle), syntaxHighlightField],
+      extensions: [syntaxHighlighting(gitideaHighlightStyle), syntaxHighlightField],
     });
 
   it("styles backend ranges with the active highlight style and maps them through edits", () => {
@@ -55,8 +55,8 @@ describe("syntaxHighlightField", () => {
   });
 
   it("maps t.namespace to Package reference, not Class name", () => {
-    const namespaceClass = openideaHighlightStyle.style([t.namespace]);
-    const typeClass = openideaHighlightStyle.style([t.typeName]);
+    const namespaceClass = gitideaHighlightStyle.style([t.namespace]);
+    const typeClass = gitideaHighlightStyle.style([t.typeName]);
     expect(namespaceClass).toBeTruthy();
     expect(namespaceClass).not.toBe(typeClass);
   });
@@ -66,7 +66,7 @@ describe("syntaxHighlightField", () => {
     const view = new EditorView({
       parent: document.body,
       doc: "fun greet(prefix: String) {}",
-      extensions: [support!, syntaxHighlightField, syntaxHighlighting(openideaHighlightStyle)],
+      extensions: [support!, syntaxHighlightField, syntaxHighlighting(gitideaHighlightStyle)],
     });
     views.push(view);
     view.dispatch({

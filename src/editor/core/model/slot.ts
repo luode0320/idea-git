@@ -38,7 +38,7 @@ import { alignScrollOnWayland } from "../cm/alignScrollOnWayland";
 import { appearanceEffects, baseExtensions, compartments, contributionExtensions, prefsOf } from "../cm/setup";
 import { effectiveAppearance, localAppearanceField, setLocalAppearance, type LocalAppearanceKey } from "../cm/prefs";
 import { highlightingLevelOf, setHighlightingLevel, type HighlightingLevel } from "../cm/localAppearance";
-import { openideaHighlightStyle } from "../cm/highlight";
+import { gitideaHighlightStyle } from "../cm/highlight";
 import { syntaxHighlighting } from "@codemirror/language";
 import { markdownImageFolds } from "../cm/folding";
 import { keepRevealed, revealAnchor } from "../cm/revealAnchor";
@@ -231,7 +231,7 @@ export class EditorSlot {
   setHighlightingLevel(level: HighlightingLevel): void {
     this.reconfigure([
       setHighlightingLevel.of(level),
-      compartments.highlighting.reconfigure(level === "none" ? [] : syntaxHighlighting(openideaHighlightStyle)),
+      compartments.highlighting.reconfigure(level === "none" ? [] : syntaxHighlighting(gitideaHighlightStyle)),
     ]);
   }
 

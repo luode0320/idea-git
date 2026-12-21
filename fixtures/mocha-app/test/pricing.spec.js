@@ -22,8 +22,8 @@ describe("pricing", function () {
     });
   });
 
-  it("intentionally fails (set OPENIDEA_FAIL=1)", function () {
-    if (!process.env.OPENIDEA_FAIL) this.skip();
+  it("intentionally fails (set GITIDEA_FAIL=1)", function () {
+    if (!process.env.GITIDEA_FAIL) this.skip();
     assert.equal(withTax(10, 0.1), 11.5);
   });
 });

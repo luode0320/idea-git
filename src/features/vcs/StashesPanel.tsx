@@ -211,7 +211,7 @@ export function StashesPanel({ orientation = "vertical" }: { orientation?: "vert
         <SplitGroup
           orientation={orientation}
           className={styles.split}
-          storageKey={`openidea.vcs.stashFilesSplit.${orientation}`}
+          storageKey={`gitidea.vcs.stashFilesSplit.${orientation}`}
         >
           <SplitPanel id="stashes" defaultSize="45%" minSize="20%" className={styles.treeWrap}>
             {stashList}

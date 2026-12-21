@@ -319,7 +319,7 @@ function lineWidgets(view: EditorView, offset: number, r: SelectionRange): { cut
 const snappedSelectionLayer = layer({
   above: false,
   class: "cm-selectionLayer",
-  mount: (dom) => dom.classList.add("cm-openidea-selectionLayer"),
+  mount: (dom) => dom.classList.add("cm-gitidea-selectionLayer"),
   markers(view) {
     const ranges = view.state.selection.ranges.filter((r) => !r.empty);
     if (!ranges.length) return [];
@@ -372,7 +372,7 @@ const snappedSelectionLayer = layer({
 
 // Shared by every editor: a theme made per editor adds its rules to the page each time, restyling all of it.
 const seamlessTheme = EditorView.theme({
-  ".cm-selectionLayer:not(.cm-openidea-selectionLayer)": {
+  ".cm-selectionLayer:not(.cm-gitidea-selectionLayer)": {
     display: "none",
   },
   // drawSelection hides the native selection inside the lines only. WebKit also fills the gaps left of

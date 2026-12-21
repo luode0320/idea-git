@@ -1,7 +1,7 @@
 /**
  * Multi-window: one project per window. New windows are created by the
  * backend (`window_open_project` / `window_new`) and told what to open via a
- * pending launch, taken here on startup and on `openidea://launch`.
+ * pending launch, taken here on startup and on `gitidea://launch`.
  *
  * Loose files opened without a project (dropped on the Welcome screen, File ›
  * Open File…, a file path on the command line) open in LightEdit: a window with
@@ -33,7 +33,7 @@ import { editorSwitching } from "@/editor/api";
 import { showWorkspaceDialog } from "./WorkspaceDialog";
 import { sharedWindowActions } from "./sharedWindowActions";
 
-export const LAUNCH_EVENT = "openidea://launch";
+export const LAUNCH_EVENT = "gitidea://launch";
 
 function errorText(e: unknown) {
   return e instanceof Error ? e.message : String(e);
@@ -180,7 +180,7 @@ export async function openProjectInWindow(
   files: readonly string[] = [],
   failed = openFailed,
 ) {
-  if (import.meta.env.VITE_OPENIDEA_PHONE) return openOnPhone(path, files);
+  if (import.meta.env.VITE_GITIDEA_PHONE) return openOnPhone(path, files);
   if (desktopOnly()) return;
   const s = useProject.getState();
   const inNew = newWindow || s.project !== null || s.lightEdit;
@@ -210,7 +210,7 @@ export async function openProjectWithPolicy(
   override?: ProjectWindowOverride | null,
   failed = openFailed,
 ): Promise<void> {
-  if (import.meta.env.VITE_OPENIDEA_PHONE) return openOnPhone(path, files);
+  if (import.meta.env.VITE_GITIDEA_PHONE) return openOnPhone(path, files);
   if (desktopOnly()) return;
   const { project: current, lightEdit } = useProject.getState();
   if (!current && !lightEdit) return openProjectInWindow(path, override === "new", files, failed);
@@ -385,7 +385,7 @@ async function consumePendingLaunch(): Promise<void> {
 }
 
 /**
- * `openidea diff a.txt b.txt [base.txt]`: the two files side by side in the diff viewer (both
+ * `gitidea diff a.txt b.txt [base.txt]`: the two files side by side in the diff viewer (both
  * editable); with a base, the three panes left | base | right.
  * Without a project or LightEdit session the right file opens one first, like a launched file does.
  */
@@ -708,7 +708,7 @@ export function windowActions(): Action[] {
         const { onFailed } = arg;
         if (onFailed) return openProjectWithPolicy(arg.path, [], null, (_, error) => onFailed(error));
         if (typeof arg.newWindow !== "boolean") return;
-        if (import.meta.env.VITE_OPENIDEA_PHONE) return openOnPhone(arg.path, []);
+        if (import.meta.env.VITE_GITIDEA_PHONE) return openOnPhone(arg.path, []);
         try {
           const outcome = await openProjectWindow(arg.path, arg.newWindow);
           if (outcome.kind === "current") await openHere(arg.path);

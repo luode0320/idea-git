@@ -93,7 +93,7 @@ const GROUP_DESCRIPTIONS: Record<string, string> = {
   "Languages & Frameworks": "Configure language servers, interpreters, SDKs and framework support.",
   Python: "Configure the project interpreter and its packages, every interpreter the IDE knows, and Ruff.",
   Agents: "Install coding agents and configure how they launch, chat and connect to the IDE.",
-  MCP: "Configure external MCP servers for agents and OpenIDEA's built-in IDE MCP server.",
+  MCP: "Configure external MCP servers for agents and GitIDEA's built-in IDE MCP server.",
   Tools: "Configure external tools, terminal, database and other integrations.",
   "Version Control": "Configure the settings related to version control used in your project",
 };
@@ -234,7 +234,7 @@ function PageHost({
             {scope === "project" && (
               <div className={styles.scopeNote}>
                 <Icon name="info" size={14} />
-                <T>Saved to .openidea/settings.toml in this project; overrides the global value.</T>
+                <T>Saved to .gitidea/settings.toml in this project; overrides the global value.</T>
               </div>
             )}
             {globalNote && (
@@ -436,7 +436,7 @@ export function SettingsLayout() {
   }
 
   return (
-    <SplitGroup id="settings" orientation="horizontal" storageKey="openidea.settings.layout" className={styles.layout}>
+    <SplitGroup id="settings" orientation="horizontal" storageKey="gitidea.settings.layout" className={styles.layout}>
       <SplitPanel id="navigation" defaultSize="22.5%" minSize="160px" maxSize="40%" className={styles.sidebar}>
         {navigation}
       </SplitPanel>

@@ -416,7 +416,7 @@ impl TerminalManager {
         let info = TerminalInfo { id, title: shell_title(&shell), pid: child.process_id() };
         let exited = Arc::new(AtomicBool::new(false));
         let writer = ide_core::input::InputWriter::new(
-            format!("openidea-term-write-{}", id.0),
+            format!("gitidea-term-write-{}", id.0),
             writer,
             #[cfg(unix)]
             wait_writable,
@@ -889,7 +889,7 @@ fn terminate(session: &Session) {
             libc::kill(-pid, libc::SIGHUP);
         }
         let exited = session.exited.clone();
-        let _ = std::thread::Builder::new().name("openidea-term-reaper".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("gitidea-term-reaper".into()).spawn(move || {
             let deadline = Instant::now() + KILL_GRACE;
             while Instant::now() < deadline {
                 if exited.load(Ordering::Acquire) {
@@ -913,7 +913,7 @@ fn spawn_reader(
     tx: OutputSender,
     #[cfg(unix)] mut wait_readable: impl FnMut() -> std::io::Result<()> + Send + 'static,
 ) -> std::io::Result<()> {
-    std::thread::Builder::new().name(format!("openidea-term-read-{}", id.0)).spawn(move || {
+    std::thread::Builder::new().name(format!("gitidea-term-read-{}", id.0)).spawn(move || {
         let mut buf = vec![0u8; 16 * 1024];
         loop {
             match reader.read(&mut buf) {
@@ -955,7 +955,7 @@ fn spawn_waiter(
     mut child: Box<dyn portable_pty::Child + Send + Sync>,
     tx: OutputSender,
 ) -> std::io::Result<()> {
-    std::thread::Builder::new().name(format!("openidea-term-wait-{}", id.0)).spawn(move || {
+    std::thread::Builder::new().name(format!("gitidea-term-wait-{}", id.0)).spawn(move || {
         let code = match child.wait() {
             Ok(status) if status.signal().is_none() => Some(status.exit_code() as i32),
             Ok(_) => None,
@@ -1000,7 +1000,7 @@ fn spawn_pump(
     on_exit: Option<TerminalExitHook>,
 ) -> std::io::Result<()> {
     let started = Instant::now();
-    std::thread::Builder::new().name(format!("openidea-term-pump-{}", id.0)).spawn(move || {
+    std::thread::Builder::new().name(format!("gitidea-term-pump-{}", id.0)).spawn(move || {
         let first_output = std::cell::Cell::new(true);
         let emit_output = |text: String| {
             if first_output.replace(false) {
@@ -1168,14 +1168,14 @@ pub fn available_shells() -> Vec<String> {
 /// argument-less) POSIX shell is started as a login shell, like Terminal.app,
 /// the Git Bash shortcut and IDEA: login start-up is what loads the completions
 /// and prompts users expect (`/etc/profile`, Git for Windows' git-completion).
-/// `OPENIDEA_SKIP_SHELL_ENV` disables the implicit login argument; explicit
+/// `GITIDEA_SKIP_SHELL_ENV` disables the implicit login argument; explicit
 /// arguments still take precedence, and interactive startup files still run.
 pub fn resolve_shell(shell: Option<&str>, args: &[String]) -> (String, Vec<String>) {
     let shell = shell.map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).unwrap_or_else(default_shell);
     if !args.is_empty() {
         return (shell, args.to_vec());
     }
-    let login = std::env::var_os("OPENIDEA_SKIP_SHELL_ENV").is_none()
+    let login = std::env::var_os("GITIDEA_SKIP_SHELL_ENV").is_none()
         && matches!(shell_kind(&shell).as_str(), "zsh" | "bash" | "sh" | "fish" | "ksh" | "dash" | "tcsh" | "csh");
     let args = if login { vec!["-l".to_owned()] } else { Vec::new() };
     (shell, args)
@@ -1246,7 +1246,7 @@ fn terminal_env(user: &BTreeMap<String, String>) -> BTreeMap<String, String> {
     let mut env = BTreeMap::new();
     env.insert("TERM".to_owned(), "xterm-256color".to_owned());
     env.insert("COLORTERM".to_owned(), "truecolor".to_owned());
-    env.insert("TERM_PROGRAM".to_owned(), "OpenIDEA".to_owned());
+    env.insert("TERM_PROGRAM".to_owned(), "GitIDEA".to_owned());
     env.insert("TERM_PROGRAM_VERSION".to_owned(), env!("CARGO_PKG_VERSION").to_owned());
     let has_lang = user.contains_key("LANG") || std::env::var_os("LANG").is_some_and(|v| !v.is_empty());
     if !has_lang {
@@ -1507,7 +1507,7 @@ mod tests {
                 .is_err()
         );
         let mut options = sh("exit 0");
-        options.cwd = std::env::temp_dir().join(format!("openidea-missing-{}", std::process::id())).into();
+        options.cwd = std::env::temp_dir().join(format!("gitidea-missing-{}", std::process::id())).into();
         assert!(!options.cwd.exists());
         assert!(
             h.manager
@@ -1532,12 +1532,12 @@ mod tests {
     #[test]
     fn env_is_applied() {
         let h = harness();
-        let mut opts = sh("printf '%s|%s|%s' \"$TERM\" \"$TERM_PROGRAM\" \"$OPENIDEA_X\"");
-        opts.env.insert("OPENIDEA_X".into(), "42".into());
+        let mut opts = sh("printf '%s|%s|%s' \"$TERM\" \"$TERM_PROGRAM\" \"$GITIDEA_X\"");
+        opts.env.insert("GITIDEA_X".into(), "42".into());
         let (info, rx) = spawn_collect(&h, opts);
         assert_eq!(wait_exit(&h, info.id), Some(0));
         let out: String = rx.try_iter().collect();
-        assert!(out.contains("xterm-256color|OpenIDEA|42"), "{out:?}");
+        assert!(out.contains("xterm-256color|GitIDEA|42"), "{out:?}");
     }
 
     #[cfg(unix)]
@@ -1567,7 +1567,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn integration_reports_folders_named_with_url_characters() {
-        let root = std::env::temp_dir().join(format!("openidea-osc7-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gitidea-osc7-test-{}", std::process::id()));
         let home = root.join("home");
         std::fs::create_dir_all(&home).unwrap();
         let folders = [
@@ -1618,7 +1618,7 @@ mod tests {
         if !Path::new(shell).exists() {
             return;
         }
-        let home = std::env::temp_dir().join(format!("openidea-prompt-test-{}-{}", std::process::id(), vi.len()));
+        let home = std::env::temp_dir().join(format!("gitidea-prompt-test-{}-{}", std::process::id(), vi.len()));
         std::fs::create_dir_all(&home).unwrap();
         for vi_mode in [false, true] {
             let h = harness();
@@ -1628,7 +1628,7 @@ mod tests {
             opts.shell_integration = true;
             opts.env.insert("HOME".into(), home.to_string_lossy().into_owned());
             opts.env.insert("ZDOTDIR".into(), home.to_string_lossy().into_owned());
-            opts.env.insert("VIRTUAL_ENV".into(), "/tmp/openidea-venv".into());
+            opts.env.insert("VIRTUAL_ENV".into(), "/tmp/gitidea-venv".into());
             let (info, rx) = spawn_collect(&h, opts);
             let mut out = read_until(&rx, "\x1b]133;B\x07");
             if vi_mode {
@@ -1648,7 +1648,7 @@ mod tests {
             h.manager.write(info.id, "exit\n").unwrap();
             let _ = wait_exit(&h, info.id);
             out.extend(rx.try_iter());
-            assert!(out.contains("\x1b]133;OpenIDEA;Env;VIRTUAL_ENV=/tmp/openidea-venv\x07"), "{shell}: {out:?}");
+            assert!(out.contains("\x1b]133;GitIDEA;Env;VIRTUAL_ENV=/tmp/gitidea-venv\x07"), "{shell}: {out:?}");
             assert!(!out.contains("RAN_42"), "{shell} (vi: {vi_mode}) ran the cleared line: {out:?}");
         }
         let _ = std::fs::remove_dir_all(&home);
@@ -1669,7 +1669,7 @@ mod tests {
         if !Path::new("/bin/bash").exists() {
             return;
         }
-        let home = std::env::temp_dir().join(format!("openidea-prompt-command-test-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("gitidea-prompt-command-test-{}", std::process::id()));
         std::fs::create_dir_all(&home).unwrap();
         // Login shells read .bash_profile, the others .bashrc.
         for rc in [".bashrc", ".bash_profile"] {
@@ -2009,7 +2009,7 @@ mod shell_start_on_every_platform {
 
     #[test]
     fn git_for_windows_bash_is_a_launcher() {
-        let root = std::env::temp_dir().join(format!("openidea-git-launcher-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gitidea-git-launcher-{}", std::process::id()));
         let exe = |path: &Path| {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, b"").unwrap();
@@ -2196,19 +2196,19 @@ mod windows_sessions {
         let (info, rx) = spawn(&manager, options(powershell(), Vec::new(), true));
         read_until(&manager, info.id, &rx, "PS ", None);
         manager.write(info.id, "cls\r").unwrap();
-        let out = read_until(&manager, info.id, &rx, "OpenIDEA;ClearScrollback", None);
+        let out = read_until(&manager, info.id, &rx, "GitIDEA;ClearScrollback", None);
         let _ = manager.kill(info.id);
-        assert!(out.contains("\x1b]133;OpenIDEA;ClearScrollback\x07"), "{out:?}");
+        assert!(out.contains("\x1b]133;GitIDEA;ClearScrollback\x07"), "{out:?}");
     }
 
     /// How long a process's first terminal takes to show its first line (`cmd /c echo`) or,
-    /// with `OPENIDEA_PTY_SHELL=powershell.exe`, its prompt. Run in a fresh process each time:
+    /// with `GITIDEA_PTY_SHELL=powershell.exe`, its prompt. Run in a fresh process each time:
     /// `cargo test -p ide-terminal --lib -- --ignored --nocapture first_terminal_latency`.
-    /// `OPENIDEA_PTY_INTEGRATION=1`: with shell integration. `OPENIDEA_PTY_TRACE=1`: each chunk.
+    /// `GITIDEA_PTY_INTEGRATION=1`: with shell integration. `GITIDEA_PTY_TRACE=1`: each chunk.
     #[test]
     #[ignore = "prints the first terminal's latency"]
     fn first_terminal_latency() {
-        let (shell, args, needle) = match std::env::var("OPENIDEA_PTY_SHELL") {
+        let (shell, args, needle) = match std::env::var("GITIDEA_PTY_SHELL") {
             Ok(shell) => (shell, Vec::new(), "PS "),
             Err(_) => (
                 std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".into()),
@@ -2216,12 +2216,12 @@ mod windows_sessions {
                 "ready",
             ),
         };
-        let integration = std::env::var_os("OPENIDEA_PTY_INTEGRATION").is_some();
+        let integration = std::env::var_os("GITIDEA_PTY_INTEGRATION").is_some();
         let manager = TerminalManager::new();
         let started = Instant::now();
         let (info, rx) = spawn(&manager, options(shell, args, integration));
         let spawned = started.elapsed();
-        let trace = std::env::var_os("OPENIDEA_PTY_TRACE").is_some().then_some(started);
+        let trace = std::env::var_os("GITIDEA_PTY_TRACE").is_some().then_some(started);
         let out = read_until(&manager, info.id, &rx, needle, trace);
         println!(
             "integration={integration} spawn={}ms until {needle:?}={}ms",
@@ -2313,7 +2313,7 @@ mod windows_environment {
     #[test]
     fn a_new_terminal_sees_variables_set_after_the_ide_started() {
         ide_core::process::record_startup_registry_env();
-        let name = format!("OPENIDEA_TERMINAL_ENV_TEST_{}", std::process::id());
+        let name = format!("GITIDEA_TERMINAL_ENV_TEST_{}", std::process::id());
         let _var = UserVariable::set(&name, "installed-later");
         let manager = TerminalManager::new();
         let (info, rx) = spawn(&manager, cmd(&format!("echo value=%{name}%")));

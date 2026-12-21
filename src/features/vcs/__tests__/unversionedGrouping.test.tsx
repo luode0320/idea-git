@@ -72,11 +72,11 @@ describe("unversioned grouping in View Options", () => {
     expect(screen.getByText("new.txt")).toBeTruthy();
     expect(screen.getByText(groupByStaging ? "Unstaged Changes" : "Changes")).toBeTruthy();
     expect(useCommit.getState().groupByStaging).toBe(groupByStaging);
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately")).toBe("false");
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately")).toBe("false");
     expect(call).not.toHaveBeenCalled();
     toggleSeparate();
     expect(screen.getByText("Unversioned Files")).toBeTruthy();
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately")).toBe("true");
   });
 
   it("keeps merged untracked files unchecked in the Commit tool window", () => {
@@ -95,15 +95,15 @@ describe("unversioned grouping in View Options", () => {
     expect(currentChangeTree().map((n) => n.group)).toEqual(["unstaged"]);
     toggleSeparate(true);
     expect(screen.getByText("Unversioned Files")).toBeTruthy();
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately.staging")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately.staging")).toBe("true");
     expect(currentChangeTree().map((n) => n.group)).toEqual(["unstaged", "unversioned"]);
     // The change lists keep their own setting.
     expect(useCommit.getState().showUnversionedSeparately).toBe(true);
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately")).toBeNull();
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately")).toBeNull();
     expect(useCommit.getState().groupByStaging).toBe(false);
     toggleSeparate(true);
     expect(screen.queryByText("Unversioned Files")).toBeNull();
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately.staging")).toBe("false");
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately.staging")).toBe("false");
     view.unmount();
   });
 
@@ -112,7 +112,7 @@ describe("unversioned grouping in View Options", () => {
     expect(stagingAreaOn()).toBe(false);
     toggleSeparate();
     expect(useCommit.getState().showUnversionedSeparatelyStaging).toBe(false);
-    expect(localStorage.getItem("openidea.vcs.showUnversionedSeparately.staging")).toBeNull();
+    expect(localStorage.getItem("gitidea.vcs.showUnversionedSeparately.staging")).toBeNull();
   });
 
   it("remembers the choice when remounting the tree", () => {

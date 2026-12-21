@@ -26,17 +26,17 @@ fn every_accepted_write_loads_back() {
         (ws_loc.as_path(), vec![base.clone()]), // linking the parent
     ];
     for (loc, projects) in &creations {
-        let _ = std::fs::remove_dir_all(loc.join(".openidea"));
+        let _ = std::fs::remove_dir_all(loc.join(".gitidea"));
         let result = Workspace::save(loc, "W", projects.clone(), true);
         if let Ok(saved) = result {
             let loaded = Workspace::load(loc).expect("accepted creation must load back");
             assert_eq!(loaded, Some(saved), "accepted creation at {} must load back", loc.display());
         }
-        let _ = std::fs::remove_dir_all(loc.join(".openidea"));
+        let _ = std::fs::remove_dir_all(loc.join(".gitidea"));
     }
 
     // Create a clean container, then exercise update/attach sequences.
-    std::fs::create_dir_all(ws_loc.join(".openidea")).unwrap();
+    std::fs::create_dir_all(ws_loc.join(".gitidea")).unwrap();
     let saved = Workspace::save(&ws_loc, "W", vec![], true).unwrap();
     assert_eq!(Workspace::load(&ws_loc).unwrap(), Some(saved));
 

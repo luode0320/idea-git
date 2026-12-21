@@ -17,7 +17,7 @@ describe("inventory", () => {
     });
   });
 
-  it("intentionally fails (set OPENIDEA_FAIL=1)", { skip: !process.env.OPENIDEA_FAIL }, () => {
+  it("intentionally fails (set GITIDEA_FAIL=1)", { skip: !process.env.GITIDEA_FAIL }, () => {
     assert.equal(new Inventory().receive("mug", 1).count("mug"), 2);
   });
 });

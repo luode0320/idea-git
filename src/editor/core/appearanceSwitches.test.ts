@@ -168,8 +168,8 @@ describe("active editor appearance toggles", () => {
         (e) => e.style.visibility !== "hidden" && /\d/.test(e.textContent ?? ""),
       ),
       whitespaces: !!view.dom.querySelector(".cm-highlightSpace"),
-      gutterIcons: !view.dom.classList.contains("cm-openidea-hideGutter-run"),
-      indentGuides: !!view.contentDOM.querySelector(".cm-openidea-guides"),
+      gutterIcons: !view.dom.classList.contains("cm-gitidea-hideGutter-run"),
+      indentGuides: !!view.contentDOM.querySelector(".cm-gitidea-guides"),
     };
   };
 

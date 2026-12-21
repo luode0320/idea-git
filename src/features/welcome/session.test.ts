@@ -28,7 +28,7 @@ beforeEach(() => {
   closeProject.mockReset().mockResolvedValue(undefined);
   useProject.setState({ project: null, lightEdit: false });
   sessionStorage.clear();
-  localStorage.setItem("openidea.session.openProject", "/p/last");
+  localStorage.setItem("gitidea.session.openProject", "/p/last");
   _resetSessionForTests();
 });
 
@@ -54,7 +54,7 @@ describe("reopenLastProject", () => {
   it.each(["last session", "window session"])(
     "keeps launched loose files instead of restoring the %s project",
     async (remembered) => {
-      if (remembered === "window session") sessionStorage.setItem("openidea.window.project", "/p/window");
+      if (remembered === "window session") sessionStorage.setItem("gitidea.window.project", "/p/window");
       provideStartupLaunch(
         Promise.resolve().then(() => {
           useProject.setState({ lightEdit: true });
@@ -87,7 +87,7 @@ describe("reopenLastProject", () => {
     provideStartupLaunch(Promise.resolve());
     const promise = reopenLastProject();
     await new Promise((r) => setTimeout(r, 0));
-    expect(localStorage.getItem("openidea.session.openProject")).toBeNull();
+    expect(localStorage.getItem("gitidea.session.openProject")).toBeNull();
     expect(useSession.getState().reopening).toBe("/p/last");
 
     cancelReopen();
@@ -95,7 +95,7 @@ describe("reopenLastProject", () => {
     resolveOpen();
     await promise;
     expect(closeProject).toHaveBeenCalledOnce();
-    expect(localStorage.getItem("openidea.session.openProject")).toBeNull();
+    expect(localStorage.getItem("gitidea.session.openProject")).toBeNull();
   });
 
   it("keeps a project the user opened after cancelling", async () => {

@@ -193,7 +193,7 @@ impl Host {
         {
             let history = history.clone();
             let retention = history_retention(&settings.effective());
-            std::thread::Builder::new().name("openidea-history-prune".into()).spawn(move || {
+            std::thread::Builder::new().name("gitidea-history-prune".into()).spawn(move || {
                 if let Err(e) = history.apply_retention(retention) {
                     tracing::warn!("local history: {e}");
                 }
@@ -414,8 +414,7 @@ impl Host {
                                     unresolved.insert(d, time);
                                 }
                             };
-                            if let Err(e) = std::thread::Builder::new().name("openidea-vcs-roots".into()).spawn(rescan)
-                            {
+                            if let Err(e) = std::thread::Builder::new().name("gitidea-vcs-roots".into()).spawn(rescan) {
                                 tracing::warn!("looking for working copies again: {e}");
                             }
                         }
@@ -514,7 +513,7 @@ impl Host {
             let (backends, providers, trust) = (backends.clone(), vcs_providers.clone(), trusted.clone());
             let scan = backend_scan.clone();
             let trusted = trusted.load(Ordering::Acquire);
-            if let Err(error) = std::thread::Builder::new().name("openidea-vcs-roots".into()).spawn(move || {
+            if let Err(error) = std::thread::Builder::new().name("gitidea-vcs-roots".into()).spawn(move || {
                 scan_repositories(&root, &repos, git_metadata.as_deref(), &settings, &sink, trusted);
                 let backend_scan =
                     BackendScan { backends: &backends, providers: &providers, lock: &scan, trusted: &trust };
@@ -529,7 +528,7 @@ impl Host {
         let worktrees_dir = agent_worktrees_dir(&root, || {
             dirs::home_dir()
                 .unwrap_or_else(|| self.data_dir.clone())
-                .join(".openidea")
+                .join(".gitidea")
                 .join("worktrees")
                 .join(&project_key)
         });
@@ -645,7 +644,7 @@ impl Host {
         let worktrees_dir = agent_worktrees_dir(&dir, || {
             dirs::home_dir()
                 .unwrap_or_else(|| self.data_dir.clone())
-                .join(".openidea")
+                .join(".gitidea")
                 .join("worktrees")
                 .join(&project_key)
         });
@@ -2192,7 +2191,7 @@ mod agent_worktree_tests {
 
     #[test]
     fn agent_worktrees_sit_next_to_the_project() {
-        let fallback = || PathBuf::from("/home/me/.openidea/worktrees/key");
+        let fallback = || PathBuf::from("/home/me/.gitidea/worktrees/key");
         let project = Path::new("/work").join("acme-api");
         assert_eq!(agent_worktrees_dir(&project, fallback), Path::new("/work").join("acme-api.worktrees"));
         assert_eq!(agent_worktrees_dir(Path::new("/"), fallback), fallback());

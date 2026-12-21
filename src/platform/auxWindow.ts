@@ -18,10 +18,10 @@ const KINDS: readonly AuxKind[] = ["settings", "comparison", "diff", "editor", "
 const WITHOUT_DOCUMENTS: ReadonlySet<AuxKind> = new Set(["settings", "new-project", "clone", "toolwindow"]);
 
 /** An auxiliary window reports to its parent whether it closed, and which documents it released. */
-export const AUX_CLOSED = "openidea://auxiliary/closed";
+export const AUX_CLOSED = "gitidea://auxiliary/closed";
 
 /** Lightweight editor window reports that it opened (or failed to open) the moved file or tab. */
-export const EDITOR_READY = "openidea://editor/ready";
+export const EDITOR_READY = "gitidea://editor/ready";
 
 export interface EditorReadyResult {
   label: string;

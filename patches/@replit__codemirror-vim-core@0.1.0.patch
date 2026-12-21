@@ -6,8 +6,8 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
      { keys: '"<register>', type: 'action', action: 'setRegister' },
      { keys: '<C-r><register>', type: 'action', action: 'insertRegister', context: 'insert', isEdit: true },
      { keys: '<C-o>', type: 'action', action: 'oneNormalCommand', context: 'insert' },
-+    // OpenIDEA: insert-mode undo break; the host defines this action.
-+    { keys: '<C-g>u', type: 'action', action: 'openideaUndoBreak', context: 'insert' },
++    // GitIDEA: insert-mode undo break; the host defines this action.
++    { keys: '<C-g>u', type: 'action', action: 'gitideaUndoBreak', context: 'insert' },
      { keys: 'zz', type: 'action', action: 'scrollToCursor', actionArgs: { position: 'center' }},
      { keys: 'z.', type: 'action', action: 'scrollToCursor', actionArgs: { position: 'center' }, motion: 'moveToFirstNonWhiteSpaceCharacter' },
      { keys: 'zt', type: 'action', action: 'scrollToCursor', actionArgs: { position: 'top' }},
@@ -15,11 +15,11 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
      { keys: '<C-t>', type: 'action', action: 'indent', actionArgs: { indentRight: true }, context: 'insert' },
      { keys: '<C-d>', type: 'action', action: 'indent', actionArgs: { indentRight: false }, context: 'insert' },
      // Text object motions
-+    // OpenIDEA: function text objects; the host defines the motion. Built in, so a noremap's keys reach them.
-+    { keys: 'af', type: 'motion', motion: 'openideaFunction', context: 'operatorPending' },
-+    { keys: 'if', type: 'motion', motion: 'openideaFunction', motionArgs: { textObjectInner: true }, context: 'operatorPending' },
-+    { keys: 'af', type: 'motion', motion: 'openideaFunction', context: 'visual' },
-+    { keys: 'if', type: 'motion', motion: 'openideaFunction', motionArgs: { textObjectInner: true }, context: 'visual' },
++    // GitIDEA: function text objects; the host defines the motion. Built in, so a noremap's keys reach them.
++    { keys: 'af', type: 'motion', motion: 'gitideaFunction', context: 'operatorPending' },
++    { keys: 'if', type: 'motion', motion: 'gitideaFunction', motionArgs: { textObjectInner: true }, context: 'operatorPending' },
++    { keys: 'af', type: 'motion', motion: 'gitideaFunction', context: 'visual' },
++    { keys: 'if', type: 'motion', motion: 'gitideaFunction', motionArgs: { textObjectInner: true }, context: 'visual' },
      { keys: 'a<register>', type: 'motion', motion: 'textObjectManipulation' },
      { keys: 'i<register>', type: 'motion', motion: 'textObjectManipulation', motionArgs: { textObjectInner: true }},
      // Search
@@ -27,7 +27,7 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
        if (command.type == 'keyToEx') {
          // Handle user defined Ex to Ex mappings
          exCommandDispatcher.processCommand(cm, command.exArgs.input);
-+        // OpenIDEA: end the command like the `:` prompt does, so the typed keys leave the status.
++        // GitIDEA: end the command like the `:` prompt does, so the typed keys leave the status.
 +        if (cm.state.vim) clearInputState(cm);
        } else {
          /**@type{import("./types").PromptOptions} */
@@ -44,7 +44,7 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
 -      if (hasMarkedText) {
 -        line = posV.line;
 -        endCh = posV.ch;
-+      // OpenIDEA: a pixel hit test can overshoot a line even without a fold.
++      // GitIDEA: a pixel hit test can overshoot a line even without a fold.
 +      // Line blocks include folded text, wrapped rows, and block widgets.
 +      var view = cm.cm6;
 +      var line = cur.line;
@@ -64,8 +64,8 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
        if (head.sticky == "before") head.ch--;
        return head;
      },
-+    // OpenIDEA: the host overrides this with the function text object.
-+    openideaFunction: function(cm, head) { return head; },
++    // GitIDEA: the host overrides this with the function text object.
++    gitideaFunction: function(cm, head) { return head; },
      textObjectManipulation: function(cm, head, motionArgs, vim) {
        // TODO: lots of possible exceptions that can be thrown here. Try da(
        //     outside of a () block.
@@ -73,28 +73,28 @@ index 3cafa6bcf0c99f2ae25a5da8936d3f29445f2d6d..6c116e897bd22bc2d43c351f5ca21560
        var repeat = actionArgs.repeat || 1;
        var forward = actionArgs.forward;
 +      var request = { forward: forward, repeat: repeat, handled: false };
-+      CM.signal(cm, 'openidea-vim-jump-walk', request);
++      CM.signal(cm, 'gitidea-vim-jump-walk', request);
 +      if (request.handled) return;
        var jumpList = vimGlobalState.jumpList;
 @@ -3423,6 +3444,8 @@ export function initVim(CM) {
          cm.replaceSelection(text);
        }
      },
-+    // OpenIDEA: the host overrides this with the undo-break implementation.
-+    openideaUndoBreak: function() {},
++    // GitIDEA: the host overrides this with the undo-break implementation.
++    gitideaUndoBreak: function() {},
      oneNormalCommand: function(cm, actionArgs, vim) {
        exitInsertMode(cm, true);
        vim.insertModeReturn = true;
 @@ -4139,3 +4162,4 @@
      if (!cursorEqual(oldCur, newCur)) {
        vimGlobalState.jumpList.add(cm, oldCur, newCur);
-+      CM.signal(cm, 'openidea-vim-jump', oldCur);
++      CM.signal(cm, 'gitidea-vim-jump', oldCur);
      }
 @@ -5870,6 +5894,15 @@ export function initVim(CM) {
            };
          }
        } else {
-+        // OpenIDEA: IdeaVim's `<Action>(id)` right-hand side runs the IDE action, as rc mappings do.
++        // GitIDEA: IdeaVim's `<Action>(id)` right-hand side runs the IDE action, as rc mappings do.
 +        var ideAction = /^<Action>\(([^)\s]+)\)$/i.exec(rhs);
 +        if (ideAction) {
 +          /**@type {any} */

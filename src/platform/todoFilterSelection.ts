@@ -6,7 +6,7 @@ import { useRemote } from "./remote";
 type TodoFilterContext = "commit" | "view";
 
 function storageKey(context: TodoFilterContext, root: string | undefined, remote: RemoteTarget | undefined) {
-  return root ? `openidea.todo.filter.${context}:${JSON.stringify([remote ?? null, root])}` : null;
+  return root ? `gitidea.todo.filter.${context}:${JSON.stringify([remote ?? null, root])}` : null;
 }
 
 const useSelections = create<Record<string, string | null>>(() => ({}));

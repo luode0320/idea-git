@@ -256,7 +256,7 @@ export function resolveLogBranches(remembered: readonly string[] | undefined, br
   return valid.length ? valid : ["HEAD"];
 }
 
-const branchMemoryKey = (repo: string) => `openidea.vcs.logBranches:${repo}`;
+const branchMemoryKey = (repo: string) => `gitidea.vcs.logBranches:${repo}`;
 
 /** The main Log's branch filter last chosen for `repo`; undefined when none was. */
 export function rememberedLogBranches(repo: string): string[] | undefined {
@@ -719,7 +719,7 @@ export function installGitLog(): () => void {
 }
 
 let restoring = false;
-const sessionKey = (root: string) => `openidea.vcs.logSession.v1:${root}`;
+const sessionKey = (root: string) => `gitidea.vcs.logSession.v1:${root}`;
 
 function parseFilters(value: unknown): LogFilters {
   if (!value || typeof value !== "object") return emptyFilters();
@@ -906,7 +906,7 @@ function dedupeBy<K>(items: K[], key: (item: K) => string): K[] {
 export function recentFilterValues<K extends keyof LogFilters>(name: K): LogFilters[K][] {
   try {
     const raw: unknown = JSON.parse(
-      localStorage.getItem(`openidea.vcs.logRecent.v1:${useVcs.getState().root}:${name}`) ?? "[]",
+      localStorage.getItem(`gitidea.vcs.logRecent.v1:${useVcs.getState().root}:${name}`) ?? "[]",
     );
     // Dedupe on read as well: state already corrupted before the fix heals itself.
     return Array.isArray(raw) ? dedupeBy(raw as LogFilters[K][], (v) => recentFilterKey(name, v)).slice(0, 10) : [];
@@ -918,7 +918,7 @@ export function recentFilterValues<K extends keyof LogFilters>(name: K): LogFilt
 export function recentLogFilters(): LogFilters[] {
   try {
     const raw: unknown = JSON.parse(
-      localStorage.getItem(`openidea.vcs.logFilters.v1:${useVcs.getState().root}`) ?? "[]",
+      localStorage.getItem(`gitidea.vcs.logFilters.v1:${useVcs.getState().root}`) ?? "[]",
     );
     return Array.isArray(raw) ? dedupeBy(raw.slice(0, 10).map(parseFilters), recentFiltersKey).slice(0, 10) : [];
   } catch {
@@ -933,7 +933,7 @@ function rememberRecentFilters(before: LogFilters) {
     if (value == null || value === "" || (Array.isArray(value) && !value.length)) continue;
     try {
       localStorage.setItem(
-        `openidea.vcs.logRecent.v1:${useVcs.getState().root}:${name}`,
+        `gitidea.vcs.logRecent.v1:${useVcs.getState().root}:${name}`,
         JSON.stringify(
           [
             value,
@@ -951,7 +951,7 @@ function rememberRecentFilters(before: LogFilters) {
         before,
         ...recentLogFilters().filter((f) => recentFiltersKey(f) !== recentFiltersKey(before)),
       ].slice(0, 10);
-      localStorage.setItem(`openidea.vcs.logFilters.v1:${useVcs.getState().root}`, JSON.stringify(recent));
+      localStorage.setItem(`gitidea.vcs.logFilters.v1:${useVcs.getState().root}`, JSON.stringify(recent));
     } catch {
       /* Recent filters are optional session state. */
     }

@@ -9,10 +9,10 @@ import { commands, isCancelled, isTauri, type Settings } from "@/platform/ipc";
 import { closeProject, openProject, startupLaunchHandled, useProject } from "@/platform/project";
 import { notifications } from "@/workbench/contributions";
 
-const SESSION_KEY = "openidea.session.openProject";
-const PREF_KEY = "openidea.welcome.reopenLastProject";
+const SESSION_KEY = "gitidea.session.openProject";
+const PREF_KEY = "gitidea.welcome.reopenLastProject";
 /** Per-window (sessionStorage): the project this window shows, restored when the webview reloads. */
-const WINDOW_KEY = "openidea.window.project";
+const WINDOW_KEY = "gitidea.window.project";
 
 function windowProject(value?: string | null): string | null {
   try {

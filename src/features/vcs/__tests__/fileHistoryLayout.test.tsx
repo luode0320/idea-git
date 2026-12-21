@@ -172,7 +172,7 @@ describe("file history layout", () => {
 
   it("restores the sizes saved for the diff split", async () => {
     withPreview("right");
-    localStorage.setItem("openidea.vcs.fileHistoryDiffSplit.right", JSON.stringify({ history: 45, diff: 55 }));
+    localStorage.setItem("gitidea.vcs.fileHistoryDiffSplit.right", JSON.stringify({ history: 45, diff: 55 }));
     await openHistory("/repo/main.go");
     await waitFor(() => expect(panel("diff")!.style.flexGrow).toBe("55"));
   });

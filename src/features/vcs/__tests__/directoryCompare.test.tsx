@@ -224,7 +224,7 @@ describe("disk directory comparison", () => {
   });
 
   it("compares by the chosen mode, recomparing and remembering it", async () => {
-    localStorage.removeItem("openidea.directoryCompare.mode");
+    localStorage.removeItem("gitidea.directoryCompare.mode");
     const view = setup();
     await waitFor(() => expect(mocks.compare).toHaveBeenCalledTimes(1));
     expect(mocks.compare.mock.calls[0]![2]).toBe("content");
@@ -236,7 +236,7 @@ describe("disk directory comparison", () => {
     setup();
     await waitFor(() => expect(mocks.compare).toHaveBeenCalledTimes(3));
     expect(mocks.compare.mock.calls[2]![2]).toBe("sizeAndTimestamp");
-    localStorage.removeItem("openidea.directoryCompare.mode");
+    localStorage.removeItem("gitidea.directoryCompare.mode");
   });
 
   it("compares other folders typed into the path fields or chosen with the folder chooser", async () => {

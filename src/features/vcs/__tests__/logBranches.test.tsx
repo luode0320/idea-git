@@ -466,7 +466,7 @@ describe("Git Log branches pane with several repositories", () => {
   const aBranches = [b("main", { current: true }), b("dev"), b("solo")];
   const bBranches = [b("main"), b("dev", { current: true }), b("other")];
   beforeEach(() => {
-    localStorage.removeItem("openidea.vcs.branchesPane.groupByRepository");
+    localStorage.removeItem("gitidea.vcs.branchesPane.groupByRepository");
     repoData.branches = { "/p/a": aBranches, "/p/b": bBranches };
     repoData.tags = {};
     useVcs.setState({
@@ -779,7 +779,7 @@ describe("Git Log branches pane with several repositories", () => {
     fireEvent.click(screen.getByRole("button", { name: "Group by Repository" }));
     expect(await screen.findAllByText("a")).not.toHaveLength(0);
     expect(screen.getAllByText("dev")).toHaveLength(2);
-    expect(localStorage.getItem("openidea.vcs.branchesPane.groupByRepository")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.branchesPane.groupByRepository")).toBe("true");
     // Each repository's row shows its colour, as in the branches popup.
     const colour = (name: string) =>
       screen
@@ -956,8 +956,8 @@ describe("Git Log branches pane with several repositories", () => {
 
   it("filters repositories by search in the Paths popup and toggles matched rows from the search field", async () => {
     useVcs.setState({
-      roots: ["/p/openidea", "/p/openidea-slack", "/p/openidea-perf"],
-      repo: "/p/openidea",
+      roots: ["/p/gitidea", "/p/gitidea-slack", "/p/gitidea-perf"],
+      repo: "/p/gitidea",
     });
     render(<FilterBar />);
     fireEvent.click(screen.getByRole("button", { name: /^Paths/ }));
@@ -967,7 +967,7 @@ describe("Git Log branches pane with several repositories", () => {
 
     // Every repository row shows its colour swatch.
     expect(
-      within(menu).getByRole("menuitemcheckbox", { name: "openidea-slack" }).querySelector("[data-repo-color]"),
+      within(menu).getByRole("menuitemcheckbox", { name: "gitidea-slack" }).querySelector("[data-repo-color]"),
     ).not.toBeNull();
 
     // Select None + search picks multiple repositories without closing the popup.
@@ -975,15 +975,15 @@ describe("Git Log branches pane with several repositories", () => {
     expect(document.activeElement).toBe(search);
 
     fireEvent.change(search, { target: { value: "slack" } });
-    expect(within(menu).queryByRole("menuitemcheckbox", { name: "openidea" })).toBeNull();
-    expect(within(menu).getByRole("menuitemcheckbox", { name: "openidea-slack" })).toHaveAttribute(
+    expect(within(menu).queryByRole("menuitemcheckbox", { name: "gitidea" })).toBeNull();
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "gitidea-slack" })).toHaveAttribute(
       "aria-checked",
       "false",
     );
 
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(useGitLog.getState().filters.repositories).toEqual(["/p/openidea-slack"]);
-    expect(within(menu).getByRole("menuitemcheckbox", { name: "openidea-slack" })).toHaveAttribute(
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/gitidea-slack"]);
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "gitidea-slack" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
@@ -991,11 +991,11 @@ describe("Git Log branches pane with several repositories", () => {
 
     fireEvent.change(search, { target: { value: "perf" } });
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(useGitLog.getState().filters.repositories).toEqual(["/p/openidea-slack", "/p/openidea-perf"]);
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/gitidea-slack", "/p/gitidea-perf"]);
 
     // Modifier+Enter narrows to the highlighted match alone.
     fireEvent.keyDown(search, { key: "Enter", ...cmd() });
-    expect(useGitLog.getState().filters.repositories).toEqual(["/p/openidea-perf"]);
+    expect(useGitLog.getState().filters.repositories).toEqual(["/p/gitidea-perf"]);
 
     fireEvent.change(search, { target: { value: "zzz" } });
     expect(within(menu).getByText("No matching repositories")).toBeInTheDocument();

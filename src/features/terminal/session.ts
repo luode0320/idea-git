@@ -134,7 +134,7 @@ export class TerminalSession {
 
     // 宿主元素脱离 React 持有：工具窗口隐藏或重挂载时会话不丢 DOM。
     this.host = document.createElement("div");
-    this.host.className = "openidea-terminal-host";
+    this.host.className = "gitidea-terminal-host";
     this.host.dataset.terminalSession = opts.key;
     this.host.style.width = "100%";
     this.host.style.height = "100%";

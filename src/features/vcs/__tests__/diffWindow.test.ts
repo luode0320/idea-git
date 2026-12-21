@@ -92,7 +92,7 @@ it("keeps diff navigation local and resumes a later open request when closing is
     await emit("tauri://close-requested");
     await vi.waitFor(() => expect(ask).toHaveBeenCalledOnce());
     launch = first;
-    await emit("openidea://launch");
+    await emit("gitidea://launch");
     expect(title).toHaveBeenLastCalledWith(expect.objectContaining({ value: expect.stringContaining("b.ts") }));
     cancelClose({ button: "cancel" });
     await vi.waitFor(() =>

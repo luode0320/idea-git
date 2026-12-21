@@ -250,7 +250,7 @@ impl Watcher {
         let thread = {
             let state = state.clone();
             std::thread::Builder::new()
-                .name("openidea-fs-watch".into())
+                .name("gitidea-fs-watch".into())
                 .spawn(move || state.run(deferred, polled, &*emit))
                 .map_err(|e| io_error(format!("cannot start file watcher: {e}")))?
         };
@@ -1628,7 +1628,7 @@ mod tests {
     fn atomic_save_temp_files_are_not_reported() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().canonicalize().unwrap();
-        let temp = root.join(".a.py.openidea-tmp-42-0");
+        let temp = root.join(".a.py.gitidea-tmp-42-0");
         std::fs::write(&temp, "x").unwrap();
         std::fs::write(root.join("a.py"), "x").unwrap();
         let filter = EventFilter::new(root.clone(), &[]);
@@ -1767,7 +1767,7 @@ mod tests {
             assert_eq!(g(&format!(".git/worktrees/wt/{path}")), Some(true), "{path}");
         }
         // Scratch files Git and the IDE write during read-only queries.
-        for path in ["openidea-index-1-2", "openidea-partial-index", "logs/HEAD", "ORIG_HEAD", "rebase-merge/done"] {
+        for path in ["gitidea-index-1-2", "gitidea-partial-index", "logs/HEAD", "ORIG_HEAD", "rebase-merge/done"] {
             assert_eq!(g(&format!(".git/worktrees/wt/{path}")), Some(false), "{path}");
         }
         // The depth-1 directories themselves: `git init` or the first

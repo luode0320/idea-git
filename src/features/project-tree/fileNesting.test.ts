@@ -173,7 +173,7 @@ describe("configuration", () => {
       ],
     });
     expect(useFileNesting.getState().config).toEqual({ enabled: true, rules: [{ parent: ".ts", child: ".gen.ts" }] });
-    expect(JSON.parse(localStorage.getItem("openidea.projectTree.fileNesting")!)).toEqual({
+    expect(JSON.parse(localStorage.getItem("gitidea.projectTree.fileNesting")!)).toEqual({
       enabled: true,
       rules: [{ parent: ".ts", child: ".gen.ts" }],
     });
@@ -186,7 +186,7 @@ describe("configuration", () => {
   });
 
   it("falls back to the defaults on unparsable storage", async () => {
-    localStorage.setItem("openidea.projectTree.fileNesting", "{oops");
+    localStorage.setItem("gitidea.projectTree.fileNesting", "{oops");
     vi.resetModules();
     const fresh = await import("./fileNesting");
     expect(fresh.useFileNesting.getState().config).toEqual(DEFAULT_FILE_NESTING);

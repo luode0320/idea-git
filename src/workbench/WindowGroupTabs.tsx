@@ -30,7 +30,7 @@ function resolveTabRemote(root: string | null, remoteHost: string | null | undef
   };
 }
 
-const PROJECT_TAB_DRAG = "application/x-openidea-project-tab";
+const PROJECT_TAB_DRAG = "application/x-gitidea-project-tab";
 
 /**
  * Resolves an insertion slot (`0..count`) into a tab index to move `fromIndex`

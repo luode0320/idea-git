@@ -284,7 +284,7 @@ export function StashContent({ tab, toolWindow = "commit" }: { tab: CommitTab; t
   const orientation = anchor === "bottom" ? "horizontal" : "vertical";
   if (combine)
     return (
-      <SplitGroup orientation="vertical" className={styles.split} storageKey="openidea.vcs.stashShelfSplit">
+      <SplitGroup orientation="vertical" className={styles.split} storageKey="gitidea.vcs.stashShelfSplit">
         <SplitPanel id="stashes" defaultSize="50%" minSize="80px">
           <StashesPanel orientation={orientation} />
         </SplitPanel>
@@ -877,10 +877,10 @@ function ChangesPanel() {
     <SplitGroup
       orientation="horizontal"
       className={styles.split}
-      storageKey={preview ? "openidea.vcs.commitPreviewSplit" : undefined}
+      storageKey={preview ? "gitidea.vcs.commitPreviewSplit" : undefined}
     >
       <SplitPanel id="commit" defaultSize="62%" minSize="20%">
-        <SplitGroup orientation="vertical" className={styles.split} storageKey="openidea.vcs.commitMessageSplit">
+        <SplitGroup orientation="vertical" className={styles.split} storageKey="gitidea.vcs.commitMessageSplit">
           <SplitPanel id="changes" defaultSize="62%" minSize="20%" className={styles.changesPanel}>
             <ChangesTree mode="commit" amended={amended} />
           </SplitPanel>
@@ -935,7 +935,7 @@ export function LocalChangesView() {
       orientation={anchor === "bottom" ? "horizontal" : "vertical"}
       className={styles.split}
       storageKey={
-        preview ? `openidea.vcs.localChangesSplit.${anchor === "bottom" ? "horizontal" : "vertical"}` : undefined
+        preview ? `gitidea.vcs.localChangesSplit.${anchor === "bottom" ? "horizontal" : "vertical"}` : undefined
       }
     >
       <SplitPanel id="changes" defaultSize="50%" minSize="20%" className={styles.changesPanel}>
@@ -1840,7 +1840,7 @@ export function CommitMessageField({
       <TextField
         ref={field}
         hostRef={fieldAnchor}
-        path="openidea://commit-message"
+        path="gitidea://commit-message"
         className={clsx(styles.message, !showMargin && styles.noMargin, emptyError && styles.messageError)}
         invalid={emptyError}
         style={{

@@ -80,7 +80,7 @@ describe("installActionProxies", () => {
     const localRun = vi.fn();
     const disposeLocal = registerAction({ id: "local.win", title: "Local", run: localRun });
     const dispose = installActionProxies("main");
-    await vi.waitFor(() => expect(listeners.has("openidea://settings/actions")).toBe(true));
+    await vi.waitFor(() => expect(listeners.has("gitidea://settings/actions")).toBe(true));
 
     let updates = 0;
     const off = useActions.subscribe(() => {
@@ -91,17 +91,17 @@ describe("installActionProxies", () => {
       ...Array.from({ length: 50 }, (_, i) => ({ id: `remote.act.${i}`, title: `Remote ${i}` })),
     ];
     try {
-      listeners.get("openidea://settings/actions")!({ payload: batch });
+      listeners.get("gitidea://settings/actions")!({ payload: batch });
       // 50 remote actions register in a single store update instead of 50.
       expect(updates).toBe(1);
       expect(getAction("local.win")?.title).toBe("Local");
       expect(getAction("remote.act.49")?.title).toBe("Remote 49");
 
       await executeAction("remote.act.3", "arg3");
-      expect(emitTo).toHaveBeenCalledWith("main", "openidea://settings/exec", { id: "remote.act.3", arg: "arg3" });
+      expect(emitTo).toHaveBeenCalledWith("main", "gitidea://settings/exec", { id: "remote.act.3", arg: "arg3" });
 
       // Re-syncing disposes previous proxies in 1 update and registers the new list in 1 update.
-      listeners.get("openidea://settings/actions")!({ payload: [{ id: "remote.act.0", title: "Updated 0" }] });
+      listeners.get("gitidea://settings/actions")!({ payload: [{ id: "remote.act.0", title: "Updated 0" }] });
       expect(updates).toBe(3);
       expect(getAction("remote.act.49")).toBeUndefined();
       expect(getAction("remote.act.0")?.title).toBe("Updated 0");
@@ -120,7 +120,7 @@ describe("settings window editor bridge", () => {
     const dispose = installEditorProxy("main");
     try {
       await editorService().openFile("/Users/dev/.copilot/skills/azure-storage/SKILL.md", { focus: true });
-      expect(emitTo).toHaveBeenCalledWith("main", "openidea://settings/open-file", {
+      expect(emitTo).toHaveBeenCalledWith("main", "gitidea://settings/open-file", {
         path: "/Users/dev/.copilot/skills/azure-storage/SKILL.md",
         options: { focus: true },
       });
@@ -141,8 +141,8 @@ describe("settings window editor bridge", () => {
     useProject.setState({ project: { root: "/repo", name: "repo", trusted: true, isGit: true } as ProjectInfo });
     const dispose = installSettingsHost();
     try {
-      await vi.waitFor(() => expect(listeners.has("openidea://settings/open-file")).toBe(true));
-      listeners.get("openidea://settings/open-file")!({
+      await vi.waitFor(() => expect(listeners.has("gitidea://settings/open-file")).toBe(true));
+      listeners.get("gitidea://settings/open-file")!({
         payload: { path: "/Users/dev/.copilot/skills/azure-storage/SKILL.md", options: { focus: true } },
       });
       await vi.waitFor(() =>
@@ -170,8 +170,8 @@ describe("settings window editor bridge", () => {
     useProject.setState({ project: { root: "/repo", name: "repo", trusted: true, isGit: true } as ProjectInfo });
     const dispose = installSettingsHost();
     try {
-      await vi.waitFor(() => expect(listeners.has("openidea://settings/open-file")).toBe(true));
-      listeners.get("openidea://settings/open-file")!({
+      await vi.waitFor(() => expect(listeners.has("gitidea://settings/open-file")).toBe(true));
+      listeners.get("gitidea://settings/open-file")!({
         payload: { path: "/Users/dev/.copilot/skills/azure-storage/SKILL.md", options: { focus: true } },
       });
       await vi.waitFor(() =>
@@ -202,8 +202,8 @@ describe("settings window editor bridge", () => {
     const disposeAction = registerAction({ id: "file.openPaths", title: "Open Paths", run: openPaths });
     const disposeHost = installSettingsHost();
     try {
-      await vi.waitFor(() => expect(listeners.has("openidea://settings/open-file")).toBe(true));
-      listeners.get("openidea://settings/open-file")!({
+      await vi.waitFor(() => expect(listeners.has("gitidea://settings/open-file")).toBe(true));
+      listeners.get("gitidea://settings/open-file")!({
         payload: { path: "/Users/dev/.copilot/skills/azure-storage/SKILL.md", options: { focus: true } },
       });
       await vi.waitFor(() =>

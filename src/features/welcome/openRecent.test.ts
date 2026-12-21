@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe("openRecent", () => {
   it("switches the phone to a paired SSH project and remembers its full location", async () => {
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     const path = "ssh://box/srv/app";
     const project = { name: "app", root: "/srv/app", settings: {}, trusted: true, isGit: true };
     openPaired.mockResolvedValue({ status: "ok", data: project });
@@ -54,20 +54,20 @@ describe("openRecent", () => {
       expect(await openRecent({ path, name: "app" })).toBe(true);
       expect(openPaired).toHaveBeenCalledWith(path);
       expect(useProject.getState().project).toEqual(project);
-      expect(sessionStorage.getItem("openidea.phone.project")).toBe(path);
+      expect(sessionStorage.getItem("gitidea.phone.project")).toBe(path);
     } finally {
-      sessionStorage.removeItem("openidea.phone.project");
+      sessionStorage.removeItem("gitidea.phone.project");
       vi.unstubAllEnvs();
     }
   });
 
   it("opens a saved SSH host directly even when the same recent was opened through the desktop", async () => {
     const { registerPhoneHostOpener } = await import("@/phone/project");
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     const open = vi.fn(async () => true);
     const unregister = registerPhoneHostOpener(["box"], open);
     const path = "ssh://box/srv/app";
-    sessionStorage.setItem("openidea.phone.project", path);
+    sessionStorage.setItem("gitidea.phone.project", path);
     openPaired.mockClear();
     try {
       expect(await openRecent({ path, name: "app" })).toBe(true);
@@ -75,7 +75,7 @@ describe("openRecent", () => {
       expect(openPaired).not.toHaveBeenCalled();
     } finally {
       unregister();
-      sessionStorage.removeItem("openidea.phone.project");
+      sessionStorage.removeItem("gitidea.phone.project");
       vi.unstubAllEnvs();
     }
   });

@@ -473,7 +473,7 @@ export const gutterLaneMarkers = Facet.define<RangeSet<GutterMarker>>();
 /**
  * The VCS changes the change-marker lane shows, as document offsets of this state (mapped
  * through edits), in file order. `to <= from` draws a deletion notch on the line at `from`.
- * Editor panels read them (`openidea.editor.changes()`).
+ * Editor panels read them (`gitidea.editor.changes()`).
  */
 export interface LineChange {
   kind: HunkKind;
@@ -517,7 +517,7 @@ export class LaneMarker extends GutterMarker {
   }
   override toDOM(): Node {
     const el = document.createElement("div");
-    el.className = this.kind === "deleted" ? "cm-openidea-laneDeleted" : "cm-openidea-laneBar";
+    el.className = this.kind === "deleted" ? "cm-gitidea-laneDeleted" : "cm-gitidea-laneBar";
     el.style.setProperty("--lane-color", this.color);
     if (this.title) el.title = this.title;
     return el;
@@ -550,10 +550,10 @@ export const gutterSpacer = (className: string) =>
  *   editorCorner(view).appendChild(el);
  */
 export function editorCorner(view: EditorView): HTMLElement {
-  const found = view.dom.querySelector<HTMLElement>(":scope > .cm-openidea-corner");
+  const found = view.dom.querySelector<HTMLElement>(":scope > .cm-gitidea-corner");
   if (found) return found;
   const el = document.createElement("div");
-  el.className = "cm-openidea-corner";
+  el.className = "cm-gitidea-corner";
   Object.assign(el.style, {
     position: "absolute",
     top: "4px",
@@ -577,9 +577,9 @@ export function editorCorner(view: EditorView): HTMLElement {
  *
  *   EditorState.languageData.of(() => [{ [CONTRIBUTED_HOVER]: sqlHover }])
  */
-export const CONTRIBUTED_FORMAT = "openideaFormat";
-export const CONTRIBUTED_DEFINITION = "openideaDefinition";
-export const CONTRIBUTED_HOVER = "openideaHover";
+export const CONTRIBUTED_FORMAT = "gitideaFormat";
+export const CONTRIBUTED_DEFINITION = "gitideaDefinition";
+export const CONTRIBUTED_HOVER = "gitideaHover";
 
 /** Reformat Code: replacements for `range` (the selection) or the whole document. */
 export type ContributedFormatter = (

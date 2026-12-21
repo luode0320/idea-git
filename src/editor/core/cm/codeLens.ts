@@ -111,7 +111,7 @@ class LensWidget extends WidgetType {
     const chip = foldChipWidth(el);
     if (chip === this.appliedChip) return;
     this.appliedChip = chip;
-    if (chip) inner.style.left = `calc(var(--openidea-hint-offset) + ${chip}px)`;
+    if (chip) inner.style.left = `calc(var(--gitidea-hint-offset) + ${chip}px)`;
     else inner.style.removeProperty("left");
   }
 
@@ -121,12 +121,12 @@ class LensWidget extends WidgetType {
   override toDOM(view: EditorView): HTMLElement {
     // The inline one shares no class with the row, so none of the row's block styles reach into the line.
     const dom: HTMLElement = document.createElement(this.inline ? "span" : "div");
-    dom.className = this.inline ? "cm-openidea-lensInline" : "cm-openidea-lens";
+    dom.className = this.inline ? "cm-gitidea-lensInline" : "cm-gitidea-lens";
     // The line-end hint draws from a zero-width anchor in an absolutely positioned inner box: an
     // in-flow box would wrap to the next line when the line is soft-wrapped and there is no room.
     const host = this.inline ? document.createElement("span") : dom;
     if (this.inline) {
-      host.className = "cm-openidea-lensInlineInner";
+      host.className = "cm-gitidea-lensInlineInner";
       dom.appendChild(host);
     }
     this.fill(host, view);
@@ -145,7 +145,7 @@ class LensWidget extends WidgetType {
     dom.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const item = (e.target as Element | null)?.closest?.<HTMLElement>(".cm-openidea-lensItem");
+      const item = (e.target as Element | null)?.closest?.<HTMLElement>(".cm-gitidea-lensItem");
       showContextMenu(e, codeVisionMenuItems(item?.dataset.kind));
     });
     return dom;
@@ -153,7 +153,7 @@ class LensWidget extends WidgetType {
 
   override updateDOM(dom: HTMLElement, view: EditorView): boolean {
     // A row and a line-end hint have different structures: a position change rebuilds the DOM.
-    if (dom.className !== (this.inline ? "cm-openidea-lensInline" : "cm-openidea-lens")) return false;
+    if (dom.className !== (this.inline ? "cm-gitidea-lensInline" : "cm-gitidea-lens")) return false;
     const host = this.inline ? (dom.firstElementChild as HTMLElement | null) : dom;
     if (!host) return false;
     this.fill(host, view);
@@ -165,7 +165,7 @@ class LensWidget extends WidgetType {
     dom.textContent = "";
     // The indent guides plugin gives the row the guides of the annotated line (indentGuides.ts).
     if (!this.inline)
-      dom.style.paddingLeft = `calc(${LINE_INSET}px + ${this.indent} * var(--openidea-space, ${view.defaultCharacterWidth}px))`;
+      dom.style.paddingLeft = `calc(${LINE_INSET}px + ${this.indent} * var(--gitidea-space, ${view.defaultCharacterWidth}px))`;
     dom.setAttribute("role", "group");
     dom.setAttribute("aria-label", "Code lens");
     // A row only held for lenses still on their way has nothing to read.
@@ -173,9 +173,9 @@ class LensWidget extends WidgetType {
     else dom.removeAttribute("aria-hidden");
     for (const lens of this.lenses) {
       const el = document.createElement(lens.run ? "button" : "span");
-      el.className = lens.run ? "cm-openidea-lensItem cm-openidea-lensAction" : "cm-openidea-lensItem";
+      el.className = lens.run ? "cm-gitidea-lensItem cm-gitidea-lensAction" : "cm-gitidea-lensItem";
       // Laid out with its text, so the held row is as tall as the one that replaces it.
-      if (lens.placeholder) el.classList.add("cm-openidea-lensPlaceholder");
+      if (lens.placeholder) el.classList.add("cm-gitidea-lensPlaceholder");
       if (lens.tooltip) el.title = lens.tooltip;
       if (lens.kind) el.dataset.kind = lens.kind;
       if (lens.icon && ICONS[lens.icon]) {
@@ -184,7 +184,7 @@ class LensWidget extends WidgetType {
         svg.setAttribute("width", "10");
         svg.setAttribute("height", "10");
         svg.setAttribute("aria-hidden", "true");
-        svg.classList.add(`cm-openidea-lensIcon-${lens.icon}`);
+        svg.classList.add(`cm-gitidea-lensIcon-${lens.icon}`);
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", ICONS[lens.icon]!);
         path.setAttribute("fill", "currentColor");
@@ -251,7 +251,7 @@ const lensTheme = EditorView.theme({
   // IDEA paints code vision with the colour scheme's Inline hints attribute.
   // At least 16px, and taller when the hint font needs it: the row grows with its items, so a
   // large editor font or a fallback font that inks below the baseline (CJK) is never cut off.
-  ".cm-openidea-lens": {
+  ".cm-gitidea-lens": {
     display: "flex",
     alignItems: "center",
     gap: "12px",
@@ -268,8 +268,8 @@ const lensTheme = EditorView.theme({
   // it) nor stretch the line's height, and it overflows past the editor edge instead.
   // The anchor's own offset is a custom property: the blame and plugin messages step past the
   // hint by measuring this inner box plus that offset (inlineBlame.ts, decorations.ts).
-  ".cm-openidea-lensInline": {
-    "--openidea-hint-offset": "12px",
+  ".cm-gitidea-lensInline": {
+    "--gitidea-hint-offset": "12px",
     display: "inline-block",
     width: "0",
     position: "relative",
@@ -278,9 +278,9 @@ const lensTheme = EditorView.theme({
     WebkitUserSelect: "none",
     userSelect: "none",
   },
-  ".cm-openidea-lensInlineInner": {
+  ".cm-gitidea-lensInlineInner": {
     position: "absolute",
-    left: "var(--openidea-hint-offset)",
+    left: "var(--gitidea-hint-offset)",
     bottom: "-2px",
     display: "flex",
     alignItems: "center",
@@ -295,7 +295,7 @@ const lensTheme = EditorView.theme({
     overflowY: "visible",
     pointerEvents: "auto",
   },
-  ".cm-openidea-lensItem": {
+  ".cm-gitidea-lensItem": {
     display: "inline-flex",
     alignItems: "center",
     gap: "4px",
@@ -311,11 +311,11 @@ const lensTheme = EditorView.theme({
   },
   // The row's items size to the fonts their text is drawn with (fallback fonts included), not to the
   // editor's line height, which `font: inherit` brings along.
-  ".cm-openidea-lens > .cm-openidea-lensItem": { lineHeight: "normal" },
-  ".cm-openidea-lensPlaceholder": { visibility: "hidden" },
-  ".cm-openidea-lensAction": { cursor: "pointer" },
-  ".cm-openidea-lensAction:hover": { color: "var(--accent)", textDecoration: "underline" },
-  ".cm-openidea-lensIcon-run": { color: "var(--success)" },
+  ".cm-gitidea-lens > .cm-gitidea-lensItem": { lineHeight: "normal" },
+  ".cm-gitidea-lensPlaceholder": { visibility: "hidden" },
+  ".cm-gitidea-lensAction": { cursor: "pointer" },
+  ".cm-gitidea-lensAction:hover": { color: "var(--accent)", textDecoration: "underline" },
+  ".cm-gitidea-lensIcon-run": { color: "var(--success)" },
 });
 
 /** Base extension (always installed): no cost until a provider contributes lenses. */

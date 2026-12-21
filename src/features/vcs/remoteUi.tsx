@@ -1535,7 +1535,7 @@ function silentForcePushTargets(key: string | null): ForcePushTarget[] {
 /** IDEA's force push confirmation, with "Don't warn about this target" remembered per project. */
 async function confirmForcePush(remote: string, branch: string): Promise<boolean> {
   // Taken before asking: the project may change while the confirmation is open.
-  const key = branch ? projectPushStorageKey("openidea.vcs.silentForcePushTargets") : null;
+  const key = branch ? projectPushStorageKey("gitidea.vcs.silentForcePushTargets") : null;
   if (silentForcePushTargets(key).some(([r, b]) => r === remote && b === branch)) return true;
   const target = remote ? `${remote}/${branch}` : branch;
   const r = await ask({

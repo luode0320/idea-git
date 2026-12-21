@@ -12,8 +12,8 @@ import Testing
         #expect(total([7]) == 7)
     }
 
-    // Fails on purpose with OPENIDEA_FAIL=1, skipped otherwise.
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["OPENIDEA_FAIL"] != nil))
+    // Fails on purpose with GITIDEA_FAIL=1, skipped otherwise.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["GITIDEA_FAIL"] != nil))
     func deliberatelyFails() {
         #expect(total([1]) == 2)
     }

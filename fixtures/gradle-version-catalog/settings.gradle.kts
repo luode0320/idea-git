@@ -5,7 +5,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "openidea-fixture-version-catalog"
+rootProject.name = "gitidea-fixture-version-catalog"
 
 includeBuild("build-logic")
 include(":app", ":groovy-lib")

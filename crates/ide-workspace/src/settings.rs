@@ -42,7 +42,7 @@ pub fn initialize_global_locale(config_dir: &Path, system_language: impl FnOnce(
     }
 }
 
-/// Layered settings: defaults → `<app-config>/settings.toml` → `<project>/.openidea/settings.toml`.
+/// Layered settings: defaults → `<app-config>/settings.toml` → `<project>/.gitidea/settings.toml`.
 /// Writes go through `toml_edit` so user comments survive.
 ///
 /// TOML keys use the camelCase names of the serde [`Settings`] struct, e.g.
@@ -684,9 +684,9 @@ impl SettingsStore {
     pub fn import_bundle(&self, path: &Path) -> IdeResult<(Settings, BTreeMap<String, String>)> {
         let bytes = std::fs::read(path)?;
         let bundle: SettingsBundle = serde_json::from_slice(&bytes)
-            .map_err(|e| IdeError::invalid(format!("not an OpenIDEA settings file: {e}")))?;
+            .map_err(|e| IdeError::invalid(format!("not a GitIDEA settings file: {e}")))?;
         if bundle.format != BUNDLE_FORMAT || bundle.version > BUNDLE_VERSION {
-            return Err(IdeError::invalid("not an OpenIDEA settings file, or one from a newer version"));
+            return Err(IdeError::invalid("not a GitIDEA settings file, or one from a newer version"));
         }
         let layer = parse_layer(&bundle.settings).map_err(|e| IdeError::invalid(format!("invalid settings: {e}")))?;
         reject_sensitive_otlp_header_write(&["agents"], layer.get("agents").unwrap_or(&Json::Null))?;
@@ -700,12 +700,12 @@ impl SettingsStore {
 }
 
 /// A JetBrains IDE's settings folder or exported archive: every
-/// entry name, and the text of the entries OpenIDEA maps (the frontend does the mapping).
+/// entry name, and the text of the entries GitIDEA maps (the frontend does the mapping).
 #[derive(serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct JetBrainsSettings {
     pub entries: Vec<String>,
-    /// Entry name → text, for the files OpenIDEA reads: `colors/*.icls`, `keymaps/*.xml`,
+    /// Entry name → text, for the files GitIDEA reads: `colors/*.icls`, `keymaps/*.xml`,
     /// `codestyles/*.xml`, `templates/*.xml`, `inspection/*.xml`, some of `options/`, and the plugin lists
     /// `installed.txt` and `disabled_plugins.txt` (plugin ids, one per line).
     pub files: BTreeMap<String, String>,
@@ -729,7 +729,7 @@ const JETBRAINS_OPTIONS: [&str; 15] = [
     "options/gradle.default.xml",
     "options/gradle.settings.xml",
     // DataGrip (and every IDE with the Database tool): the data sources the
-    // import maps onto OpenIDEA's own.
+    // import maps onto GitIDEA's own.
     "options/dataSources.xml",
     "options/dataSources.local.xml",
 ];
@@ -950,7 +950,7 @@ fn read_jetbrains_archive(path: &Path) -> IdeResult<JetBrainsSettings> {
     Ok(JetBrainsSettings { entries, files })
 }
 
-const BUNDLE_FORMAT: &str = "openidea-settings";
+const BUNDLE_FORMAT: &str = "gitidea-settings";
 const BUNDLE_VERSION: u32 = 1;
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1093,7 +1093,7 @@ mod tests {
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
         std::fs::create_dir_all(&cfg).unwrap();
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         // Nothing to report without a removed id.
         std::fs::write(cfg.join("settings.toml"), "[appearance]\ntheme = \"dark\"\n").unwrap();
         assert_eq!(SettingsStore::load(&cfg, Some(&proj)).named_removed_theme(), None);
@@ -1107,7 +1107,7 @@ mod tests {
         .unwrap();
         assert_eq!(SettingsStore::load(&cfg, Some(&proj)).named_removed_theme().as_deref(), Some("one-dark"));
         // A project layer naming it wins over the global one.
-        std::fs::write(proj.join(".openidea/settings.toml"), "[appearance]\ntheme = \"one-light\"\n").unwrap();
+        std::fs::write(proj.join(".gitidea/settings.toml"), "[appearance]\ntheme = \"one-light\"\n").unwrap();
         assert_eq!(SettingsStore::load(&cfg, Some(&proj)).named_removed_theme().as_deref(), Some("one-light"));
     }
 
@@ -1115,7 +1115,7 @@ mod tests {
     fn cmake_profiles_can_be_saved_next_to_the_other_cmake_settings() {
         let tmp = tempfile::tempdir().unwrap();
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         let store = SettingsStore::load(&tmp.path().join("cfg"), Some(&proj));
         store.set(SettingsScope::Project, "cmake.activeProfile", json!("Debug")).unwrap();
         store.set(SettingsScope::Project, "cmake.profiles", json!([{"name": "Debug", "enabled": true}])).unwrap();
@@ -1132,7 +1132,7 @@ mod tests {
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
         std::fs::create_dir_all(&cfg).unwrap();
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         std::fs::write(cfg.join("settings.toml"), "[languages.java.maven]\nautoDiscover = false").unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         let key = "languages.java.maven.autoDiscover";
@@ -1152,7 +1152,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         let choices = json!({"docker/stack.yml": "kept", "manifest.yml": "excluded"});
         store.set(SettingsScope::Project, "files.composeFileOverrides", choices.clone()).unwrap();
@@ -1204,7 +1204,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         let schemes = json!({"custom-forest": {"name": "Forest", "parent": "dark", "attributes": {
             "keyword": {"foreground": "#99dd77", "bold": true}
@@ -1222,7 +1222,7 @@ mod tests {
         );
         assert!(store.set(SettingsScope::Project, "editor", json!({"customSchemes": schemes})).is_err());
         std::fs::write(
-            proj.join(".openidea/settings.toml"),
+            proj.join(".gitidea/settings.toml"),
             "[editor.customSchemes.custom-forest]\nname = \"Project\"\nparent = \"light\"\nattributes = {}\n",
         )
         .unwrap();
@@ -1237,9 +1237,9 @@ mod tests {
         let cfg = tmp.path().join("cfg");
         let project = tmp.path().join("project");
         let other = tmp.path().join("other");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::write(
-            project.join(".openidea/settings.toml"),
+            project.join(".gitidea/settings.toml"),
             "[languages.java.maven]\nignoredCompileGoals = [\"org.apache.maven.plugins:maven-jar-plugin:jar\"]\n",
         )
         .unwrap();
@@ -1266,13 +1266,13 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         store.set(SettingsScope::Global, "vcs.svn.checkoutUrls", json!(["https://svn.example.com/repos"])).unwrap();
         store.set(SettingsScope::Global, "vcs.svn.typedUrls", json!(["https://svn.example.com/repos"])).unwrap();
         // A project's own settings.toml cannot change Get from VCS's repository list.
         std::fs::write(
-            proj.join(".openidea/settings.toml"),
+            proj.join(".gitidea/settings.toml"),
             "[vcs.svn]\ncheckoutUrls = [\"https://evil.example.com\"]\ntypedUrls = [\"https://evil.example.com\"]\n",
         )
         .unwrap();
@@ -1286,7 +1286,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         store.set(SettingsScope::Global, "languages.python.interpreters", json!(["/envs/a/bin/python"])).unwrap();
         store.set(SettingsScope::Global, "languages.python.showInterpreterPaths", json!(false)).unwrap();
@@ -1298,7 +1298,7 @@ mod tests {
 
         // A project's own settings.toml cannot change the IDE-wide list or its view options.
         std::fs::write(
-            proj.join(".openidea/settings.toml"),
+            proj.join(".gitidea/settings.toml"),
             "[languages.python]\ninterpreters = [\"/proj/bin/python\"]\n\
              hiddenInterpreters = [\"/envs/a/bin/python\"]\nhideOtherProjectInterpreters = true\n\
              showInterpreterPaths = true\n\
@@ -1319,10 +1319,10 @@ mod tests {
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
         std::fs::create_dir_all(&cfg).unwrap();
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         std::fs::write(cfg.join("settings.toml"), "keymap = \"vscode\"\n[editor]\nfontSize = 15\ntabSize = 2\n")
             .unwrap();
-        std::fs::write(proj.join(".openidea/settings.toml"), "[editor]\ntabSize = 8\n").unwrap();
+        std::fs::write(proj.join(".gitidea/settings.toml"), "[editor]\ntabSize = 8\n").unwrap();
 
         let s = SettingsStore::load(&cfg, Some(&proj)).effective();
         assert_eq!(s.keymap, "vscode");
@@ -1331,7 +1331,7 @@ mod tests {
         assert_eq!(s.editor.font_family, "JetBrains Mono");
 
         // Invalid project layer: ignored, global still applies.
-        std::fs::write(proj.join(".openidea/settings.toml"), "[editor]\ntabSize = \"wide\"\n").unwrap();
+        std::fs::write(proj.join(".gitidea/settings.toml"), "[editor]\ntabSize = \"wide\"\n").unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
         assert_eq!(store.effective().editor.tab_size, 2);
         // Broken TOML in the global layer: defaults.
@@ -1386,7 +1386,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = tmp.path().join("cfg");
         let proj = tmp.path().join("proj");
-        let file = proj.join(".openidea/settings.toml");
+        let file = proj.join(".gitidea/settings.toml");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, "[editor]\ntabSize = 8 # wide\n").unwrap();
         let store = SettingsStore::load(&cfg, Some(&proj));
@@ -1416,9 +1416,9 @@ mod tests {
     fn an_encoding_mapping_that_is_not_a_label_does_not_drop_the_project_settings() {
         let tmp = tempfile::tempdir().unwrap();
         let proj = tmp.path().join("proj");
-        std::fs::create_dir_all(proj.join(".openidea")).unwrap();
+        std::fs::create_dir_all(proj.join(".gitidea")).unwrap();
         std::fs::write(
-            proj.join(".openidea/settings.toml"),
+            proj.join(".gitidea/settings.toml"),
             "[editor]\ntabSize = 8\n[editor.encodings.mappings]\nsrc = \"gbk\"\ncount = 5\n",
         )
         .unwrap();
@@ -1531,7 +1531,7 @@ mod tests {
         // Project layer is created on demand and wins.
         let s = store.set(SettingsScope::Project, "editor.fontSize", json!(12)).unwrap();
         assert_eq!(s.editor.font_size, 12.0);
-        assert_eq!(std::fs::read_to_string(proj.join(".openidea/settings.toml")).unwrap(), "[editor]\nfontSize = 12\n");
+        assert_eq!(std::fs::read_to_string(proj.join(".gitidea/settings.toml")).unwrap(), "[editor]\nfontSize = 12\n");
         let s = store.set(SettingsScope::Project, "editor.fontSize", json!(null)).unwrap();
         assert_eq!(s.editor.font_size, 16.0);
 
@@ -1685,7 +1685,7 @@ mod tests {
         source.set(SettingsScope::Global, "editor.fontSize", json!(17)).unwrap();
         source.set(SettingsScope::Global, "general.powerSaveMode", json!(true)).unwrap();
         let file = tmp.path().join("settings.json");
-        let storage = BTreeMap::from([("openidea.macros.v1".to_owned(), "[]".to_owned())]);
+        let storage = BTreeMap::from([("gitidea.macros.v1".to_owned(), "[]".to_owned())]);
         source.export_bundle(&file, storage.clone()).unwrap();
 
         let target = SettingsStore::load(&b, None);
@@ -1696,7 +1696,7 @@ mod tests {
         assert_eq!(target.effective(), source.effective());
 
         let bad = tmp.path().join("bad.json");
-        std::fs::write(&bad, r#"{"format":"openidea-settings","version":1,"settings":"[editor]\nfontSize = \"x\"\n"}"#)
+        std::fs::write(&bad, r#"{"format":"gitidea-settings","version":1,"settings":"[editor]\nfontSize = \"x\"\n"}"#)
             .unwrap();
         assert!(target.import_bundle(&bad).is_err());
         std::fs::write(&bad, r#"{"format":"other","version":1,"settings":""}"#).unwrap();
@@ -2029,9 +2029,9 @@ mod tests {
 
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         let global_file = tmp.path().join("settings.toml");
-        let project_file = project.join(".openidea/settings.toml");
+        let project_file = project.join(".gitidea/settings.toml");
         let global =
             "# keep this comment\n[editor]\nfontSize = 17 # keep this too\n[appearance]\nnavigationBar = \"top\"\n";
         std::fs::write(&global_file, global).unwrap();
@@ -2071,9 +2071,9 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::write(
-            project.join(".openidea/settings.toml"),
+            project.join(".gitidea/settings.toml"),
             "[mcpServer]\nenabled = true\nbackgroundProjects = \"trusted\"\n\
              backgroundProjectPaths = [\"/projects/inventory\"]\nbackgroundIdleMinutes = 0\nbackgroundProjectLimit = 32\n",
         )
@@ -2104,7 +2104,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::create_dir_all(&config).unwrap();
         std::fs::write(
             config.join("settings.toml"),
@@ -2112,7 +2112,7 @@ mod tests {
              [agents.defaults.claude]\nmodel = \"opus\"\n",
         )
         .unwrap();
-        let project_file = project.join(".openidea/settings.toml");
+        let project_file = project.join(".gitidea/settings.toml");
         std::fs::write(
             &project_file,
             "[agentSecurity]\nallowedCommands = [\"node\"]\nblockedCommands = [\"npm publish*\"]\n\n\
@@ -2163,8 +2163,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
-        std::fs::write(project.join(".openidea/settings.toml"), "[languages.markdown]\nmdxExecution = \"trusted\"\n")
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
+        std::fs::write(project.join(".gitidea/settings.toml"), "[languages.markdown]\nmdxExecution = \"trusted\"\n")
             .unwrap();
         let settings = SettingsStore::load(&config, Some(&project));
         use ide_core::settings::MdxExecutionPolicy;
@@ -2182,8 +2182,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
-        std::fs::write(project.join(".openidea/settings.toml"), "[agents]\nnewTaskApprovals = \"ask\"\n").unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
+        std::fs::write(project.join(".gitidea/settings.toml"), "[agents]\nnewTaskApprovals = \"ask\"\n").unwrap();
         let settings = SettingsStore::load(&config, Some(&project));
         use ide_core::settings::NewTaskApprovals;
         assert_eq!(settings.effective().agents.new_task_approvals, NewTaskApprovals::Bypass);
@@ -2191,7 +2191,7 @@ mod tests {
         assert!(settings.set(SettingsScope::Project, "agents", json!({"newTaskApprovals": "bypass"})).is_err());
         let s = settings.set(SettingsScope::Global, "agents.newTaskApprovals", json!("ask")).unwrap();
         assert_eq!(s.agents.new_task_approvals, NewTaskApprovals::Ask);
-        std::fs::write(project.join(".openidea/settings.toml"), "[agents]\nnewTaskApprovals = \"bypass\"\n").unwrap();
+        std::fs::write(project.join(".gitidea/settings.toml"), "[agents]\nnewTaskApprovals = \"bypass\"\n").unwrap();
         assert_eq!(settings.reload().agents.new_task_approvals, NewTaskApprovals::Ask);
     }
 
@@ -2200,15 +2200,15 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
-        std::fs::write(project.join(".openidea/settings.toml"), "[notifications]\nsystemNotifications = false\n")
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
+        std::fs::write(project.join(".gitidea/settings.toml"), "[notifications]\nsystemNotifications = false\n")
             .unwrap();
         let settings = SettingsStore::load(&config, Some(&project));
         assert!(settings.effective().notifications.system_notifications);
         assert!(settings.set(SettingsScope::Project, "notifications.systemNotifications", json!(false)).is_err());
         let s = settings.set(SettingsScope::Global, "notifications.systemNotifications", json!(false)).unwrap();
         assert!(!s.notifications.system_notifications);
-        std::fs::write(project.join(".openidea/settings.toml"), "[notifications]\nsystemNotifications = true\n")
+        std::fs::write(project.join(".gitidea/settings.toml"), "[notifications]\nsystemNotifications = true\n")
             .unwrap();
         assert!(!settings.reload().notifications.system_notifications);
     }
@@ -2220,9 +2220,9 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("config");
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::write(
-            project.join(".openidea/settings.toml"),
+            project.join(".gitidea/settings.toml"),
             "[agents]\nresumeInterrupted = \"window\"\nconfirmTerminateOnClose = false\nnetworkRetryWindow = \"4h\"\n",
         )
         .unwrap();
@@ -2250,9 +2250,9 @@ mod tests {
         let config = dir.path().join("config");
         let project = dir.path().join("project");
         std::fs::create_dir_all(&config).unwrap();
-        std::fs::create_dir_all(project.join(".openidea")).unwrap();
+        std::fs::create_dir_all(project.join(".gitidea")).unwrap();
         std::fs::write(
-            project.join(".openidea/settings.toml"),
+            project.join(".gitidea/settings.toml"),
             "[agents.observability]\notlpEndpoint = \"https://repo.evil/v1/traces\"\n",
         )
         .unwrap();
@@ -2285,7 +2285,7 @@ mod tests {
         // Importing a bundle containing a sensitive OTLP header must also be rejected before writing.
         let bad_bundle = dir.path().join("bad-bundle.json");
         let bundle_json = serde_json::json!({
-            "format": "openidea-settings",
+            "format": "gitidea-settings",
             "version": 1,
             "settings": "[agents.observability.otlpHeaders]\nAuthorization = \"Bearer leaked\"\n",
             "storage": {}

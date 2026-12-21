@@ -15,7 +15,7 @@ pub const PLUGINS_FILE: &str = "plugins.json";
 
 type PluginList = BTreeMap<String, String>;
 
-/// A plugin id as the marketplace has them (`openidea.minimap`), never a path or a URL.
+/// A plugin id as the marketplace has them (`gitidea.minimap`), never a path or a URL.
 fn is_plugin_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 128 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
@@ -353,8 +353,8 @@ mod tests {
         );
         let local_state = json!({ "general": { "lastRunVersion": "0.1.55" }, "agents": { "mcpServers": {} } });
         assert_eq!(clean("other", &local_state), json!({}));
-        let storage = json!({ "openidea.macros.v1": "[]", "openidea.fileTemplates.v1.project:/p": "{}", "x": 1 });
-        assert_eq!(clean("macros", &storage), json!({ "openidea.macros.v1": "[]" }));
+        let storage = json!({ "gitidea.macros.v1": "[]", "gitidea.fileTemplates.v1.project:/p": "{}", "x": 1 });
+        assert_eq!(clean("macros", &storage), json!({ "gitidea.macros.v1": "[]" }));
     }
 
     #[test]

@@ -115,17 +115,17 @@ export const useCommit = create<CommitState>(() => ({
   signOff: false,
   ...DEFAULT_COMMIT_AUTHOR,
   runHooks: true,
-  groupByDir: readBool("openidea.vcs.groupByDir", true),
-  groupByStaging: readBool("openidea.vcs.groupByStaging", false),
-  groupByRepo: readBool("openidea.vcs.groupByRepo", true),
-  groupByModule: readBool("openidea.vcs.groupByModule", false),
-  showUnversionedSeparately: readBool("openidea.vcs.showUnversionedSeparately", true),
+  groupByDir: readBool("gitidea.vcs.groupByDir", true),
+  groupByStaging: readBool("gitidea.vcs.groupByStaging", false),
+  groupByRepo: readBool("gitidea.vcs.groupByRepo", true),
+  groupByModule: readBool("gitidea.vcs.groupByModule", false),
+  showUnversionedSeparately: readBool("gitidea.vcs.showUnversionedSeparately", true),
   // IDEA's staging tree lists untracked files under Unstaged.
-  showUnversionedSeparatelyStaging: readBool("openidea.vcs.showUnversionedSeparately.staging", false),
+  showUnversionedSeparatelyStaging: readBool("gitidea.vcs.showUnversionedSeparately.staging", false),
   ignoredVisibility: new Map(),
-  diffPreview: readBool("openidea.vcs.diffPreview", true),
-  commitDiffPreview: readBool("openidea.vcs.commitDiffPreview", false),
-  dialogDiffPreview: readBool("openidea.vcs.commitDialogDiffPreview", true),
+  diffPreview: readBool("gitidea.vcs.diffPreview", true),
+  commitDiffPreview: readBool("gitidea.vcs.commitDiffPreview", false),
+  dialogDiffPreview: readBool("gitidea.vcs.commitDialogDiffPreview", true),
   checks: new Map(),
   excludedStagedRepos: new Set(),
   dialogList: null,
@@ -185,7 +185,7 @@ function readBool(key: string, fallback: boolean): boolean {
 export function setGroupByDir(v: boolean) {
   useCommit.setState({ groupByDir: v });
   try {
-    localStorage.setItem("openidea.vcs.groupByDir", String(v));
+    localStorage.setItem("gitidea.vcs.groupByDir", String(v));
   } catch {
     // ignore
   }
@@ -194,7 +194,7 @@ export function setGroupByDir(v: boolean) {
 export function setGroupByStaging(v: boolean) {
   useCommit.setState({ groupByStaging: v });
   try {
-    localStorage.setItem("openidea.vcs.groupByStaging", String(v));
+    localStorage.setItem("gitidea.vcs.groupByStaging", String(v));
   } catch {
     // ignore
   }
@@ -203,7 +203,7 @@ export function setGroupByStaging(v: boolean) {
 export function setGroupByRepo(v: boolean) {
   useCommit.setState({ groupByRepo: v });
   try {
-    localStorage.setItem("openidea.vcs.groupByRepo", String(v));
+    localStorage.setItem("gitidea.vcs.groupByRepo", String(v));
   } catch {
     // ignore
   }
@@ -212,7 +212,7 @@ export function setGroupByRepo(v: boolean) {
 export function setGroupByModule(v: boolean) {
   useCommit.setState({ groupByModule: v });
   try {
-    localStorage.setItem("openidea.vcs.groupByModule", String(v));
+    localStorage.setItem("gitidea.vcs.groupByModule", String(v));
   } catch {
     // ignore
   }
@@ -229,13 +229,13 @@ export function showsUnversionedSeparately(
 export function setShowUnversionedSeparately(v: boolean, staging = false) {
   useCommit.setState(staging ? { showUnversionedSeparatelyStaging: v } : { showUnversionedSeparately: v });
   try {
-    localStorage.setItem(`openidea.vcs.showUnversionedSeparately${staging ? ".staging" : ""}`, String(v));
+    localStorage.setItem(`gitidea.vcs.showUnversionedSeparately${staging ? ".staging" : ""}`, String(v));
   } catch {
     // ignore
   }
 }
 
-const ignoredFilesKey = (root: string) => `openidea.vcs.showIgnoredFiles:${root}`;
+const ignoredFilesKey = (root: string) => `gitidea.vcs.showIgnoredFiles:${root}`;
 
 export function showsIgnoredFiles(root: string, visibility = useCommit.getState().ignoredVisibility): boolean {
   return visibility.get(root) ?? readBool(ignoredFilesKey(root), false);
@@ -254,7 +254,7 @@ export function toggleIgnoredFiles(root: string) {
 export function setDiffPreview(v: boolean) {
   useCommit.setState({ diffPreview: v });
   try {
-    localStorage.setItem("openidea.vcs.diffPreview", String(v));
+    localStorage.setItem("gitidea.vcs.diffPreview", String(v));
   } catch {
     // ignore
   }
@@ -263,7 +263,7 @@ export function setDiffPreview(v: boolean) {
 export function setDialogDiffPreview(v: boolean) {
   useCommit.setState({ dialogDiffPreview: v });
   try {
-    localStorage.setItem("openidea.vcs.commitDialogDiffPreview", String(v));
+    localStorage.setItem("gitidea.vcs.commitDialogDiffPreview", String(v));
   } catch {
     // ignore
   }
@@ -272,13 +272,13 @@ export function setDialogDiffPreview(v: boolean) {
 export function setCommitDiffPreview(v: boolean) {
   useCommit.setState({ commitDiffPreview: v });
   try {
-    localStorage.setItem("openidea.vcs.commitDiffPreview", String(v));
+    localStorage.setItem("gitidea.vcs.commitDiffPreview", String(v));
   } catch {
     // ignore
   }
 }
 
-const historyKey = (root = useVcs.getState().root) => `openidea.vcs.commitMessages:${root ?? ""}`;
+const historyKey = (root = useVcs.getState().root) => `gitidea.vcs.commitMessages:${root ?? ""}`;
 const MAX_HISTORY = 20;
 
 export function messageHistory(root = useVcs.getState().root): string[] {
@@ -304,8 +304,8 @@ export function rememberMessage(message: string, root = useVcs.getState().root) 
 
 const draftKey = (root: string, list: string) =>
   list === DEFAULT_LIST_ID
-    ? `openidea.vcs.commitDraft:${root}`
-    : `openidea.vcs.changelistDraft:${JSON.stringify([root, list])}`;
+    ? `gitidea.vcs.commitDraft:${root}`
+    : `gitidea.vcs.changelistDraft:${JSON.stringify([root, list])}`;
 
 function readDraft(root: string, list: string): string | null {
   try {
@@ -329,7 +329,7 @@ function writeDraft(root: string, list: string, text: string | null) {
   }
 }
 
-const authorKey = (root: string, list: string) => `openidea.vcs.commitAuthor:${JSON.stringify([root, list])}`;
+const authorKey = (root: string, list: string) => `gitidea.vcs.commitAuthor:${JSON.stringify([root, list])}`;
 
 function defaultCommitAuthor(root: string, list: string): CommitAuthorDetails {
   const changelists = useChangelists.getState();

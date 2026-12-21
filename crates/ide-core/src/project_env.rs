@@ -375,13 +375,13 @@ mod tests {
 
     #[test]
     fn the_innermost_project_holding_a_folder_applies() {
-        let outer = Path::new("/openidea-test-env/outer");
-        let inner = Path::new("/openidea-test-env/outer/inner");
+        let outer = Path::new("/gitidea-test-env/outer");
+        let inner = Path::new("/gitidea-test-env/outer/inner");
         set(outer, vec![change("A", Some("outer"))]);
         set(inner, vec![change("A", Some("inner")), change("B", None)]);
         assert_eq!(*for_dir(&outer.join("src")), [change("A", Some("outer"))]);
         assert_eq!(*for_dir(&inner.join("src/deep")), [change("A", Some("inner")), change("B", None)]);
-        assert!(for_dir(Path::new("/openidea-test-env/outer-sibling")).is_empty(), "whole components only");
+        assert!(for_dir(Path::new("/gitidea-test-env/outer-sibling")).is_empty(), "whole components only");
         remove(inner);
         assert_eq!(*for_dir(inner), [change("A", Some("outer"))]);
         remove(outer);
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn the_android_sdk_sets_home_and_platform_tools_on_path() {
-        let root = Path::new("/openidea-test-env/android");
+        let root = Path::new("/gitidea-test-env/android");
         let sdk = |dir: &str, explicit| Some(AndroidSdk { dir: dir.into(), explicit });
         let get = |k: &str| for_dir(root).iter().find(|(n, _)| n == k).and_then(|(_, v)| v.clone());
         let first_path = || get("PATH").and_then(|p| std::env::split_paths(&p).next());
@@ -447,8 +447,8 @@ mod tests {
 
     #[test]
     fn worktrees_follow_the_projects_envrc_sdk_as_it_changes() {
-        let root = Path::new("/openidea-test-env/follow/project");
-        let worktrees = Path::new("/openidea-test-env/follow/worktrees");
+        let root = Path::new("/gitidea-test-env/follow/project");
+        let worktrees = Path::new("/gitidea-test-env/follow/worktrees");
         let get = |k: &str| for_dir(worktrees).iter().find(|(n, _)| n == k).and_then(|(_, v)| v.clone());
         let detected = Some(AndroidSdk { dir: "/detected".into(), explicit: false });
         assert!(set_android_sdk_following(worktrees, detected.clone(), Some(root)));
@@ -481,7 +481,7 @@ mod tests {
 
     #[test]
     fn the_projects_xcode_wins_over_envrc_and_clears() {
-        let root = Path::new("/openidea-test-env/xcode");
+        let root = Path::new("/gitidea-test-env/xcode");
         set(root, vec![change("DEVELOPER_DIR", Some("/envrc")), change("A", Some("1"))]);
         assert!(set_developer_dir(root, Some("/Applications/Xcode-beta.app/Contents/Developer".into())));
         assert!(!set_developer_dir(root, Some("/Applications/Xcode-beta.app/Contents/Developer".into())));
@@ -493,7 +493,7 @@ mod tests {
         assert_eq!(*for_dir(root), [change("DEVELOPER_DIR", Some("/envrc")), change("A", Some("1"))]);
         remove(root);
         assert!(for_dir(root).is_empty());
-        let alone = Path::new("/openidea-test-env/xcode-alone");
+        let alone = Path::new("/gitidea-test-env/xcode-alone");
         assert!(!set_developer_dir(alone, Some("".into())), "empty is the system default");
         assert!(set_developer_dir(alone, Some("/X".into())));
         assert_eq!(*for_dir(alone), [change("DEVELOPER_DIR", Some("/X"))]);
@@ -503,14 +503,14 @@ mod tests {
 
     #[test]
     fn waiting_ends_once_the_environment_is_read() {
-        let root = Path::new("/openidea-test-env/waiting");
+        let root = Path::new("/gitidea-test-env/waiting");
         set(root, vec![change("OLD", Some("1"))]);
         begin_loading(root);
         assert!(is_loading(&root.join("src")));
         assert_eq!(*for_dir(root), [change("OLD", Some("1"))], "the last one read stays until then");
         let reader = std::thread::spawn(|| {
             std::thread::sleep(Duration::from_millis(100));
-            set(Path::new("/openidea-test-env/waiting"), vec![change("NEW", Some("2"))]);
+            set(Path::new("/gitidea-test-env/waiting"), vec![change("NEW", Some("2"))]);
         });
         wait(&root.join("src"), &CancellationToken::new());
         assert_eq!(*for_dir(root), [change("NEW", Some("2"))]);
@@ -528,8 +528,8 @@ mod tests {
 
     #[test]
     fn github_token_survives_direnv_absence_and_yields_to_explicit_envrc_override() {
-        let root = Path::new("/openidea-test-env/gh-project");
-        let worktrees = Path::new("/openidea-test-env/gh-project.worktrees");
+        let root = Path::new("/gitidea-test-env/gh-project");
+        let worktrees = Path::new("/gitidea-test-env/gh-project.worktrees");
         assert!(set_github_token(root, Some("gho_work".into())));
         assert!(!set_github_token(root, Some("gho_work".into())), "idempotent");
         assert!(set_github_token(worktrees, Some("gho_work".into())));

@@ -327,7 +327,7 @@ test("in a narrow window a long repository name and its source branch both keep 
 test("with the rows pane dragged to its minimum, the repository names keep some text", async ({ workbench: page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.evaluate(() =>
-    localStorage.setItem("openidea.vcs.multiPushSides", JSON.stringify({ commits: 5, changes: 95 })),
+    localStorage.setItem("gitidea.vcs.multiPushSides", JSON.stringify({ commits: 5, changes: 95 })),
   );
   const { dialog } = await openPushDialog(page, {
     outgoing: true,

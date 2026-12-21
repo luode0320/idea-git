@@ -151,7 +151,7 @@ describe("commit message draft (#4423)", () => {
 
   it("restores the legacy draft to the default list when a named list loads as active", () => {
     dispose();
-    localStorage.setItem("openidea.vcs.commitDraft:/a", "Legacy draft");
+    localStorage.setItem("gitidea.vcs.commitDraft:/a", "Legacy draft");
     const include = loadLists("feature");
     dispose = installCommitMessages();
     expect(message()).toBe("Start from the changelist notes");

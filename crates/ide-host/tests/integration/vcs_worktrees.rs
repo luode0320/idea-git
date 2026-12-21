@@ -123,15 +123,15 @@ async fn new_worktree_copies_requested_local_configuration() {
     write("old-only.txt", "committed");
     git(&f.root, &["add", "old-only.txt"]);
     git(&f.root, &["commit", "-m", "track another file"]);
-    std::fs::create_dir_all(f.root.join(".openidea")).unwrap();
-    write(".openidea/settings.toml", "local settings");
+    std::fs::create_dir_all(f.root.join(".gitidea")).unwrap();
+    write(".gitidea/settings.toml", "local settings");
     write(".env", "local environment");
     write(".env.secret", "excluded by negated pattern");
     write(".env.staged", "local staged addition");
     write(".env.target", "local collision");
     git(&f.root, &["add", ".env.staged"]);
     write("file.txt", "local edits to a committed file");
-    write(".worktreeinclude", ".openidea/settings.toml\n.env*\n!.env.secret\nfile.txt\nold-only.txt\n");
+    write(".worktreeinclude", ".gitidea/settings.toml\n.env*\n!.env.secret\nfile.txt\nold-only.txt\n");
 
     let linked = f.root.with_file_name("with config");
     let result = vcs::vcs_add_worktree(&f.host, "main", None, linked.clone(), "older".into(), None, Some(true), None)
@@ -139,7 +139,7 @@ async fn new_worktree_copies_requested_local_configuration() {
         .unwrap();
     assert_eq!(result.copy_warning, None);
     for (name, contents) in [
-        (".openidea/settings.toml", "local settings"),
+        (".gitidea/settings.toml", "local settings"),
         (".env", "local environment"),
         (".env.staged", "local staged addition"),
         (".env.target", "checkout content"),

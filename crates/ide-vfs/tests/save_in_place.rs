@@ -60,14 +60,14 @@ fn the_file_keeps_its_inode_group_and_extended_attributes() {
         std::os::unix::fs::chown(&path, None, Some(gid)).unwrap();
     }
     // Some filesystems have no user attributes.
-    let tagged = rustix::fs::setxattr(&path, "user.openidea-test", b"keep", rustix::fs::XattrFlags::empty()).is_ok();
+    let tagged = rustix::fs::setxattr(&path, "user.gitidea-test", b"keep", rustix::fs::XattrFlags::empty()).is_ok();
     let before = fs::metadata(&path).unwrap();
     save(&path, "new\n");
     let after = fs::metadata(&path).unwrap();
     assert_eq!((after.ino(), after.gid()), (before.ino(), before.gid()));
     if tagged {
         let mut value = [0u8; 8];
-        let len = rustix::fs::getxattr(&path, "user.openidea-test", &mut value[..]).unwrap();
+        let len = rustix::fs::getxattr(&path, "user.gitidea-test", &mut value[..]).unwrap();
         assert_eq!(&value[..len], b"keep");
     }
 }

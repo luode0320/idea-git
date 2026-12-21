@@ -167,7 +167,7 @@ describe("openProjectInWindow", () => {
   });
 
   it("opens in the phone's one window, also a project New Project just created (no desktop windows)", async () => {
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     useProject.setState(projectState("/p/b") as never);
     try {
       await openProjectInWindow("/p/untitled8", true);
@@ -180,7 +180,7 @@ describe("openProjectInWindow", () => {
       expect(useProject.getState().project?.root).toBe("/p/worktree");
       expect(notify).not.toHaveBeenCalled();
     } finally {
-      sessionStorage.removeItem("openidea.phone.project");
+      sessionStorage.removeItem("gitidea.phone.project");
       vi.unstubAllEnvs();
     }
   });
@@ -589,7 +589,7 @@ describe("launch", () => {
     expect(opened).toEqual(["/x/notes/a.txt (focus)"]);
   });
 
-  it("places the caret where the command line asked (openidea --line --column)", async () => {
+  it("places the caret where the command line asked (gitidea --line --column)", async () => {
     windowTakeLaunch.mockResolvedValueOnce({
       project: "/x/notes",
       files: ["/x/notes/a.txt", "/x/notes/b.txt"],
@@ -599,7 +599,7 @@ describe("launch", () => {
     expect(opened).toEqual(["/x/notes/a.txt @119:7", "/x/notes/b.txt (focus)"]);
   });
 
-  it("opens the CLI diff pair in LightEdit without a project (openidea diff a b)", async () => {
+  it("opens the CLI diff pair in LightEdit without a project (gitidea diff a b)", async () => {
     windowTakeLaunch.mockResolvedValueOnce({ project: null, files: [], diff: { left: "/x/a.txt", right: "/x/b.txt" } });
     await consumeLaunch();
     expect(lightEditOpen).toHaveBeenCalledWith("/x/b.txt");

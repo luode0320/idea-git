@@ -15,26 +15,26 @@ import { tx } from "@/platform/i18n";
 
 /** localStorage prefixes of IDE-level state exported with the settings (templates, macros, layouts). */
 export const EXPORTED_STORAGE = [
-  "openidea.liveTemplates.",
-  "openidea.fileTemplates.",
-  "openidea.postfix.",
-  "openidea.macros.",
-  "openidea.toolWindowLayouts.",
+  "gitidea.liveTemplates.",
+  "gitidea.fileTemplates.",
+  "gitidea.postfix.",
+  "gitidea.macros.",
+  "gitidea.toolWindowLayouts.",
 ];
 
 /** IDE-level preferences kept in localStorage, exported with the settings as well. */
 const EXPORTED_KEYS = new Set([
-  "openidea.projectTree.options",
-  "openidea.todo.v1",
-  "openidea.vim.v1",
-  "openidea.vcs.diffOptions",
-  "openidea.vcs.diffPreview",
-  "openidea.vcs.branchesPopup.options",
-  "openidea.merge.autoApplyNonConflicting",
-  "openidea.merge.resolveImportConflicts",
-  "openidea.markdown.defaultMode",
-  "openidea.imageViewer.chessboard",
-  "openidea.welcome.reopenLastProject",
+  "gitidea.projectTree.options",
+  "gitidea.todo.v1",
+  "gitidea.vim.v1",
+  "gitidea.vcs.diffOptions",
+  "gitidea.vcs.diffPreview",
+  "gitidea.vcs.branchesPopup.options",
+  "gitidea.merge.autoApplyNonConflicting",
+  "gitidea.merge.resolveImportConflicts",
+  "gitidea.markdown.defaultMode",
+  "gitidea.imageViewer.chessboard",
+  "gitidea.welcome.reopenLastProject",
 ]);
 
 export const isExported = (key: string) => EXPORTED_KEYS.has(key) || EXPORTED_STORAGE.some((p) => key.startsWith(p));
@@ -60,8 +60,8 @@ async function exportSettings() {
   const { save } = await import("@/platform/dialog");
   const path = await save({
     title: "Export Settings",
-    defaultPath: "openidea-settings.json",
-    filters: [{ name: "OpenIDEA settings", extensions: ["json"] }],
+    defaultPath: "gitidea-settings.json",
+    filters: [{ name: "GitIDEA settings", extensions: ["json"] }],
   });
   if (!path) return;
   try {
@@ -82,7 +82,7 @@ async function importSettings() {
   const picked = await open({
     title: "Import Settings",
     multiple: false,
-    filters: [{ name: "OpenIDEA or JetBrains settings", extensions: ["json", "zip"] }],
+    filters: [{ name: "GitIDEA or JetBrains settings", extensions: ["json", "zip"] }],
   });
   const path = Array.isArray(picked) ? picked[0] : picked;
   if (!path) return;

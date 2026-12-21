@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { parseRemoteLocation } from "@/platform/remote";
 import { call, commands } from "@/platform/ipc";
 
-const key = "openidea.phone.project";
+const key = "gitidea.phone.project";
 
 export const lastPhoneProject = () => sessionStorage.getItem(key);
 let generation = 0;
@@ -31,9 +31,9 @@ export function directPhoneProject(path: string) {
   return () => opener.open(host, remote.path);
 }
 
-export const phoneHostLabel = (id: string) => sessionStorage.getItem("openidea.phone.hostLabel." + id) || id;
+export const phoneHostLabel = (id: string) => sessionStorage.getItem("gitidea.phone.hostLabel." + id) || id;
 export const rememberPhoneHostLabel = (id: string, label: string) =>
-  sessionStorage.setItem("openidea.phone.hostLabel." + id, label);
+  sessionStorage.setItem("gitidea.phone.hostLabel." + id, label);
 
 /** Keep the selected location, including its host, so a reconnect can reopen it. */
 export async function openPhoneProject(path: string) {

@@ -96,7 +96,7 @@ describe("Group By › Repository in the changes tree", () => {
     expect(screen.getByText("orders")).toBeTruthy();
     runItem("Repository");
     expect(useCommit.getState().groupByRepo).toBe(false);
-    expect(localStorage.getItem("openidea.vcs.groupByRepo")).toBe("false");
+    expect(localStorage.getItem("gitidea.vcs.groupByRepo")).toBe("false");
     expect(screen.queryByText("orders")).toBeNull();
     expect(screen.getAllByText("App.kt")).toHaveLength(2);
     expect(screen.getByText("orders/src")).toBeTruthy();
@@ -109,7 +109,7 @@ describe("Group By › Repository in the changes tree", () => {
     });
     expect([...useCommit.getState().checks]).toEqual([["/p/orders/src/App.kt", "none"]]);
     runItem("Repository");
-    expect(localStorage.getItem("openidea.vcs.groupByRepo")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.groupByRepo")).toBe("true");
     expect(screen.getByText("orders")).toBeTruthy();
   });
 });

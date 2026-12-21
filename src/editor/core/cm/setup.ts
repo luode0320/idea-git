@@ -30,8 +30,8 @@ import { editorPrefs, lineCommentStyleFor, type EditorExtras } from "@/platform/
 import { usePlatform } from "@/platform/platformInfo";
 import { editorContributions, HEAVY_LIMIT, type EditorDocContext } from "@/editor/api";
 import { distractionFreeWidth, isDistractionFree } from "@/workbench/distractionFree";
-import { openideaHighlightStyle } from "./highlight";
-import { openideaTheme, textCursorFor } from "./theme";
+import { gitideaHighlightStyle } from "./highlight";
+import { gitideaTheme, textCursorFor } from "./theme";
 import { caretRowHighlight } from "./caretRow";
 import { selectionMatches } from "./selectionMatches";
 import { changeLane, overviewLane } from "./lanes";
@@ -202,8 +202,8 @@ export const formatIndentFacet = Facet.define<EffectiveIndent | null>({
  */
 export function fontExtension(settings: EditorSettings | undefined): Extension {
   const vars: string[] = [];
-  if (settings?.fontSize) vars.push(`--openidea-editor-base-size: ${settings.fontSize}px`);
-  if (settings?.lineHeight) vars.push(`--openidea-editor-base-line: ${settings.lineHeight}px`);
+  if (settings?.fontSize) vars.push(`--gitidea-editor-base-size: ${settings.fontSize}px`);
+  if (settings?.lineHeight) vars.push(`--gitidea-editor-base-line: ${settings.lineHeight}px`);
   return vars.length ? EditorView.editorAttributes.of({ style: vars.join("; ") }) : [];
 }
 
@@ -279,7 +279,7 @@ export function lineNumbersExtension(settings: EditorSettings | undefined, overr
 
 /**
  * Distraction Free Mode: no gutter, text column centred at the configured
- * width (see `cm-openidea-distractionFree` in theme.ts).
+ * width (see `cm-gitidea-distractionFree` in theme.ts).
  */
 export function distractionFreeExtension(
   settings: EditorSettings | undefined,
@@ -288,8 +288,8 @@ export function distractionFreeExtension(
   if (!active) return [];
   const columns = distractionFreeWidth(prefsOf(settings).appearance.distractionFreeWidth);
   return EditorView.editorAttributes.of({
-    class: "cm-openidea-distractionFree",
-    style: `--openidea-df-columns: ${columns}`,
+    class: "cm-gitidea-distractionFree",
+    style: `--gitidea-df-columns: ${columns}`,
   });
 }
 
@@ -418,7 +418,7 @@ export function baseExtensions(o: SetupOptions): Extension {
     tooltipSpace,
     localAppearanceField,
     compartments.font.of(fontExtension(o.settings)),
-    openideaTheme,
+    gitideaTheme,
     // Windows: WebView2 loses the system (inverted) I-beam after a scroll; the editor draws its own.
     textCursorFor(usePlatform.getState().os),
     compartments.lineNumbers.of(lineNumbersExtension(o.settings)),
@@ -448,7 +448,7 @@ export function baseExtensions(o: SetupOptions): Extension {
     indentOnInput(),
     syntaxHighlightField,
     highlightingLevelField,
-    compartments.highlighting.of(syntaxHighlighting(openideaHighlightStyle)),
+    compartments.highlighting.of(syntaxHighlighting(gitideaHighlightStyle)),
     closeBrackets(),
     caretRowHighlight,
     fontZoom,

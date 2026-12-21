@@ -11,8 +11,8 @@ import { ask } from "@/workbench/messages";
 import { exportedStorage, isExported } from "./projectActions";
 
 /** localStorage keys by sync category; everything else exported with the settings is `ui`. */
-const TEMPLATES = ["openidea.liveTemplates.", "openidea.fileTemplates.", "openidea.postfix."];
-const MACROS = "openidea.macros.";
+const TEMPLATES = ["gitidea.liveTemplates.", "gitidea.fileTemplates.", "gitidea.postfix."];
+const MACROS = "gitidea.macros.";
 
 function storageCategory(key: string): "templates" | "macros" | "ui" {
   if (TEMPLATES.some((p) => key.startsWith(p))) return "templates";
@@ -136,7 +136,7 @@ async function syncSettings({ auto }: { auto: boolean }) {
   }
 }
 
-const LAST_AUTO_SYNC = "openidea.settingsSync.lastAuto";
+const LAST_AUTO_SYNC = "gitidea.settingsSync.lastAuto";
 /** Startup syncs of windows opened within this time of each other run once. */
 const STARTUP_WINDOW = 60_000;
 /** Every window hears a settings change; one of them syncs. */

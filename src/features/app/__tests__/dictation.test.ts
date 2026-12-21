@@ -28,7 +28,7 @@ describe("dictation", () => {
   });
 
   it.each(["macos", "windows"])("omits the action on phones paired with %s", (os) => {
-    vi.stubEnv("VITE_OPENIDEA_PHONE", "1");
+    vi.stubEnv("VITE_GITIDEA_PHONE", "1");
     usePlatform.setState({ os });
     expect(appActions().some((action) => action.id === "edit.startDictation")).toBe(false);
   });

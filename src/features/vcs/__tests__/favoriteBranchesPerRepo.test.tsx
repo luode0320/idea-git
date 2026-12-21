@@ -51,8 +51,8 @@ const list = (...extra: Branch[]) => [
 
 const A = "/work/a";
 const B = "/work/b";
-const LEGACY = "openidea.vcs.favoriteBranches:/work";
-const v2 = (repo: string, project = "/work") => `openidea.vcs.favoriteBranches.v2:${JSON.stringify([project, repo])}`;
+const LEGACY = "gitidea.vcs.favoriteBranches:/work";
+const v2 = (repo: string, project = "/work") => `gitidea.vcs.favoriteBranches.v2:${JSON.stringify([project, repo])}`;
 const initialVcs = useVcs.getState();
 
 function multiRepo(a = list(), b = list()) {
@@ -216,7 +216,7 @@ describe("a project with one repository", () => {
     ["above the project folder", "/work/a/sub", "/work/a"],
   ])("keeps the favorites saved for the project when the repository is %s", async (_, root, repo) => {
     single(root, repo);
-    localStorage.setItem(`openidea.vcs.favoriteBranches:${root}`, JSON.stringify(["feature"]));
+    localStorage.setItem(`gitidea.vcs.favoriteBranches:${root}`, JSON.stringify(["feature"]));
     render(<BranchesPopupHost />);
     act(showBranchesPopup);
     expect(popupStars()).toEqual(["current", "false", "true"]);
@@ -281,12 +281,12 @@ describe("Git Log Branches pane", () => {
       .map((row) => row.textContent)
       .join(" | ");
 
-  beforeEach(() => localStorage.removeItem("openidea.vcs.branchesPane.groupByRepository"));
-  afterEach(() => localStorage.removeItem("openidea.vcs.branchesPane.groupByRepository"));
+  beforeEach(() => localStorage.removeItem("gitidea.vcs.branchesPane.groupByRepository"));
+  afterEach(() => localStorage.removeItem("gitidea.vcs.branchesPane.groupByRepository"));
 
   it("lists each repository with its own favorites when grouped by repository", async () => {
     multiRepo();
-    localStorage.setItem("openidea.vcs.branchesPane.groupByRepository", "true");
+    localStorage.setItem("gitidea.vcs.branchesPane.groupByRepository", "true");
     panel();
     await screen.findAllByText("feature");
     fireEvent.contextMenu(screen.getAllByText("feature")[1]!);
@@ -433,7 +433,7 @@ describe("a linked worktree", () => {
 
 describe("favorites of the same repository in another project", () => {
   it("favorites saved for another project of the same repository survive", async () => {
-    localStorage.setItem("openidea.vcs.favoriteBranches:/p/a", JSON.stringify(["x"]));
+    localStorage.setItem("gitidea.vcs.favoriteBranches:/p/a", JSON.stringify(["x"]));
     useVcs.setState({
       root: "/p",
       roots: ["/p/a", "/p/b"],
@@ -448,7 +448,7 @@ describe("favorites of the same repository in another project", () => {
   });
 
   it("two projects on folders of one repository keep their own favorites", async () => {
-    localStorage.setItem("openidea.vcs.favoriteBranches:/mono/pkg1", JSON.stringify(["release"]));
+    localStorage.setItem("gitidea.vcs.favoriteBranches:/mono/pkg1", JSON.stringify(["release"]));
     const branches = list(branch("release"));
     useVcs.setState({ root: "/mono/pkg2", roots: ["/mono"], repo: "/mono", branches, branchesLoaded: true });
     await setFavoriteBranch(branch("develop"), true, "/mono", branches);

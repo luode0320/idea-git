@@ -31,11 +31,11 @@ import { windowBackgroundHex } from "@/workbench/theme";
 import { WindowDialogFrame } from "@/workbench/WindowDialogFrame";
 import { openDialog } from "./dialogs";
 import { baseName, progressFraction } from "./model";
-import logo from "@/assets/openidea-logo.svg";
+import logo from "@/assets/gitidea-logo.svg";
 import styles from "./clone.module.css";
 
-const PARENT_KEY = "openidea.vcs.cloneParent";
-const RECENT_URLS_KEY = "openidea.vcs.cloneRecentUrls";
+const PARENT_KEY = "gitidea.vcs.cloneParent";
+const RECENT_URLS_KEY = "gitidea.vcs.cloneRecentUrls";
 const MAX_RECENT_URLS = 10;
 
 /** Folder name git would pick for `url` (`https://h/o/repo.git` → `repo`, `git@h:o/r` → `r`). */
@@ -147,7 +147,7 @@ async function defaultParent(): Promise<string> {
 }
 
 /** Sent by the Get from VCS window to its project window with the cloned folder. */
-export const CLONED = "openidea://clone/cloned";
+export const CLONED = "gitidea://clone/cloned";
 
 export function showCloneDialog(initialUrl = "") {
   if (!isTauri()) {
@@ -185,7 +185,7 @@ async function openCloned(dir: string, remote = useRemote.getState().session?.ta
   };
   try {
     // The phone has one window: the clone opens in it.
-    if (import.meta.env.VITE_OPENIDEA_PHONE) await openProject(dir);
+    if (import.meta.env.VITE_GITIDEA_PHONE) await openProject(dir);
     else if (remote) await openRemoteProject(remote, dir);
     else await executeAction("file.openProjectPath", { path: dir, onFailed: failed });
   } catch (e) {
@@ -221,7 +221,7 @@ export function installCloneFinishedEvents(): () => void {
           run: () => {
             const { project, lightEdit } = useProject.getState();
             // On a phone, as a recent project opens there.
-            if (import.meta.env.VITE_OPENIDEA_PHONE && (project || lightEdit))
+            if (import.meta.env.VITE_GITIDEA_PHONE && (project || lightEdit))
               void executeAction("file.openRecentProject", { path: dest, window: "new" });
             else void openCloned(dest, remote);
           },

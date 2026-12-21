@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-biome",
+  "name": "gitidea-fixture-biome",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Biome lint diagnostics, fixes and formatting",
+  "description": "GitIDEA QA fixture: Biome lint diagnostics, fixes and formatting",
   "type": "module",
   "scripts": {
     "start": "node --experimental-strip-types src/index.ts",

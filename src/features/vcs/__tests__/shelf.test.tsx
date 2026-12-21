@@ -80,8 +80,8 @@ beforeEach(() => {
   mocks.patch.mockResolvedValue(null);
   useVcs.setState({ root: "/repo", roots: [], repo: null, available: false, status: [] });
   useCommit.setState({ selectedShelf: "work\u0000a.txt" });
-  localStorage.removeItem("openidea.vcs.shelf.groupByDir");
-  localStorage.removeItem("openidea.vcs.shelf.diffPreview");
+  localStorage.removeItem("gitidea.vcs.shelf.groupByDir");
+  localStorage.removeItem("gitidea.vcs.shelf.diffPreview");
   useShelf.setState({ shelves: [entry], loaded: true, diffs: { work: diffs }, expanded: null });
   mocks.ipc.mockResolvedValueOnce([entry]).mockResolvedValue(diffs);
 });
@@ -320,7 +320,7 @@ describe("shelf scope and diffs", () => {
     };
     const groupedDiff = [{ path: "src/a.txt", before: "base", after: "shelved", patch: "patch" }];
     mocks.ipc.mockReset().mockResolvedValueOnce([grouped]).mockResolvedValue(groupedDiff);
-    localStorage.setItem("openidea.vcs.shelf.diffPreview", "false");
+    localStorage.setItem("gitidea.vcs.shelf.diffPreview", "false");
     act(() => useProject.setState({ settings: { vcs: { commit: { nonModal: false } } } as never }));
     useShelf.setState({
       shelves: [grouped],
@@ -337,7 +337,7 @@ describe("shelf scope and diffs", () => {
     expect(useCommit.getState().selectedShelf).toBe("work\u0000src/a.txt");
     fireEvent.click(screen.getByRole("button", { name: "View Options" }));
     fireEvent.click(screen.getByText("Directory"));
-    expect(localStorage.getItem("openidea.vcs.shelf.groupByDir")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.shelf.groupByDir")).toBe("true");
     expect(useCommit.getState().selectedShelf).toBe("work\u0000src/a.txt");
     expect(screen.getAllByText("src")).toHaveLength(1);
     fireEvent.mouseDown(screen.getByText("src"));
@@ -350,7 +350,7 @@ describe("shelf scope and diffs", () => {
     expect(screen.getByText("a.txt")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "View Options" }));
     fireEvent.click(screen.getByText("Show Diff Preview"));
-    expect(localStorage.getItem("openidea.vcs.shelf.diffPreview")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.shelf.diffPreview")).toBe("true");
     expect(screen.getByLabelText("Resize shelf preview")).toBeTruthy();
     act(() => useProject.setState({ settings: { vcs: { commit: { nonModal: true } } } as never }));
     expect(screen.queryByLabelText("Resize shelf preview")).toBeNull();

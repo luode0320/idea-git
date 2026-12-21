@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-angular",
+  "name": "gitidea-fixture-angular",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Angular components with inline and external templates and styles",
+  "description": "GitIDEA QA fixture: Angular components with inline and external templates and styles",
   "type": "module",
   "scripts": {
     "start": "ng serve",

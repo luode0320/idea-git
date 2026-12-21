@@ -287,7 +287,7 @@ export function InspectionsPage() {
         id="inspection-panes"
         className={styles.split}
         orientation={stacked ? "vertical" : "horizontal"}
-        storageKey="openidea.settings.inspections.layout"
+        storageKey="gitidea.settings.inspections.layout"
       >
         <SplitPanel
           id="inspection-tree"

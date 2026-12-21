@@ -363,18 +363,18 @@ export function fontWeightVars(main: unknown, bold: unknown): Record<"--fw-code"
  */
 export function editorFontVars(
   settings: unknown,
-): Record<"--openidea-editor-font" | "--openidea-editor-font-size" | "--openidea-editor-line-height", string> {
+): Record<"--gitidea-editor-font" | "--gitidea-editor-font-size" | "--gitidea-editor-line-height", string> {
   const editor = isObj(settings) && isObj(settings.editor) ? settings.editor : {};
   const family = typeof editor.fontFamily === "string" ? editor.fontFamily : undefined;
   const fallback = editorPrefs(settings).fallbackFont.trim();
   const px = (v: unknown) => (typeof v === "number" && v > 0 ? `${v}px` : "");
   return {
-    "--openidea-editor-font":
+    "--gitidea-editor-font":
       (family && family !== BUNDLED_MONO_FAMILY) || fallback
         ? monoFontFamily(family, fallback, "var(--font-mono)")
         : "",
-    "--openidea-editor-font-size": px(editor.fontSize),
-    "--openidea-editor-line-height": px(editor.lineHeight),
+    "--gitidea-editor-font-size": px(editor.fontSize),
+    "--gitidea-editor-line-height": px(editor.lineHeight),
   };
 }
 

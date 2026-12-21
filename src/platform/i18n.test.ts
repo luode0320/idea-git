@@ -23,8 +23,8 @@ afterEach(() => _resetI18nForTests());
 
 describe("formatMessage", () => {
   it("substitutes parameters and leaves unknown ones", () => {
-    expect(formatMessage("Open {name}", { name: "openidea" })).toBe("Open openidea");
-    expect(formatMessage("Open {name} in {where}", { name: "openidea" })).toBe("Open openidea in {where}");
+    expect(formatMessage("Open {name}", { name: "gitidea" })).toBe("Open gitidea");
+    expect(formatMessage("Open {name} in {where}", { name: "gitidea" })).toBe("Open gitidea in {where}");
     expect(formatMessage("plain text")).toBe("plain text");
   });
 
@@ -116,8 +116,8 @@ describe("t / locales", () => {
   });
 
   it("applies params and plurals in the active locale", async () => {
-    expect(t("app.unsaved.body", { count: 1, project: "openidea" })).toBe(
-      "1 file has unsaved changes in openidea. Save before closing?",
+    expect(t("app.unsaved.body", { count: 1, project: "gitidea" })).toBe(
+      "1 file has unsaved changes in gitidea. Save before closing?",
     );
     await setLocale("zh-CN");
     expect(t("app.keymap.count", { count: 1 })).toBe("1 个快捷键");
@@ -331,7 +331,7 @@ describe("catalogs", () => {
     "Subversion",
     "svn:ignore",
     "Flutter DevTools",
-    "openidea-pair:…",
+    "gitidea-pair:…",
     // The package index's name, as a project link in the Python Packages tool window.
     "PyPI",
     // Pub / Flutter command names on the pubspec.yaml banner.

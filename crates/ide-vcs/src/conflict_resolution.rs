@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 const CONFLICT_STAGES: [Stage; 3] = [Stage::Base, Stage::Ours, Stage::Theirs];
-const RESTORE_CONFLICTS: &str = "openidea-manual-stash-conflicts.json";
+const RESTORE_CONFLICTS: &str = "gitidea-manual-stash-conflicts.json";
 
 #[derive(Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub(crate) enum RestoreConflict {

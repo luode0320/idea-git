@@ -60,7 +60,7 @@ fn remote_under(root: &str, folder: &str) -> bool {
 
 /// Set by the desktop when it starts the server in a dev container of a folder the user trusts
 /// there: the project folder in the container, trusted without asking again. Never persisted.
-pub const TRUSTED_ROOT_ENV: &str = "OPENIDEA_TRUSTED_ROOT";
+pub const TRUSTED_ROOT_ENV: &str = "GITIDEA_TRUSTED_ROOT";
 
 impl TrustStore {
     pub fn load(config: &Path, data: &Path) -> Self {
@@ -143,7 +143,7 @@ impl TrustStore {
     }
 
     /// Re-reads persisted `project-trust.json` from disk so trust revocations made by another
-    /// OpenIDEA process (e.g. desktop revoking trust while `--scheduler` or `--daemon` runs)
+    /// GitIDEA process (e.g. desktop revoking trust while `--scheduler` or `--daemon` runs)
     /// take effect immediately before scheduled execution.
     pub fn reload(&self) -> IdeResult<()> {
         let loaded = match std::fs::read(&self.file) {

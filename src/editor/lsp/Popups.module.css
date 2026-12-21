@@ -117,9 +117,9 @@
 .diff {
   margin: 0;
   padding: 6px 0;
-  font-family: var(--openidea-editor-font, var(--font-mono));
+  font-family: var(--gitidea-editor-font, var(--font-mono));
   font-weight: var(--fw-code);
-  font-size: var(--openidea-editor-font-size, var(--fs-code));
+  font-size: var(--gitidea-editor-font-size, var(--fs-code));
   color: var(--fg-editor);
 }
 .diffLine {
@@ -367,9 +367,9 @@
 }
 .symbolRename .renameField {
   width: 100%;
-  height: max(var(--h-field), calc(var(--openidea-editor-font-size, var(--fs-code)) + var(--space-2)));
-  font-family: var(--openidea-editor-font, var(--font-mono));
-  font-size: var(--openidea-editor-font-size, var(--fs-code));
+  height: max(var(--h-field), calc(var(--gitidea-editor-font-size, var(--fs-code)) + var(--space-2)));
+  font-family: var(--gitidea-editor-font, var(--font-mono));
+  font-size: var(--gitidea-editor-font-size, var(--fs-code));
 }
 .symbolRenameNote {
   color: var(--fg-muted);
@@ -779,8 +779,8 @@
   padding-block: var(--space-1);
 }
 .renamePreview .previewCode {
-  font-family: var(--openidea-editor-font, var(--font-mono));
-  font-size: var(--openidea-editor-font-size, var(--fs-code));
+  font-family: var(--gitidea-editor-font, var(--font-mono));
+  font-size: var(--gitidea-editor-font-size, var(--fs-code));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

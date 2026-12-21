@@ -8,7 +8,7 @@
  * line they annotate (`guideVars`), so guides stay continuous. With rainbow
  * guides each depth gets its own image, coloured from `--syn-rainbow-*`. The
  * guide the caret is on takes the selected colour (`caretGuide`). A column is
- * the editor font's space width (`--openidea-space`, measured), not `ch`: in a
+ * the editor font's space width (`--gitidea-space`, measured), not `ch`: in a
  * proportional font a space is narrower than "0", and guides would drift into the code.
  *
  * With rainbow brackets on too, a rainbow guide whose block opens with a bracket left
@@ -31,7 +31,7 @@ import { BRACKET_COLORS, LONG_LINE, bracketScanner, type BracketScanner } from "
 /** How far (px) a guide sits left of its column, so a caret in that column is right of it (IDEA's indent guide shift). */
 const GUIDE_SHIFT = 2;
 
-/** Number of `--openidea-guide-<n>` rainbow colours; deeper guides repeat them. */
+/** Number of `--gitidea-guide-<n>` rainbow colours; deeper guides repeat them. */
 export const GUIDE_COLORS = 5;
 
 /** Whether guides are coloured by depth (Settings › Editor › General › Appearance › Rainbow indent guides). */
@@ -45,7 +45,7 @@ export const rainbowGuides = Facet.define<boolean, boolean>({ combine: (values) 
 export const rainbowGuidesFill = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
 
 /**
- * Values of `--openidea-guide-images` / `--openidea-guide-positions` for an
+ * Values of `--gitidea-guide-images` / `--gitidea-guide-positions` for an
  * indentation `levels` deep (in units of `step` columns), or null when it has
  * no guides; the guide at level `active` takes the selected colour, the one at
  * level `brace` the matched brace one. With `rainbow`, `brackets[level]` is the
@@ -54,7 +54,7 @@ export const rainbowGuidesFill = Facet.define<boolean, boolean>({ combine: (valu
  * levels) each guide is a stripe as wide as one indent step (`sizes`), the step
  * before the first guide is filled too (column 0 up to the first indent), and
  * the images are the faint fill variants of the same tokens.
- * `.cm-openidea-guides` lines and code lens rows turn them into backgrounds (theme.ts).
+ * `.cm-gitidea-guides` lines and code lens rows turn them into backgrounds (theme.ts).
  */
 export function guideVars(
   levels: number,
@@ -76,14 +76,14 @@ export function guideVars(
     // `active`/`brace` are guide levels (0: none); only a step of level >= 1 has a guide.
     images.push(
       level > 0 && level === brace
-        ? `var(--openidea-guide-${prefix}brace)`
+        ? `var(--gitidea-guide-${prefix}brace)`
         : level > 0 && level === active
-          ? `var(--openidea-guide-${prefix}active)`
+          ? `var(--gitidea-guide-${prefix}active)`
           : !rainbow && !fill
-            ? "var(--openidea-guide)"
+            ? "var(--gitidea-guide)"
             : bracket !== undefined
-              ? `var(--openidea-guide-${prefix}bracket-${(bracket % BRACKET_COLORS) + 1})`
-              : `var(--openidea-guide-${prefix}${depth})`,
+              ? `var(--gitidea-guide-${prefix}bracket-${(bracket % BRACKET_COLORS) + 1})`
+              : `var(--gitidea-guide-${prefix}${depth})`,
     );
     // A 1px guide sits GUIDE_SHIFT left of its column; a filled step covers exactly its columns.
     positions.push(`calc(${fill ? LINE_INSET : LINE_INSET - GUIDE_SHIFT}px + ${level * step} * ${SPACE}) 0`);
@@ -115,9 +115,9 @@ function guideDeco(
     const vars = guideVars(levels, step, rainbow, active, brace, brackets, fill);
     const style =
       vars &&
-      `--openidea-guide-images: ${vars.images}; --openidea-guide-positions: ${vars.positions}` +
-        (vars.sizes ? `; --openidea-guide-sizes: ${vars.sizes}` : "");
-    d = vars && style ? { deco: Decoration.line({ attributes: { class: "cm-openidea-guides", style } }), vars } : null;
+      `--gitidea-guide-images: ${vars.images}; --gitidea-guide-positions: ${vars.positions}` +
+        (vars.sizes ? `; --gitidea-guide-sizes: ${vars.sizes}` : "");
+    d = vars && style ? { deco: Decoration.line({ attributes: { class: "cm-gitidea-guides", style } }), vars } : null;
     if (cache.size > 10_000) cache.clear();
     cache.set(key, d);
   }
@@ -368,31 +368,31 @@ export const indentGuides: Extension = [
         this.view.requestMeasure({
           key: this.lineVars,
           read: (view) =>
-            Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".cm-openidea-lens"), (el) => {
+            Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".cm-gitidea-lens"), (el) => {
               const pos = view.posAtDOM(el);
               return { el, vars: this.lineVars.get(view.state.doc.lineAt(pos).from) };
             }),
           write: (rows) => {
             for (const { el, vars } of rows) {
               if (vars) {
-                el.style.setProperty("--openidea-guide-images", vars.images);
-                el.style.setProperty("--openidea-guide-positions", vars.positions);
-                if (vars.sizes) el.style.setProperty("--openidea-guide-sizes", vars.sizes);
-                else el.style.removeProperty("--openidea-guide-sizes");
+                el.style.setProperty("--gitidea-guide-images", vars.images);
+                el.style.setProperty("--gitidea-guide-positions", vars.positions);
+                if (vars.sizes) el.style.setProperty("--gitidea-guide-sizes", vars.sizes);
+                else el.style.removeProperty("--gitidea-guide-sizes");
               } else {
-                el.style.removeProperty("--openidea-guide-images");
-                el.style.removeProperty("--openidea-guide-positions");
-                el.style.removeProperty("--openidea-guide-sizes");
+                el.style.removeProperty("--gitidea-guide-images");
+                el.style.removeProperty("--gitidea-guide-positions");
+                el.style.removeProperty("--gitidea-guide-sizes");
               }
             }
           },
         });
       }
       destroy() {
-        for (const el of this.view.contentDOM.querySelectorAll<HTMLElement>(".cm-openidea-lens")) {
-          el.style.removeProperty("--openidea-guide-images");
-          el.style.removeProperty("--openidea-guide-positions");
-          el.style.removeProperty("--openidea-guide-sizes");
+        for (const el of this.view.contentDOM.querySelectorAll<HTMLElement>(".cm-gitidea-lens")) {
+          el.style.removeProperty("--gitidea-guide-images");
+          el.style.removeProperty("--gitidea-guide-positions");
+          el.style.removeProperty("--gitidea-guide-sizes");
         }
       }
       update(u: ViewUpdate) {
@@ -421,7 +421,7 @@ export const indentGuides: Extension = [
     { decorations: (v) => v.decorations },
   ),
   // Lets code lens rows draw the guides too, only while guides are on.
-  EditorView.contentAttributes.of({ class: "cm-openidea-guidesOn" }),
+  EditorView.contentAttributes.of({ class: "cm-gitidea-guidesOn" }),
 ];
 
 /** Indent guides coloured by depth; shares the plugin with `indentGuides`, so toggling only redraws. */
@@ -433,5 +433,5 @@ export const rainbowIndentGuidesFill: Extension = [
   rainbowGuides.of(true),
   rainbowGuidesFill.of(true),
   // The filled steps are a row background: theme.ts puts them under the selection layer.
-  EditorView.contentAttributes.of({ class: "cm-openidea-guidesFill" }),
+  EditorView.contentAttributes.of({ class: "cm-gitidea-guidesFill" }),
 ];

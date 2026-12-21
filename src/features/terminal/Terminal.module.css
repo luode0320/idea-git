@@ -60,7 +60,7 @@
 }
 
 /* xterm 宿主：由会话自己创建并持有，面板只负责给它尺寸。 */
-.pane :global(.openidea-terminal-host) {
+.pane :global(.gitidea-terminal-host) {
   width: 100%;
   height: 100%;
 }

@@ -10,7 +10,7 @@ beforeEach(() => {
   new Function(boot)();
 });
 afterEach(() => {
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = "";
@@ -34,7 +34,7 @@ it.each(resizeObserverMessages)("keeps waiting for boot-ready after %s", (messag
   expect(document.getElementById("splash")).not.toBeNull();
   expect(document.getElementById("boot-error")).toBeNull();
   expect(document.documentElement.dataset.boot).toBeUndefined();
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   vi.advanceTimersByTime(60_000);
   expect(document.getElementById("boot-error")).toBeNull();
 });
@@ -61,7 +61,7 @@ it.each(resizeObserverMessages)("ignores the loop notification delivered as an E
   expect(document.getElementById("splash")).not.toBeNull();
   expect(document.getElementById("boot-error")).toBeNull();
   expect(document.documentElement.dataset.boot).toBeUndefined();
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   vi.advanceTimersByTime(60_000);
   expect(document.getElementById("boot-error")).toBeNull();
 });
@@ -77,7 +77,7 @@ it("keeps starting after an unhandled rejection", () => {
   expect(document.getElementById("splash")).not.toBeNull();
   expect(document.getElementById("boot-error")).toBeNull();
   expect(document.documentElement.dataset.boot).toBeUndefined();
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   vi.advanceTimersByTime(60_000);
   expect(document.getElementById("boot-error")).toBeNull();
 });
@@ -118,10 +118,10 @@ it("counts the startup timeout only while the window shows", () => {
 
 it("doesn't count the startup timeout while a question over the splash waits for the user", () => {
   vi.advanceTimersByTime(50_000);
-  window.dispatchEvent(new Event("openidea:boot-question"));
+  window.dispatchEvent(new Event("gitidea:boot-question"));
   vi.advanceTimersByTime(120_000);
   expect(document.getElementById("boot-error")).toBeNull();
-  window.dispatchEvent(new Event("openidea:boot-answer"));
+  window.dispatchEvent(new Event("gitidea:boot-answer"));
   vi.advanceTimersByTime(9_000);
   expect(document.getElementById("boot-error")).toBeNull();
   vi.advanceTimersByTime(1_000);
@@ -163,7 +163,7 @@ it("handles modulepreload load failures", () => {
 });
 
 it("surfaces initial React render failures through the boot error event", () => {
-  window.dispatchEvent(new CustomEvent("openidea:boot-error", { detail: new Error("render failed") }));
+  window.dispatchEvent(new CustomEvent("gitidea:boot-error", { detail: new Error("render failed") }));
   expect(document.querySelector("textarea")?.value).toContain("render failed");
 });
 
@@ -173,7 +173,7 @@ it("reports an unresolved startup instead of waiting forever", () => {
 });
 
 it("stops intercepting failures after a successful startup", () => {
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   window.dispatchEvent(new ErrorEvent("error", { message: "runtime failure" }));
   vi.advanceTimersByTime(60_000);
   expect(document.getElementById("boot-error")).toBeNull();
@@ -191,7 +191,7 @@ it("copies diagnostics and offers manual copying when clipboard access fails", a
 });
 
 it("uses Chinese boot text without loading the application catalog", () => {
-  window.dispatchEvent(new Event("openidea:boot-ready"));
+  window.dispatchEvent(new Event("gitidea:boot-ready"));
   vi.spyOn(navigator, "language", "get").mockReturnValue("zh-CN");
   new Function(boot)();
   window.dispatchEvent(new ErrorEvent("error", { message: "failure" }));

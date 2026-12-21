@@ -4,10 +4,7 @@ import { expect, test } from "./fixtures";
 async function openDiff(page: Page, left: string, right: string, options: Record<string, unknown> = {}) {
   await page.evaluate(
     async ({ left, right, options }) => {
-      localStorage.setItem(
-        "openidea.vcs.diffOptions",
-        JSON.stringify({ mode: "unified", collapse: false, ...options }),
-      );
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "unified", collapse: false, ...options }));
       const actions = "/src/platform/actions.ts";
       const { executeAction } = await import(/* @vite-ignore */ actions);
       await executeAction("diff.compareTexts", {

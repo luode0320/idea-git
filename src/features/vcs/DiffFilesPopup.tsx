@@ -26,7 +26,7 @@ interface Grouping {
   byModule: boolean;
 }
 
-const GROUPING_KEY = "openidea.vcs.diffFilesGrouping";
+const GROUPING_KEY = "gitidea.vcs.diffFilesGrouping";
 
 function readGrouping(): Grouping {
   const fallback = { byDir: true, byRepo: true, byModule: false };

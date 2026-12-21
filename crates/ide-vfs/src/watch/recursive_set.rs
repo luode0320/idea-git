@@ -80,7 +80,7 @@ struct Running {
 impl Running {
     fn start(on_change: OnChange) -> std::io::Result<Self> {
         let queues = Arc::new(Queues::default());
-        let worker = std::thread::Builder::new().name("openidea-fs-watch".into()).spawn({
+        let worker = std::thread::Builder::new().name("gitidea-fs-watch".into()).spawn({
             let queues = queues.clone();
             move || queues.run(on_change)
         })?;

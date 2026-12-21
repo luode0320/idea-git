@@ -128,17 +128,17 @@ describe("project roots store", () => {
   it("omits standalone excluded roots (linked worktrees, venvs) from projectModules", () => {
     const modules = projectModules(
       [
-        { path: "openidea/src", kind: "source", detectedFrom: "openidea/Cargo.toml" },
+        { path: "gitidea/src", kind: "source", detectedFrom: "gitidea/Cargo.toml" },
         { path: "core/target", kind: "excluded", detectedFrom: "core/pom.xml" },
         { path: "kubernetes-services-style", kind: "excluded", detectedFrom: "kubernetes-services-style/.git" },
         { path: ".venv", kind: "excluded", detectedFrom: ".venv/pyvenv.cfg" },
       ],
-      "openidea_all",
+      "gitidea_all",
     );
     expect(modules).toEqual([
-      { path: "", name: "openidea_all" },
+      { path: "", name: "gitidea_all" },
       { path: "core", name: "core" },
-      { path: "openidea", name: "openidea" },
+      { path: "gitidea", name: "gitidea" },
     ]);
   });
 });
@@ -163,7 +163,7 @@ it("lists workspace members as scopes and admits their files without admitting w
     { name: "a", path: "/a" },
   ]);
   expect(inFileSet("all", "/z/src/main.ts")).toBe(true);
-  expect(inFileSet("all", "/workspace/.openidea/workspace.json")).toBe(false);
+  expect(inFileSet("all", "/workspace/.gitidea/workspace.json")).toBe(false);
   hook.unmount();
   useProject.setState({ project: null });
 });

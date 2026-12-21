@@ -242,7 +242,7 @@ describe("macOS user font resolver", () => {
   it("loads an unavailable family once across primary, fallback and UI, including regular/bold/italic", async () => {
     const { fonts, invoke, registered, load } = await resolver(false);
     const family = fonts.monoFontFamily("JetBrainsMono Nerd Font Mono");
-    expect(family).toContain('"OpenIDEA User Font 0", "JetBrainsMono Nerd Font Mono"');
+    expect(family).toContain('"GitIDEA User Font 0", "JetBrainsMono Nerd Font Mono"');
     fonts.uiFontFamily("jetbrainsmono nerd font mono");
     fonts.monoFontFamily("Inter", "JetBrainsMono Nerd Font Mono");
     await fonts.fontsLoaded(family, 14);
@@ -268,9 +268,9 @@ describe("macOS user font resolver", () => {
     const { fonts, invoke, registered } = await resolver(false);
     const family = fonts.uiFontFamily("Inter", "Maple Mono NF CN");
     expect(family).toBe(
-      '"Inter", "Inter Variable", "OpenIDEA User Font 0", "Maple Mono NF CN", var(--ui-platform-fonts, var(--ui-system-fonts))',
+      '"Inter", "Inter Variable", "GitIDEA User Font 0", "Maple Mono NF CN", var(--ui-platform-fonts, var(--ui-system-fonts))',
     );
-    expect(fonts.monoFontFamily("Inter", "Maple Mono NF CN")).toContain('"OpenIDEA User Font 0"');
+    expect(fonts.monoFontFamily("Inter", "Maple Mono NF CN")).toContain('"GitIDEA User Font 0"');
     await fonts.fontsLoaded(family, 13);
     expect(invoke).toHaveBeenCalledExactlyOnceWith("user_font_data", {
       family: "Maple Mono NF CN",
@@ -309,7 +309,7 @@ describe("macOS user font resolver", () => {
   it("loads only the first installed Nerd Font for UI icons, proportional faces first", async () => {
     const { fonts, invoke } = await resolver(false);
     const installed = ["Inter", "JetBrainsMono Nerd Font Mono", "jetbrainsmono nerd font propo"];
-    expect(fonts.uiIconFaces(installed)).toEqual(['"OpenIDEA User Font 0"', '"JetBrainsMono Nerd Font Propo"']);
+    expect(fonts.uiIconFaces(installed)).toEqual(['"GitIDEA User Font 0"', '"JetBrainsMono Nerd Font Propo"']);
     expect(invoke).toHaveBeenCalledExactlyOnceWith("user_font_data", {
       family: "JetBrainsMono Nerd Font Propo",
     });
@@ -345,7 +345,7 @@ describe("macOS user font resolver", () => {
 
     fonts.setRemoteUserFonts(true, "desktop-a");
     const family = fonts.monoFontFamily("MesloLGM Nerd Font Mono");
-    expect(family).toContain('"OpenIDEA User Font 0", "MesloLGM Nerd Font Mono"');
+    expect(family).toContain('"GitIDEA User Font 0", "MesloLGM Nerd Font Mono"');
     await fonts.fontsLoaded(family, 13);
     expect(invoke).toHaveBeenCalledExactlyOnceWith("user_font_data", { family: "MesloLGM Nerd Font Mono" });
     expect(registered.map((f) => f.descriptors)).toEqual([{ weight: "400", style: "normal" }]);
@@ -363,7 +363,7 @@ describe("macOS user font resolver", () => {
     fonts.setRemoteUserFonts(true, "desktop-a");
 
     fonts.uiIconFaces();
-    expect(fonts.nerdFontFaces().every((face) => !face.includes("OpenIDEA User Font"))).toBe(true);
+    expect(fonts.nerdFontFaces().every((face) => !face.includes("GitIDEA User Font"))).toBe(true);
     expect(invoke).not.toHaveBeenCalled();
 
     // Once the desktop catalog arrives, only the first installed Nerd Font is fetched.
@@ -378,7 +378,7 @@ describe("macOS user font resolver", () => {
     fonts.noteInstalledFonts(installed);
     const faces = fonts.nerdFontFaces();
     expect(fonts.uiIconFaces(installed)).toEqual(faces);
-    expect(faces).toEqual(['"OpenIDEA User Font 0"', '"MesloLGS Nerd Font"']);
+    expect(faces).toEqual(['"GitIDEA User Font 0"', '"MesloLGS Nerd Font"']);
     expect(invoke).toHaveBeenCalledExactlyOnceWith("user_font_data", { family: "MesloLGS Nerd Font" });
 
     // Families absent from the desktop catalog skip user_font_data altogether.
@@ -399,14 +399,14 @@ describe("macOS user font resolver", () => {
     const second = fonts.monoFontFamily("MesloLGM Nerd Font Mono");
     await fonts.fontsLoaded(second, 13);
     expect(invoke).toHaveBeenCalledTimes(2);
-    expect(second).toContain('"OpenIDEA User Font 1"');
+    expect(second).toContain('"GitIDEA User Font 1"');
 
     // Switching to another desktop clears cached entries and allocates a fresh alias.
     fonts.setRemoteUserFonts(true, "desktop-b");
     const third = fonts.monoFontFamily("MesloLGM Nerd Font Mono");
     await fonts.fontsLoaded(third, 13);
     expect(invoke).toHaveBeenCalledTimes(3);
-    expect(third).toContain('"OpenIDEA User Font 2"');
+    expect(third).toContain('"GitIDEA User Font 2"');
   });
 });
 

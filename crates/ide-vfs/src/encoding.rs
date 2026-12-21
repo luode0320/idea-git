@@ -370,7 +370,7 @@ pub fn encode(text: &str, encoding: &str, has_bom: bool) -> IdeResult<Vec<u8>> {
 }
 
 static TMP_COUNTER: AtomicU32 = AtomicU32::new(0);
-const TMP_MARKER: &str = ".openidea-tmp-";
+const TMP_MARKER: &str = ".gitidea-tmp-";
 
 fn temp_path_for(target: &Path) -> PathBuf {
     let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -545,7 +545,7 @@ pub fn sync(file: &fs::File, path: &Path) -> std::io::Result<()> {
 /// does, so it keeps what belongs to the file rather than to its contents: other hard links,
 /// extended attributes, ACLs, owner, group and creation date; a read-only one is refused. A copy
 /// made next to it first is written back if the write fails and removed after it succeeds. A
-/// crash during the write can leave that copy, `.<name>.openidea-tmp-…`, beside a partly written
+/// crash during the write can leave that copy, `.<name>.gitidea-tmp-…`, beside a partly written
 /// file. A new file is written atomically. Returns the new mtime in ms.
 pub fn save_file(path: &Path, bytes: &[u8]) -> IdeResult<f64> {
     save_file_impl(path, bytes, false)

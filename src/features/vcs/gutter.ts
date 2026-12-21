@@ -468,27 +468,26 @@ export function scrollMarks(state: EditorState): ScrollbarMark[] {
 }
 
 const laneTheme = EditorView.baseTheme({
-  ".cm-openidea-lane .cm-gutterElement:has(.cm-openidea-laneBar, .cm-openidea-laneDeleted)": { cursor: "pointer" },
-  ".cm-openidea-laneBar[data-git-staging=staged], .cm-openidea-laneBar[data-git-staging=both]": {
+  ".cm-gitidea-lane .cm-gutterElement:has(.cm-gitidea-laneBar, .cm-gitidea-laneDeleted)": { cursor: "pointer" },
+  ".cm-gitidea-laneBar[data-git-staging=staged], .cm-gitidea-laneBar[data-git-staging=both]": {
     boxSizing: "border-box",
     border: "1px solid var(--lane-color)",
     background: "transparent",
   },
-  ".cm-openidea-laneBar[data-git-staging=both]": {
+  ".cm-gitidea-laneBar[data-git-staging=both]": {
     background: "linear-gradient(90deg, var(--lane-color) 50%, transparent 50%)",
   },
-  ".cm-openidea-laneDeleted[data-git-staging=staged]::before, .cm-openidea-laneDeleted[data-git-staging=both]::before":
-    {
-      content: '""',
-      position: "absolute",
-      left: "5px",
-      top: "4px",
-      borderTop: "2px solid transparent",
-      borderBottom: "2px solid transparent",
-      borderLeft: "4px solid var(--bg-editor-gutter, var(--bg-editor))",
-      zIndex: 1,
-    },
-  ".cm-openidea-laneDeleted[data-git-staging=both]::before": { clipPath: "polygon(0 50%, 100% 50%, 0 100%)" },
+  ".cm-gitidea-laneDeleted[data-git-staging=staged]::before, .cm-gitidea-laneDeleted[data-git-staging=both]::before": {
+    content: '""',
+    position: "absolute",
+    left: "5px",
+    top: "4px",
+    borderTop: "2px solid transparent",
+    borderBottom: "2px solid transparent",
+    borderLeft: "4px solid var(--bg-editor-gutter, var(--bg-editor))",
+    zIndex: 1,
+  },
+  ".cm-gitidea-laneDeleted[data-git-staging=both]::before": { clipPath: "polygon(0 50%, 100% 50%, 0 100%)" },
 });
 
 /**
@@ -498,8 +497,8 @@ const laneTheme = EditorView.baseTheme({
  */
 export function laneMouseDown(view: EditorView, event: MouseEvent, path: string): boolean {
   if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false;
-  const deletedMarker = event.target instanceof Element ? event.target.closest(".cm-openidea-laneDeleted") : null;
-  const lane = view.dom.querySelector(".cm-openidea-lane");
+  const deletedMarker = event.target instanceof Element ? event.target.closest(".cm-gitidea-laneDeleted") : null;
+  const lane = view.dom.querySelector(".cm-gitidea-lane");
   if (!lane) return false;
   if (!deletedMarker) {
     const rect = lane.getBoundingClientRect();

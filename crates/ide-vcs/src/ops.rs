@@ -413,7 +413,7 @@ pub(crate) fn interactive_rebase(
         return Err(IdeError::invalid("the first commit cannot be squashed or fixed up into a previous one"));
     }
 
-    let work = r.git_dir.join("openidea-rebase");
+    let work = r.git_dir.join("gitidea-rebase");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)?;
     let joins = |e: &RebaseEntry| matches!(e.action, RebaseAction::Squash | RebaseAction::Fixup);
@@ -503,7 +503,7 @@ pub(crate) fn finish_operation(r: &Repo) -> IdeResult<()> {
         return Ok(());
     }
     crate::cherry_pick_plan::clear(r);
-    let _ = std::fs::remove_dir_all(r.git_dir.join("openidea-rebase"));
+    let _ = std::fs::remove_dir_all(r.git_dir.join("gitidea-rebase"));
     crate::preserve::restore(r)
 }
 

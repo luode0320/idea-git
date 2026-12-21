@@ -30,7 +30,7 @@ const previewMarks = StateField.define<DecorationSet>({
   provide: (f) => Prec.highest(EditorView.decorations.from(f)),
 });
 /** IDEA's SEARCH_RESULT_ATTRIBUTES: a background only, so the syntax colours stay (#2858). */
-const matchMark = Decoration.mark({ class: "cm-openidea-searchResult" });
+const matchMark = Decoration.mark({ class: "cm-gitidea-searchResult" });
 const currentLineMark = Decoration.line({ class: "cm-activeLine" });
 const readOnly = [EditorState.readOnly.of(true), EditorView.editable.of(false)];
 

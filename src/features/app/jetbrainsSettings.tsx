@@ -1,7 +1,7 @@
 /**
  * Import Settings… with a JetBrains `settings.zip`: maps the archive's colour
  * schemes, keymaps, fonts, tabs and indents, inspection profiles, and the editor /
- * general options OpenIDEA has to settings writes, after a confirmation listing
+ * general options GitIDEA has to settings writes, after a confirmation listing
  * them. Only keys present in the archive are written (JetBrains leaves defaults
  * out). The rest is listed as not imported.
  */
@@ -109,7 +109,7 @@ function jdkTable(xml: string | undefined): { name: string; home: string }[] {
 
 /**
  * The default project's Maven settings in `options/project.default.xml`. The home counts only
- * when it is a folder: the wrapper and the bundled Mavens are what OpenIDEA does with no home.
+ * when it is a folder: the wrapper and the bundled Mavens are what GitIDEA does with no home.
  */
 function mavenDefaults(xml: string | undefined): { home?: string; userSettings?: string; localRepository?: string } {
   if (!xml) return {};
@@ -286,7 +286,7 @@ export async function planJetBrainsImport(
   }
   if (importedKeymaps.size) {
     plan.writes.push(["customKeymaps", keymaps]);
-    // The active keymap is stored per operating system; a bundled one keeps OpenIDEA's choice.
+    // The active keymap is stored per operating system; a bundled one keeps GitIDEA's choice.
     const os = { macos: "mac", windows: "windows", linux: "linux", web: "" }[guessOs()];
     const active = options(bundle.files[`options/${os}/keymap.xml`], "KeymapManager", "active_keymap").get("");
     const id = importedKeymaps.get(active ?? "");
@@ -473,7 +473,7 @@ export async function planJetBrainsImport(
       "languages.java.gradle.runUsing",
       delegated ? "gradle" : "ide",
       tx("Build and run using"),
-      delegated ? "Gradle" : "OpenIDEA",
+      delegated ? "Gradle" : "GitIDEA",
     );
   // A JDK by name; `#USE_PROJECT_JDK`, `#JAVA_HOME` and the like are what each build resolves.
   const gradleJvm = jdks.find((jdk) => jdk.name === gradle.get("gradleJvm"));
@@ -531,9 +531,9 @@ function Summary({ plan }: { plan: JetBrainsImportPlan }) {
           {tx("Not imported:")} {left.join(", ")}
         </div>
       )}
-      {unknown.length > 0 && <div>{tx`Not available in OpenIDEA (${unknown.length}): ${unknown.join(", ")}.`}</div>}
+      {unknown.length > 0 && <div>{tx`Not available in GitIDEA (${unknown.length}): ${unknown.join(", ")}.`}</div>}
       {unmapped.length > 0 && (
-        <div>{tx`Inspections without an equivalent in OpenIDEA (${unmapped.length}): ${unmapped.join(", ")}.`}</div>
+        <div>{tx`Inspections without an equivalent in GitIDEA (${unmapped.length}): ${unmapped.join(", ")}.`}</div>
       )}
     </div>
   );
@@ -562,7 +562,7 @@ export async function importJetBrainsSettings(path: string) {
     const details = plan.invalid.join(", ");
     notifications().notify({
       level: "warning",
-      title: "No settings OpenIDEA can import were found",
+      title: "No settings GitIDEA can import were found",
       body: details || undefined,
       key: "app.settingsImport",
     });

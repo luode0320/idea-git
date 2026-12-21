@@ -846,7 +846,7 @@ function LocalDataDirRow() {
       </Row>
       {info?.envOverride === true && (
         <p role="note" className={styles.note}>
-          <T>The OPENIDEA_LOCAL_DATA_DIR environment variable is set and takes precedence.</T>
+          <T>The GITIDEA_LOCAL_DATA_DIR environment variable is set and takes precedence.</T>
         </p>
       )}
       <div className={styles.fontRow}>

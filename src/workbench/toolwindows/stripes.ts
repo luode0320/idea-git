@@ -6,7 +6,7 @@ export type StripeSide = "left" | "right";
 export const STRIPE_MIN = 44;
 export const STRIPE_MAX = 96;
 const STRIPE_DEFAULT = 56;
-const STRIPE_KEY = "openidea.stripes.v1";
+const STRIPE_KEY = "gitidea.stripes.v1";
 
 interface StripeSize {
   width: number;

@@ -190,9 +190,9 @@ interface ProjectTreeState {
 const EMPTY_UNAVAILABLE: ReadonlySet<string> = new Set();
 const EMPTY_PROJECTIONS: ProjectTreeState["projectViewProjections"] = new Map();
 
-const OPTIONS_KEY = "openidea.projectTree.options";
-const MODE_KEY = "openidea.projectTree.mode";
-const expandedKey = (root: string) => `openidea.projectTree.expanded:${root}`;
+const OPTIONS_KEY = "gitidea.projectTree.options";
+const MODE_KEY = "gitidea.projectTree.mode";
+const expandedKey = (root: string) => `gitidea.projectTree.expanded:${root}`;
 const MAX_PERSISTED = 3000;
 
 function readJson<T>(key: string): T | null {

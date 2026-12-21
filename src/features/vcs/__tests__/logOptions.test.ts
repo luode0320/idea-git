@@ -148,15 +148,15 @@ describe("log options", () => {
   it("reloads only for options that change the query and persists only application-level properties", () => {
     expect(setLogOptions({ compactRefs: false })).toBe(false);
     expect(setLogOptions({ noMerges: true, showHash: true })).toBe(true);
-    const stored = JSON.parse(localStorage.getItem("openidea.vcs.logOptions")!);
+    const stored = JSON.parse(localStorage.getItem("gitidea.vcs.logOptions")!);
     expect(stored).toMatchObject({ compactRefs: false, showHash: true });
     expect(stored).not.toHaveProperty("noMerges");
   });
 
   it("applies application settings from another window without replacing the active tab's options", () => {
     setLogOptions({ noMerges: true });
-    localStorage.setItem("openidea.vcs.logOptions", JSON.stringify({ compactRefs: false }));
-    window.dispatchEvent(new StorageEvent("storage", { key: "openidea.vcs.logOptions" }));
+    localStorage.setItem("gitidea.vcs.logOptions", JSON.stringify({ compactRefs: false }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "gitidea.vcs.logOptions" }));
     expect(useLogOptions.getState()).toMatchObject({ noMerges: true, compactRefs: false });
   });
 

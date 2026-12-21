@@ -43,7 +43,7 @@ impl Image {
         let image = Self { tmp: tempfile::tempdir().unwrap() };
         std::fs::create_dir(image.mount()).unwrap();
         run(Command::new("hdiutil")
-            .args(["create", "-quiet", "-size", "200m", "-fs", "APFS", "-volname", "openidea-test"])
+            .args(["create", "-quiet", "-size", "200m", "-fs", "APFS", "-volname", "gitidea-test"])
             .arg(image.file()));
         image.attach();
         image

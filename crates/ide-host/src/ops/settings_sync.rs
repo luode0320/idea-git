@@ -111,7 +111,7 @@ impl Backend {
     }
 
     /// Settings › Settings Sync › Test Connection. Git reads the repository; WebDAV creates
-    /// its `openidea/` folder, so a server that refuses the write is reported here too.
+    /// its `gitidea/` folder, so a server that refuses the write is reported here too.
     fn test_connection(&self, names: &[String]) -> IdeResult<()> {
         match self {
             Self::Git(_) => self.fetch(names).map(drop),

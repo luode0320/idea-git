@@ -66,8 +66,8 @@ describe("diff overview stripe (#1505)", () => {
 
   it("gives every split pane its own overview lane", () => {
     const mv = splitView();
-    expect(mv.a.dom.querySelector(".cm-openidea-overview")).not.toBeNull();
-    expect(mv.b.dom.querySelector(".cm-openidea-overview")).not.toBeNull();
+    expect(mv.a.dom.querySelector(".cm-gitidea-overview")).not.toBeNull();
+    expect(mv.b.dom.querySelector(".cm-gitidea-overview")).not.toBeNull();
   });
 });
 

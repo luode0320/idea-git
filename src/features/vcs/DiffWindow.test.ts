@@ -53,10 +53,10 @@ const backend = ipcBackend as MemoryBackend;
 /** The project window's side: holds each handed-over document, or answers `error`. */
 function projectWindow(error?: string) {
   const project = new DocumentManager(backend, { settings: () => null, notify: () => {} });
-  mocks.listeners.set("openidea://documents/adopt", async ({ payload }) => {
+  mocks.listeners.set("gitidea://documents/adopt", async ({ payload }) => {
     const { id, paths } = payload as { id: string; paths: string[] };
     const docs = error ? undefined : await Promise.all(paths.map(async (path) => (await project.acquire(path)).doc));
-    await mocks.listeners.get("openidea://documents/adopted")?.({ payload: { id, docs, error } });
+    await mocks.listeners.get("gitidea://documents/adopted")?.({ payload: { id, docs, error } });
   });
   return project;
 }

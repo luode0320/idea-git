@@ -58,7 +58,7 @@ describe("bookmark store", () => {
 
   it("ignores corrupt storage", () => {
     localStorage.setItem(
-      "openidea.bookmarks.v1:/bad",
+      "gitidea.bookmarks.v1:/bad",
       JSON.stringify([{ path: 1 }, { path: "/bad/x", line: 2 }, "nope"]),
     );
     loadBookmarks("/bad");
@@ -92,7 +92,7 @@ describe("mnemonic bookmarks", () => {
   it("keeps mnemonics and descriptions when storage reloads", () => {
     const list: Bookmark[] = [{ path: "/p/a", line: 1, text: "a", created: 1, mnemonic: "7", description: "note" }];
     localStorage.setItem(
-      "openidea.bookmarks.v1:/m",
+      "gitidea.bookmarks.v1:/m",
       JSON.stringify([...list, { path: "/p/b", line: 0, mnemonic: "ab" }]),
     );
     loadBookmarks("/m");
@@ -227,7 +227,7 @@ describe("bookmarks in a notebook", () => {
       view,
       ctx: { doc: 1, path: "/p/a.ts", language: "", uiMode: null, readOnly: false },
     } as TextEditorHandle);
-    activePathValue = "openidea-virtual://untitled";
+    activePathValue = "gitidea-virtual://untitled";
     cell.focus();
     _setFocusedCellEditor(cell);
     try {

@@ -2,7 +2,7 @@
 //! traverse user junctions (e.g. Scoop's current JDK). Ask the desktop to open the
 //! updated IDE before starting Tauri, so the IDE and its children get a normal launch.
 
-const MSI_RELAUNCH: &str = "--openidea-msi-relaunch";
+const MSI_RELAUNCH: &str = "--gitidea-msi-relaunch";
 
 fn desktop_args(args: &str) -> Option<&str> {
     let mut parts = args.trim_start().splitn(2, [' ', '\t']);
@@ -97,13 +97,13 @@ mod tests {
 
     #[test]
     fn only_the_msi_launch_is_forwarded_once() {
-        assert_eq!(desktop_args("--openidea-msi-relaunch"), Some(""));
-        assert_eq!(desktop_args("--openidea-msi-relaunch "), Some(""));
+        assert_eq!(desktop_args("--gitidea-msi-relaunch"), Some(""));
+        assert_eq!(desktop_args("--gitidea-msi-relaunch "), Some(""));
         let args = r#""C:\项目 with spaces" --file "src\Main.java" "" --line 3"#;
-        assert_eq!(desktop_args(&format!("--openidea-msi-relaunch {args}")), Some(args));
+        assert_eq!(desktop_args(&format!("--gitidea-msi-relaunch {args}")), Some(args));
         assert_eq!(desktop_args(args), None);
         assert_eq!(desktop_args(""), None);
-        assert_eq!(desktop_args("--openidea-msi-relaunch-other"), None);
-        assert_eq!(desktop_args("--file --openidea-msi-relaunch"), None);
+        assert_eq!(desktop_args("--gitidea-msi-relaunch-other"), None);
+        assert_eq!(desktop_args("--file --gitidea-msi-relaunch"), None);
     }
 }

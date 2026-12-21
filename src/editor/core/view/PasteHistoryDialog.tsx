@@ -27,10 +27,10 @@ import {
 } from "@/ui";
 import { useRowHeight } from "@/ui/density";
 import { clipLabel, clipboardHistory, removeClipboardEntries } from "../clipboardHistory";
-import { openideaHighlightStyle } from "../cm/highlight";
+import { gitideaHighlightStyle } from "../cm/highlight";
 import { compartments } from "../cm/setup";
 import { fontZoom } from "../cm/prefs";
-import { openideaTheme } from "../cm/theme";
+import { gitideaTheme } from "../cm/theme";
 import styles from "./PasteHistoryDialog.module.css";
 
 export type PasteMode = "normal" | "plain";
@@ -201,7 +201,7 @@ function PasteHistoryDialog({ view, paste, onClose }: Request & { onClose: () =>
         onFocusCapture={(e) => setContext("pasteHistoryListFocus", !!e.target.closest('[role="listbox"]'))}
         onBlurCapture={() => setContext("pasteHistoryListFocus", false)}
       >
-        <SplitGroup orientation="vertical" storageKey="openidea.editor.pasteHistory" className={styles.split}>
+        <SplitGroup orientation="vertical" storageKey="gitidea.editor.pasteHistory" className={styles.split}>
           <SplitPanel id="clipboard" defaultSize="30%" minSize="96px">
             <div className={styles.history}>
               <div className={styles.toolbar}>
@@ -257,8 +257,8 @@ function PastePreview({ source, text }: { source: EditorView; text: string }) {
       state: EditorState.create({
         doc: text,
         extensions: [
-          openideaTheme,
-          syntaxHighlighting(openideaHighlightStyle),
+          gitideaTheme,
+          syntaxHighlighting(gitideaHighlightStyle),
           source.state.facet(language)?.extension ?? [],
           compartments.font.get(source.state) ?? [],
           fontZoom.init(() => source.state.field(fontZoom, false) ?? 0),

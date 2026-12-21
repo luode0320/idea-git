@@ -41,10 +41,10 @@ export function isMnemonic(c: unknown): c is string {
   return typeof c === "string" && /^[0-9A-Z]$/.test(c);
 }
 
-const KEY_PREFIX = "openidea.bookmarks.v1:";
+const KEY_PREFIX = "gitidea.bookmarks.v1:";
 /** Lists and file / folder bookmarks; line bookmarks stay under `KEY_PREFIX` (readable by older versions). */
-const LISTS_PREFIX = "openidea.bookmarkLists.v1:";
-export const BOOKMARK_PREVIEW_KEY = "openidea.bookmarks.previewEnabled.v1";
+const LISTS_PREFIX = "gitidea.bookmarkLists.v1:";
+export const BOOKMARK_PREVIEW_KEY = "gitidea.bookmarks.previewEnabled.v1";
 export const DEFAULT_LIST_ID = "default";
 
 // --- pure helpers -----------------------------------------------------------

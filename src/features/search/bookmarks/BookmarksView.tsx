@@ -290,7 +290,7 @@ export function BookmarksView() {
         orientation={orientation}
         className={styles.split}
         id="bookmarks-split"
-        storageKey={showPreviewPanel ? `openidea.bookmarks.preview-split.${orientation}` : undefined}
+        storageKey={showPreviewPanel ? `gitidea.bookmarks.preview-split.${orientation}` : undefined}
       >
         <SplitPanel id="bookmarks-tree" minSize={showPreviewPanel ? "20%" : undefined} className={styles.treePanel}>
           <Tree<Node>

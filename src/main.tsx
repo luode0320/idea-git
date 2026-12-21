@@ -10,7 +10,7 @@ await installCommonWindowBoot();
 // when not needed.
 const aux = auxiliaryWindow();
 
-if (import.meta.env.VITE_OPENIDEA_PHONE) {
+if (import.meta.env.VITE_GITIDEA_PHONE) {
   // The phone app (`mobile/`): a client of a paired desktop.
   const { bootPhone } = await import("./phone/boot");
   bootPhone();

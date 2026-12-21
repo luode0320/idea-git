@@ -21,7 +21,7 @@ import { RstLayoutActions, rstModes } from "./RstLayoutActions";
 import styles from "../markdown/Markdown.module.css";
 import rstStyles from "./Rst.module.css";
 
-const SPLIT_STORAGE_KEY = "openidea.rst.split";
+const SPLIT_STORAGE_KEY = "gitidea.rst.split";
 const DEFAULT_SPLIT_LAYOUT = { editor: 50, preview: 50 };
 
 type Rendered = { html: string } | { error: string };

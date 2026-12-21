@@ -49,7 +49,7 @@ describe("Git Log User filter menu (#7254)", () => {
 
   it("puts Select… and me first, then the recent filters, then the authors", () => {
     localStorage.setItem(
-      "openidea.vcs.logRecent.v1:/p:authors",
+      "gitidea.vcs.logRecent.v1:/p:authors",
       JSON.stringify([["Author 03 <a3@example.com>", "Author 07 <a7@example.com>"]]),
     );
     const items = openUserMenu();

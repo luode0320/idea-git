@@ -27,7 +27,7 @@ describe("the notes an install records", () => {
   });
 
   it("ignore a stored value of the wrong shape", () => {
-    localStorage.setItem("openidea.whatsNew.notes.v1", '{"version":5,"text":true}');
+    localStorage.setItem("gitidea.whatsNew.notes.v1", '{"version":5,"text":true}');
     expect(releaseNotesOf("0.1.40")).toBeNull();
   });
 });
@@ -53,7 +53,7 @@ describe("the notes' languages", () => {
   });
 
   it("read entries recorded before translations existed", () => {
-    localStorage.setItem("openidea.whatsNew.notes.v1", JSON.stringify({ version: "0.1.40", text: "- older" }));
+    localStorage.setItem("gitidea.whatsNew.notes.v1", JSON.stringify({ version: "0.1.40", text: "- older" }));
     expect(releaseNotesOf("0.1.40", "zh")).toBe("- older");
     expect(recordedNotes("0.1.40")).toEqual({ text: "- older", texts: {} });
   });

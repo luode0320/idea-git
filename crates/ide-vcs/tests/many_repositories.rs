@@ -6,11 +6,11 @@ use std::process::Command;
 #[test]
 fn many_repositories_leave_room_for_child_processes() {
     // Lower only the subprocess's limit, independently of the test runner and its other tests.
-    if std::env::var_os("OPENIDEA_TEST_LOW_NOFILE").is_none() {
+    if std::env::var_os("GITIDEA_TEST_LOW_NOFILE").is_none() {
         let result = Command::new("sh")
             .args(["-c", r#"ulimit -n 96 && exec "$0" --exact many_repositories_leave_room_for_child_processes"#])
             .arg(std::env::current_exe().unwrap())
-            .env("OPENIDEA_TEST_LOW_NOFILE", "1")
+            .env("GITIDEA_TEST_LOW_NOFILE", "1")
             .output()
             .unwrap();
         assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stdout));

@@ -9,7 +9,7 @@ import { setMarkdownMode, useMarkdownModes } from "./modes";
 
 const PATH = "/p/README.md";
 const OTHER_PATH = "/p/OTHER.md";
-const SPLIT_KEY = "openidea.markdown.split";
+const SPLIT_KEY = "gitidea.markdown.split";
 
 describe("Markdown split resizer", () => {
   beforeEach(() => {

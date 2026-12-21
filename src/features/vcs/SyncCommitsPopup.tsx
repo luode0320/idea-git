@@ -34,7 +34,7 @@ import { useRowHeight } from "@/ui/density";
 const LIMIT = 2000;
 
 /** The size the popup was last resized to, kept across sessions like the branches popup's. */
-const SIZE_KEY = "openidea.vcs.syncCommitsPopup.size";
+const SIZE_KEY = "gitidea.vcs.syncCommitsPopup.size";
 
 function loadPopupSize(): { w: number; h: number } | null {
   try {

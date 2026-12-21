@@ -39,7 +39,7 @@ import { search, searchKeymap } from "@codemirror/search";
 import { scrollbarMarks, type ScrollbarMark } from "@/editor/api";
 import { editorBaseKeymap, embeddedEditorKeys } from "@/editor/core/cm/baseKeymap";
 import { imeSyllableSpaces } from "@/editor/core/cm/imeCommit";
-import { openideaHighlightStyle } from "@/editor/core/cm/highlight";
+import { gitideaHighlightStyle } from "@/editor/core/cm/highlight";
 import { inlineBackground } from "@/editor/core/cm/inlineBg";
 import { languageDescriptionFor, loadSupport } from "@/editor/core/cm/languages";
 import { occurrenceSearch } from "@/editor/core/cm/editing";
@@ -386,15 +386,15 @@ export const viewerTheme = EditorView.theme(
       // the theme's own changes these, not the UI's `--bg-app` / `--fg`).
       backgroundColor: "var(--bg-editor, var(--bg-island, var(--bg-app)))",
       color: "var(--fg-editor, var(--fg))",
-      fontSize: "var(--openidea-editor-font-size, var(--fs-code))",
+      fontSize: "var(--gitidea-editor-font-size, var(--fs-code))",
       ...findLocals,
       "--editor-brace": EDITOR_BRACE,
     },
     ".cm-scroller": {
       backgroundColor: "inherit",
-      fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+      fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
       fontWeight: "var(--fw-code, 400)",
-      lineHeight: "var(--openidea-editor-line-height, var(--lh-code))",
+      lineHeight: "var(--gitidea-editor-line-height, var(--lh-code))",
     },
     ".cm-content": {
       padding: "0 0 4px",
@@ -413,8 +413,8 @@ export const viewerTheme = EditorView.theme(
       // Unset (the default `inherit`): the declaration drops and the syntax colours show through.
       color: "var(--fg-editor-selection)",
     },
-    ".cm-openidea-selected, &.cm-focused .cm-openidea-selected": {
-      "--openidea-selected-bg": "var(--bg-selected-strong)",
+    ".cm-gitidea-selected, &.cm-focused .cm-gitidea-selected": {
+      "--gitidea-selected-bg": "var(--bg-selected-strong)",
       color: "var(--fg-editor-selection)",
     },
     ".cm-activeLine": { backgroundColor: "var(--bg-current-line)" },
@@ -508,7 +508,7 @@ export const viewerTheme = EditorView.theme(
     ".cm-collapsedLines": {
       WebkitUserSelect: "none",
       userSelect: "none",
-      minHeight: "max(27px, var(--openidea-editor-line-height, var(--lh-code)))",
+      minHeight: "max(27px, var(--gitidea-editor-line-height, var(--lh-code)))",
       padding: "0",
       background: "var(--bg-editor)",
     },
@@ -662,7 +662,7 @@ export function viewerBase(opts: {
       ? [findExtension(), keymap.of(editorBaseKeymap)]
       : [search({ top: true }), keymap.of([...searchKeymap, ...editorBaseKeymap])],
     embeddedEditorKeys,
-    syntaxHighlighting(openideaHighlightStyle),
+    syntaxHighlighting(gitideaHighlightStyle),
     viewerTheme,
     changedLines,
     EditorState.readOnly.of(opts.readOnly),

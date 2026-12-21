@@ -57,7 +57,7 @@ mod windows {
 
     fn load() -> io::Result<()> {
         let cache = dirs::cache_dir().ok_or_else(|| io::Error::other("no user cache directory"))?;
-        let directory = cache.join("OpenIDEA").join("conpty").join(VERSION).join(RUNTIME.0);
+        let directory = cache.join("GitIDEA").join("conpty").join(VERSION).join(RUNTIME.0);
         fs::create_dir_all(&directory)?;
         install(&directory.join("LICENSE.txt"), include_bytes!("../resources/conpty/LICENSE"))?;
         install(&directory.join("OpenConsole.exe"), RUNTIME.2)?;
@@ -138,7 +138,7 @@ mod windows {
 
         #[test]
         fn conpty_output_child() {
-            if std::env::var_os("OPENIDEA_CONPTY_TEST_CHILD").is_none() {
+            if std::env::var_os("GITIDEA_CONPTY_TEST_CHILD").is_none() {
                 return;
             }
             use windows_sys::Win32::System::Console::{
@@ -167,7 +167,7 @@ mod windows {
             let mut writer = pair.master.take_writer().unwrap();
             let mut command = portable_pty::CommandBuilder::new(std::env::current_exe().unwrap());
             command.args(["--exact", "pty::windows::tests::conpty_output_child", "--nocapture"]);
-            command.env("OPENIDEA_CONPTY_TEST_CHILD", "1");
+            command.env("GITIDEA_CONPTY_TEST_CHILD", "1");
             let mut child = pair.slave.spawn_command(command).unwrap();
             drop(pair.slave);
             let (tx, rx) = mpsc::channel();

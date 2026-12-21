@@ -138,18 +138,16 @@ it("tints only tabs with a stored colour override", () => {
 });
 
 it("keys remote project tab colours by remote location and hashes the remote folder name by default", () => {
-  const remoteRoot = "ssh://coder/home/coder/git/openidea_all";
+  const remoteRoot = "ssh://coder/home/coder/git/gitidea_all";
   useWindowGroup.setState({
     tabs: [
-      { label: "main", name: "openidea_all", root: "/Users/me/openidea_all", current: false },
-      { label: "project-1", name: "openidea_all [dengliu@deng-devbox]", root: remoteRoot, current: true },
+      { label: "main", name: "gitidea_all", root: "/Users/me/gitidea_all", current: false },
+      { label: "project-1", name: "gitidea_all [dengliu@deng-devbox]", root: remoteRoot, current: true },
     ],
   });
   const { rerender } = render(<WindowGroupTabs />);
   const remoteItem = document.querySelector('[data-project-tab="project-1"]') as HTMLElement;
-  expect(remoteItem.style.getPropertyValue("--project-color")).toBe(
-    projectColorVars("openidea_all")["--project-color"],
-  );
+  expect(remoteItem.style.getPropertyValue("--project-color")).toBe(projectColorVars("gitidea_all")["--project-color"]);
   expect(remoteItem.hasAttribute("data-tinted")).toBe(false);
 
   setTabColorOverride(remoteRoot, "#d24b8f");
@@ -161,11 +159,11 @@ it("keys remote project tab colours by remote location and hashes the remote fol
 it("renders a flat remote host label on remote project tabs and leaves local tabs plain", () => {
   useWindowGroup.setState({
     tabs: [
-      { label: "main", name: "openidea_all", root: "/Users/me/openidea_all", current: false },
+      { label: "main", name: "gitidea_all", root: "/Users/me/gitidea_all", current: false },
       {
         label: "project-1",
-        name: "openidea_all",
-        root: "ssh://thinkpad/home/deng/openidea_all",
+        name: "gitidea_all",
+        root: "ssh://thinkpad/home/deng/gitidea_all",
         remoteHost: "deng@deng-thinkpad.local",
         current: true,
       },
@@ -178,7 +176,7 @@ it("renders a flat remote host label on remote project tabs and leaves local tab
   const chip = remoteItem.querySelector('[data-remote-kind="ssh"]');
   expect(chip?.textContent).toContain("SSH · deng@deng-thinkpad.local");
   expect(remoteItem.querySelector('[role="tab"]')?.getAttribute("title")).toBe(
-    "SSH: deng@deng-thinkpad.local — /home/deng/openidea_all",
+    "SSH: deng@deng-thinkpad.local — /home/deng/gitidea_all",
   );
 });
 

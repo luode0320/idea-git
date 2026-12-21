@@ -126,7 +126,7 @@ const spacer = new BlameMarker(
 );
 
 /** The columns the gutter shows (IDEA's annotate Options); kept across sessions. */
-const COLUMNS_KEY = "openidea.vcs.annotateColumns";
+const COLUMNS_KEY = "gitidea.vcs.annotateColumns";
 const DEFAULT_COLUMNS: AnnotateColumns = { date: true, author: true, revision: false };
 
 export function readAnnotateColumns(): AnnotateColumns {
@@ -162,7 +162,7 @@ function setAnnotateColumn(column: AnnotateColumn, shown: boolean) {
 }
 
 /** How the author column shows names (IDEA's annotate Options › Names; Last Name by default, as there); kept across sessions. */
-const NAMES_KEY = "openidea.vcs.annotateNames";
+const NAMES_KEY = "gitidea.vcs.annotateNames";
 const NAME_TYPES = ["initials", "lastName", "firstName", "fullName"] as const;
 type AnnotateNames = (typeof NAME_TYPES)[number];
 
@@ -194,7 +194,7 @@ function setAnnotateNames(names: AnnotateNames, save = true) {
 }
 
 /** How the gutter is tinted (IDEA's annotate Options › Colors; Order by default, as there); kept across sessions. */
-const COLORS_KEY = "openidea.vcs.annotateColors";
+const COLORS_KEY = "gitidea.vcs.annotateColors";
 const COLOR_MODES = ["author", "order", "hide"] as const;
 type AnnotateColors = (typeof COLOR_MODES)[number];
 

@@ -7,7 +7,7 @@ const parsed = new Map<string, HTMLElement>();
 
 export function iconNode(name: IconName | (string & {}), size = 16, className?: string): HTMLElement {
   const span = document.createElement("span");
-  span.className = className ? `cm-openidea-icon ${className}` : "cm-openidea-icon";
+  span.className = className ? `cm-gitidea-icon ${className}` : "cm-gitidea-icon";
   span.setAttribute("aria-hidden", "true");
   const markup = iconMarkupOrFallback(name, size);
   // Markup with ids is unique to this node (ids are never shared): nothing to reuse.
@@ -28,7 +28,7 @@ export function iconNode(name: IconName | (string & {}), size = 16, className?: 
 /** The ring `Spinner` as a DOM node for CodeMirror widgets and gutters. */
 export function spinnerNode(size = 14, className?: string): HTMLElement {
   const span = document.createElement("span");
-  span.className = className ? `cm-openidea-icon ${className}` : "cm-openidea-icon";
+  span.className = className ? `cm-gitidea-icon ${className}` : "cm-gitidea-icon";
   span.setAttribute("aria-hidden", "true");
   span.innerHTML =
     `<svg class="${spinnerStyles.spinner}" width="${size}" height="${size}" viewBox="0 0 24 24">` +

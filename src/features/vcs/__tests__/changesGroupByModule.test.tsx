@@ -225,7 +225,7 @@ describe("Group By › Module in ChangesTree", () => {
 
     runItem("Module");
     expect(useCommit.getState().groupByModule).toBe(true);
-    expect(localStorage.getItem("openidea.vcs.groupByModule")).toBe("true");
+    expect(localStorage.getItem("gitidea.vcs.groupByModule")).toBe("true");
     expect(groupByItems().Module).toBe(true);
 
     const mdmModuleLabel = await screen.findByText("BASEMDM");

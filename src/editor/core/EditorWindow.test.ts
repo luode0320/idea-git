@@ -92,7 +92,7 @@ describe("lightweight window handoff", () => {
     const recovered = { ...input, data: { task: "one", draft: { text: "Latest draft" } } };
     ready(recovered);
     await vi.waitFor(() =>
-      expect(boot.emit).toHaveBeenCalledWith("main", "openidea://editor/ready", {
+      expect(boot.emit).toHaveBeenCalledWith("main", "gitidea://editor/ready", {
         label: "editor-main-3",
         path: input.key,
         ok: true,
@@ -105,7 +105,7 @@ describe("lightweight window handoff", () => {
     boot.prepare.mockRejectedValueOnce(new Error("Cannot load conversation"));
     stop = activateEditorWindow("main");
     await vi.waitFor(() =>
-      expect(boot.emit).toHaveBeenCalledWith("main", "openidea://editor/ready", {
+      expect(boot.emit).toHaveBeenCalledWith("main", "gitidea://editor/ready", {
         label: "editor-main-3",
         path: input.key,
         ok: false,

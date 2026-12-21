@@ -217,7 +217,7 @@ describe("project view modes", () => {
     setViewMode("scratches");
     expect(labels()).toEqual(["Scratches"]);
     expect(useProjectTree.getState().expanded.has("/data/scratches")).toBe(true);
-    expect(localStorage.getItem("openidea.projectTree.mode")).toBe(JSON.stringify("scratches"));
+    expect(localStorage.getItem("gitidea.projectTree.mode")).toBe(JSON.stringify("scratches"));
   });
 
   it("hides Scratches and Consoles from the Project pane only when the option is off", () => {

@@ -38,7 +38,7 @@ import { trackRuntimeSettings } from "./runtime";
 import { installActionProxies, installEditorProxy } from "./window/bridge";
 
 /** Same event as `windows::LAUNCH_EVENT`: a pending launch (page) is waiting. */
-const LAUNCH_EVENT = "openidea://launch";
+const LAUNCH_EVENT = "gitidea://launch";
 
 export interface SettingsLaunch {
   page?: string;

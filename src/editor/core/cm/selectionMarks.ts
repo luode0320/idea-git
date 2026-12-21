@@ -8,7 +8,7 @@ import { inlineBackground } from "./inlineBg";
  * This repaints selected text in the innermost span. At equal precedence the earlier source
  * nests inside, so this must precede find and semantic decorations at `Prec.highest`.
  */
-const selectedMark = Decoration.mark({ class: "cm-openidea-selected" });
+const selectedMark = Decoration.mark({ class: "cm-gitidea-selected" });
 
 function selectedRanges(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
@@ -37,25 +37,25 @@ const plugin = ViewPlugin.fromClass(
 );
 
 const theme = EditorView.baseTheme({
-  ".cm-openidea-selected": {
-    "--openidea-selected-bg": "var(--editor-selection-inactive, var(--bg-editor-selection-inactive))",
-    ...inlineBackground("var(--openidea-selected-bg)"),
+  ".cm-gitidea-selected": {
+    "--gitidea-selected-bg": "var(--editor-selection-inactive, var(--bg-editor-selection-inactive))",
+    ...inlineBackground("var(--gitidea-selected-bg)"),
     // Unset (the default `inherit`): the declaration drops and the syntax colours show through.
     color: "var(--fg-editor-selection)",
     WebkitTextFillColor: "var(--fg-editor-selection)",
   },
-  "&.cm-focused .cm-openidea-selected": {
-    "--openidea-selected-bg": "var(--editor-selection, var(--bg-editor-selection))",
+  "&.cm-focused .cm-gitidea-selected": {
+    "--gitidea-selected-bg": "var(--editor-selection, var(--bg-editor-selection))",
   },
   // A find match's own foreground goes with its fill (dark text on yellow): over the selection's
   // fill, selected text takes the selection foreground, or the editor's when the scheme sets none.
-  ".cm-openidea-findMatch .cm-openidea-selected": {
+  ".cm-gitidea-findMatch .cm-gitidea-selected": {
     color: "var(--fg-editor-selection, var(--fg-editor))",
     WebkitTextFillColor: "var(--fg-editor-selection, var(--fg-editor))",
   },
   // Leave the 1px frame painted by `inlineFramedModern` visible around selected text inside it.
   "@supports (height: 1lh)": {
-    ":is(.cm-openidea-findMatch-current, .cm-lsp-inplace-primary) .cm-openidea-selected": {
+    ":is(.cm-gitidea-findMatch-current, .cm-lsp-inplace-primary) .cm-gitidea-selected": {
       backgroundSize: "calc(100% - 2px) calc(min(100%, 1lh) - 2px)",
     },
   },

@@ -1,5 +1,5 @@
 /**
- * Hooks for the performance harness (`perf/`), exposed as `window.__openideaPerf`.
+ * Hooks for the performance harness (`perf/`), exposed as `window.__gitideaPerf`.
  * Loaded only in dev and in `vite build --mode perf`; release builds never
  * include it. Measurement itself lives in the harness so it stays out of the app.
  */
@@ -330,10 +330,10 @@ export function installPerfProbe(): () => void {
       };
     },
   };
-  const w = window as unknown as { __openideaPerf?: PerfProbe };
-  w.__openideaPerf = probe;
+  const w = window as unknown as { __gitideaPerf?: PerfProbe };
+  w.__gitideaPerf = probe;
   return () => {
     stopDiagnostics?.();
-    delete w.__openideaPerf;
+    delete w.__gitideaPerf;
   };
 }

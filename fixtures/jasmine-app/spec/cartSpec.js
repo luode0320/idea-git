@@ -21,8 +21,8 @@ describe("cart", () => {
     });
   });
 
-  it("intentionally fails (set OPENIDEA_FAIL=1)", () => {
-    if (!process.env.OPENIDEA_FAIL) pending("set OPENIDEA_FAIL=1");
+  it("intentionally fails (set GITIDEA_FAIL=1)", () => {
+    if (!process.env.GITIDEA_FAIL) pending("set GITIDEA_FAIL=1");
     expect(total([{ price: 3, quantity: 2 }])).toBe(7);
   });
 });

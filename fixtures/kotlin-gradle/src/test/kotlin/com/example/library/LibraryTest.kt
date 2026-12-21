@@ -41,7 +41,7 @@ class LibraryTest {
     @Test
     @DisplayName("intentional result")
     fun `intentionally failing`() {
-        assumeTrue(System.getProperty("openidea.fail") == "true", "run with -PopenideaFail")
+        assumeTrue(System.getProperty("gitidea.fail") == "true", "run with -PgitideaFail")
         // FIXME: wrong on purpose (QA: failing test in the test tree)
         assertEquals(3, library().size)
     }

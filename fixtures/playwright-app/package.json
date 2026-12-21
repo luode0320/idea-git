@@ -1,8 +1,8 @@
 {
-  "name": "openidea-fixture-checkout",
+  "name": "gitidea-fixture-checkout",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenIDEA QA fixture: Playwright Test specs for a checkout module (no browser needed)",
+  "description": "GitIDEA QA fixture: Playwright Test specs for a checkout module (no browser needed)",
   "type": "module",
   "scripts": {
     "test": "playwright test",

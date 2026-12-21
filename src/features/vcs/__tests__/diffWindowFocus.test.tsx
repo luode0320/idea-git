@@ -28,7 +28,7 @@ afterEach(() => {
   clearMocks();
 });
 
-/** Answers the diff window's start-up requests; each `openidea://launch` takes the next of `launches`. */
+/** Answers the diff window's start-up requests; each `gitidea://launch` takes the next of `launches`. */
 function mockDiffWindowHost(launches: DiffData[]) {
   mockWindows("diff-main-1");
   mockIPC(
@@ -79,7 +79,7 @@ it("focuses the next diff the window is handed in place of the one that had focu
   act(() => screen.getByTestId("diff-text").focus());
 
   launches.push(workingDiffData("/repo/b.ts"));
-  await act(() => emit("openidea://launch"));
+  await act(() => emit("gitidea://launch"));
 
   await waitFor(() => expect(screen.getByTestId("diff-view").dataset.path).toBe("/repo/b.ts"));
   await waitFor(() => expect(document.activeElement).toBe(host(screen.getByTestId("diff-view"))));

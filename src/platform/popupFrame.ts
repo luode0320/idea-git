@@ -2,7 +2,7 @@ interface PopupFrameBridge {
   post(frame: HTMLIFrameElement, message: unknown, transfer: Transferable[]): void;
 }
 
-type PopupWindow = Window & { __openideaToolWindowBridge?: PopupFrameBridge };
+type PopupWindow = Window & { __gitideaToolWindowBridge?: PopupFrameBridge };
 type FrameBinding = { attach(host: Window): void; detach(host: Window): void };
 
 const documents = new Map<Document, number>();
@@ -72,5 +72,5 @@ export function postToFrame(frame: HTMLIFrameElement | null, message: unknown, t
   if (host === window) {
     if (transfer.length) frame.contentWindow?.postMessage(message, "*", transfer);
     else frame.contentWindow?.postMessage(message, "*");
-  } else host?.__openideaToolWindowBridge?.post(frame, message, transfer);
+  } else host?.__gitideaToolWindowBridge?.post(frame, message, transfer);
 }

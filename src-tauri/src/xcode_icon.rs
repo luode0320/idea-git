@@ -30,11 +30,11 @@ fn active_xcode() -> Option<PathBuf> {
 }
 
 /// The active Xcode's icon as a PNG `data:` URL, read once per run; `None` without Xcode, off
-/// macOS, or with `OPENIDEA_NO_XCODE_ICON` set (to see the fallback).
+/// macOS, or with `GITIDEA_NO_XCODE_ICON` set (to see the fallback).
 pub fn data_url() -> Option<String> {
     static ICON: OnceLock<Option<String>> = OnceLock::new();
     ICON.get_or_init(|| {
-        if std::env::var_os("OPENIDEA_NO_XCODE_ICON").is_some() {
+        if std::env::var_os("GITIDEA_NO_XCODE_ICON").is_some() {
             return None;
         }
         let png = render(&active_xcode()?)?;
@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn no_icon_when_switched_off() {
         // SAFETY: no other test of this binary reads the variable.
-        unsafe { std::env::set_var("OPENIDEA_NO_XCODE_ICON", "1") };
+        unsafe { std::env::set_var("GITIDEA_NO_XCODE_ICON", "1") };
         assert_eq!(data_url(), None);
     }
 }

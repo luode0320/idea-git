@@ -84,7 +84,7 @@ export function GitTabs() {
       onSelect={selectGitTab}
       onClose={closeLogTab}
       aria-label={system === "git" ? "Git" : tx("Version Control")}
-      panelIdPrefix="openidea-git"
+      panelIdPrefix="gitidea-git"
       items={tabItems(tabs)}
     />
   );
@@ -118,8 +118,8 @@ export function GitToolWindow() {
       ref={root}
       className={styles.root}
       role="tabpanel"
-      id={`openidea-git-panel-${shown}`}
-      aria-labelledby={`openidea-git-tab-${shown}`}
+      id={`gitidea-git-panel-${shown}`}
+      aria-labelledby={`gitidea-git-tab-${shown}`}
     >
       {shown === "changes" ? (
         <LocalChangesView />
@@ -275,7 +275,7 @@ export function LogView() {
         key={historyDiff ?? "none"}
         orientation={historyDiff === "bottom" ? "vertical" : "horizontal"}
         id={`git-file-history-diff-${historyDiff ?? "none"}`}
-        storageKey={`openidea.vcs.fileHistoryDiffSplit.${historyDiff ?? "none"}`}
+        storageKey={`gitidea.vcs.fileHistoryDiffSplit.${historyDiff ?? "none"}`}
         className={styles.split}
       >
         <SplitPanel id="history" style={PANE_STYLE} defaultSize="70%" minSize="25%">
@@ -284,7 +284,7 @@ export function LogView() {
             <SplitGroup
               orientation="vertical"
               id="git-file-history"
-              storageKey={`openidea.vcs.fileHistorySplit.${showDetails ? "details" : "noDetails"}`}
+              storageKey={`gitidea.vcs.fileHistorySplit.${showDetails ? "details" : "noDetails"}`}
               className={styles.split}
             >
               <SplitPanel id="revisions" defaultSize="70%" minSize="25%">
@@ -318,7 +318,7 @@ export function LogView() {
       key={showBranches ? "branches" : "no-branches"}
       orientation="horizontal"
       id={showBranches ? "git-log" : "git-log-no-branches"}
-      storageKey={`openidea.vcs.logSplit.${comparison ? "compare" : showBranches ? "branches" : "noBranches"}.${showDetails ? "details" : "noDetails"}`}
+      storageKey={`gitidea.vcs.logSplit.${comparison ? "compare" : showBranches ? "branches" : "noBranches"}.${showDetails ? "details" : "noDetails"}`}
       className={styles.split}
     >
       {showBranches && (

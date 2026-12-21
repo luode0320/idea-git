@@ -323,7 +323,7 @@ pub trait Backend: Send + Sync + Any {
     /// The working copy's own changelists (`svn changelist`, Perforce pending
     /// changes), which the Commit window shows for this root instead of the
     /// IDE's lists. `None` (Git) leaves the grouping to the IDE
-    /// (`.openidea/changelists.json`).
+    /// (`.gitidea/changelists.json`).
     fn changelists(&self) -> IdeResult<Option<Vec<BackendChangelist>>> {
         Ok(None)
     }

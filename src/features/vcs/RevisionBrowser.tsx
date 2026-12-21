@@ -124,7 +124,7 @@ function RevisionBrowser({
         ) : !files ? (
           <Spinner />
         ) : (
-          <SplitGroup orientation="horizontal" id="git-revision-browser" storageKey="openidea.vcs.revisionBrowserSplit">
+          <SplitGroup orientation="horizontal" id="git-revision-browser" storageKey="gitidea.vcs.revisionBrowserSplit">
             <SplitPanel id="files" defaultSize="30%" minSize="20%">
               <Tree
                 roots={tree}

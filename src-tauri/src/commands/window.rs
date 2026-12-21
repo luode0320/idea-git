@@ -513,7 +513,7 @@ pub struct CliInstallation {
     pub path_directory: Option<ide_core::IpcPath>,
 }
 
-/// Installs the `openidea` command for this user.
+/// Installs the `gitidea` command for this user.
 #[desktop_command(trust = always)]
 #[tauri::command]
 #[specta::specta]
@@ -521,7 +521,7 @@ pub async fn app_cli_install() -> IdeResult<CliInstallation> {
     tauri::async_runtime::spawn_blocking(crate::cli::install).await.map_err(|e| IdeError::internal(e.to_string()))?
 }
 
-/// Removes the installed `openidea` command; returns the links removed.
+/// Removes the installed `gitidea` command; returns the links removed.
 #[desktop_command(trust = always)]
 #[tauri::command]
 #[specta::specta]
@@ -533,7 +533,7 @@ pub async fn app_cli_uninstall() -> IdeResult<Vec<ide_core::IpcPath>> {
 #[serde(rename_all = "camelCase")]
 pub struct BuildInfo {
     pub version: String,
-    /// Build id from CI (`OPENIDEA_BUILD` at compile time), else `dev`.
+    /// Build id from CI (`GITIDEA_BUILD` at compile time), else `dev`.
     pub build: String,
     pub profile: String,
     pub os: String,
@@ -549,7 +549,7 @@ pub struct BuildInfo {
 pub fn app_build_info(app: AppHandle) -> BuildInfo {
     BuildInfo {
         version: env!("CARGO_PKG_VERSION").into(),
-        build: option_env!("OPENIDEA_BUILD").unwrap_or("dev").into(),
+        build: option_env!("GITIDEA_BUILD").unwrap_or("dev").into(),
         profile: if cfg!(debug_assertions) { "debug" } else { "release" }.into(),
         os: std::env::consts::OS.into(),
         arch: std::env::consts::ARCH.into(),
@@ -562,11 +562,11 @@ use ide_core::updates::UpdateInfo;
 pub use ide_core::updates::{UpdateChannel, UpdateCheck, UpdateSource, UpdateStatus};
 
 pub(crate) fn update_endpoint_env() -> Option<String> {
-    std::env::var("OPENIDEA_UPDATE_ENDPOINT").ok().filter(|s| !s.trim().is_empty())
+    std::env::var("GITIDEA_UPDATE_ENDPOINT").ok().filter(|s| !s.trim().is_empty())
 }
 
 /// Whether an update endpoint is configured: `plugins.updater.endpoints` in
-/// tauri.conf.json, or the `OPENIDEA_UPDATE_ENDPOINT` environment variable. Empty by
+/// tauri.conf.json, or the `GITIDEA_UPDATE_ENDPOINT` environment variable. Empty by
 /// default, and "Check for Updates…" is hidden then.
 pub fn updates_configured<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
     !config_endpoints(app).is_empty() || update_endpoint_env().is_some()
@@ -587,7 +587,7 @@ fn config_endpoints<R: tauri::Runtime>(app: &AppHandle<R>) -> Vec<String> {
 
 /// The Stable channel's GitHub manifest, `plugins.updater.endpoints` of a stable build.
 const STABLE_ENDPOINT: &str = "https://github.com/luode0320/idea-git/releases/latest/download/latest.json";
-/// The Nightly channel's manifest, which `scripts/nightly-prepare.ts` writes into a nightly build.
+/// The Nightly channel's manifest, which `scripts/build/nightly-prepare.ts` writes into a nightly build.
 const NIGHTLY_ENDPOINT: &str = "https://github.com/luode0320/idea-git/releases/download/nightly/latest.json";
 
 /// The endpoints tried in order. The build's configured endpoint serves its own channel and
@@ -618,7 +618,7 @@ fn source_endpoints(official: Vec<String>, channel: UpdateChannel, source: Updat
     }
 }
 
-/// `OPENIDEA_UPDATE_ENDPOINT` when set, which overrides both channels; else the endpoints of
+/// `GITIDEA_UPDATE_ENDPOINT` when set, which overrides both channels; else the endpoints of
 /// the configured channel and `source`.
 fn update_endpoints(app: &AppHandle, source: UpdateSource) -> Vec<String> {
     use tauri::Manager;
@@ -974,7 +974,7 @@ mod tests {
     #[test]
     fn channel_endpoints_match_the_build_configuration() {
         assert!(include_str!("../../tauri.conf.json").contains(STABLE_ENDPOINT));
-        assert!(include_str!("../../../scripts/nightly-prepare.ts").contains(NIGHTLY_ENDPOINT));
+        assert!(include_str!("../../../scripts/build/nightly-prepare.ts").contains(NIGHTLY_ENDPOINT));
     }
 
     /// Switching a nightly back to Stable does not downgrade it: the updater installs only a

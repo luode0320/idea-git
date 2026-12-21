@@ -6,9 +6,9 @@ use std::path::Path;
 use std::process::Stdio;
 use std::process::{Child, Command};
 
-pub const ASKPASS_PORT_ENV: &str = "OPENIDEA_ASKPASS_PORT";
+pub const ASKPASS_PORT_ENV: &str = "GITIDEA_ASKPASS_PORT";
 /// The IDE's askpass helper may answer with saved credentials only.
-pub const ASKPASS_SILENT_ENV: &str = "OPENIDEA_ASKPASS_SILENT";
+pub const ASKPASS_SILENT_ENV: &str = "GITIDEA_ASKPASS_SILENT";
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
@@ -1611,7 +1611,7 @@ mod tests {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[test]
     fn startup_raises_the_soft_file_limit_in_a_child_process() {
-        const CHILD_FLAG: &str = "OPENIDEA_TEST_RAISE_NOFILE_CHILD";
+        const CHILD_FLAG: &str = "GITIDEA_TEST_RAISE_NOFILE_CHILD";
         if std::env::var_os(CHILD_FLAG).is_none() {
             let result = Command::new("sh")
                 .args([
@@ -1751,7 +1751,7 @@ mod tests {
         std::fs::create_dir(&selected).unwrap();
         std::fs::create_dir(&fallback).unwrap();
         let relative = Path::new("relative");
-        let unc = Path::new(r"\\openidea-test\share\bin");
+        let unc = Path::new(r"\\gitidea-test\share\bin");
         let missing = root.join("uninstalled-".repeat(12));
         assert!(!missing.exists());
         let tail = [unc, relative, fallback.as_path()];
@@ -1874,8 +1874,8 @@ mod tests {
                 }
             }
         }
-        let name = format!("Software\\ai.l0ng.openidea.registry-read-test-{}", std::process::id());
-        let variable = format!("OPENIDEA_TEST_REGVAR_{}", std::process::id());
+        let name = format!("Software\\ai.l0ng.gitidea.registry-read-test-{}", std::process::id());
+        let variable = format!("GITIDEA_TEST_REGVAR_{}", std::process::id());
         let long = "x".repeat(600);
         let mut key: HKEY = std::ptr::null_mut();
         let opened = unsafe {
@@ -1941,14 +1941,14 @@ mod tests {
 
     #[test]
     fn shell_env_adds_only_what_the_process_lacks_and_the_overlay_wins() {
-        set_shell_env(vec![("OPENIDEA_SHELL_ONLY_VAR".into(), "1".into()), ("PATH".into(), "/from/shell".into())]);
+        set_shell_env(vec![("GITIDEA_SHELL_ONLY_VAR".into(), "1".into()), ("PATH".into(), "/from/shell".into())]);
         let vars: Vec<_> = shell_env().collect();
-        assert_eq!(vars, [(OsString::from("OPENIDEA_SHELL_ONLY_VAR"), OsString::from("1"))]);
+        assert_eq!(vars, [(OsString::from("GITIDEA_SHELL_ONLY_VAR"), OsString::from("1"))]);
 
         // The overlay (process-wide too, hence the same test).
-        set_shell_env(vec![("OPENIDEA_OVERLAY_A".into(), "shell".into()), ("OPENIDEA_OVERLAY_B".into(), "b".into())]);
+        set_shell_env(vec![("GITIDEA_OVERLAY_A".into(), "shell".into()), ("GITIDEA_OVERLAY_B".into(), "b".into())]);
         set_env_overlay(vec![
-            ("OPENIDEA_OVERLAY_A".into(), Some("project".into())),
+            ("GITIDEA_OVERLAY_A".into(), Some("project".into())),
             ("PATH".into(), Some("/reloaded".into())),
             ("HOME".into(), None),
         ]);
@@ -1956,30 +1956,30 @@ mod tests {
         cmd.env("PATH", "/custom");
         host_env(&mut cmd);
         let get = |k: &str| cmd.get_envs().find(|(n, _)| *n == k).map(|(_, v)| v.map(OsStr::to_owned));
-        assert_eq!(get("OPENIDEA_OVERLAY_A"), Some(Some("project".into())));
+        assert_eq!(get("GITIDEA_OVERLAY_A"), Some(Some("project".into())));
         assert_eq!(get("PATH"), Some(Some("/custom".into())), "the call site's value wins");
         assert_eq!(get("HOME"), Some(None));
         let shell: Vec<_> = shell_env().map(|(k, _)| k).collect();
-        assert_eq!(shell, [OsString::from("OPENIDEA_OVERLAY_B")]);
+        assert_eq!(shell, [OsString::from("GITIDEA_OVERLAY_B")]);
         // Every child gets what the login shell exports and the IDE process lacks (a Finder
         // launch: `GOPATH`, `JAVA_HOME`...), unless the call site sets it.
-        assert_eq!(get("OPENIDEA_OVERLAY_B"), Some(Some("b".into())));
+        assert_eq!(get("GITIDEA_OVERLAY_B"), Some(Some("b".into())));
         let mut own = Command::new("true");
-        own.env("OPENIDEA_OVERLAY_B", "call site");
+        own.env("GITIDEA_OVERLAY_B", "call site");
         host_env(&mut own);
-        let value = own.get_envs().find(|(n, _)| *n == "OPENIDEA_OVERLAY_B").and_then(|(_, v)| v);
+        let value = own.get_envs().find(|(n, _)| *n == "GITIDEA_OVERLAY_B").and_then(|(_, v)| v);
         assert_eq!(value, Some(OsStr::new("call site")));
-        assert_eq!(host_var_os("OPENIDEA_OVERLAY_B"), Some("b".into()));
+        assert_eq!(host_var_os("GITIDEA_OVERLAY_B"), Some("b".into()));
         assert_eq!(host_var_os("PATH"), Some("/reloaded".into()));
         assert!(host_vars().all(|(k, _)| k != "HOME"));
-        assert!(host_vars().any(|(k, v)| k == "OPENIDEA_OVERLAY_A" && v == "project"));
+        assert!(host_vars().any(|(k, v)| k == "GITIDEA_OVERLAY_A" && v == "project"));
         assert_eq!(host_env_fixes().len(), env_overlay().len());
         set_env_overlay(Vec::new());
     }
 
     #[test]
     fn a_child_inside_a_project_gets_its_xcode() {
-        let root = std::path::Path::new("/openidea-test-process/xcode");
+        let root = std::path::Path::new("/gitidea-test-process/xcode");
         let xcode = "/Applications/Xcode-beta.app/Contents/Developer";
         crate::project_env::set_developer_dir(root, Some(xcode.into()));
         let developer_dir = |cmd: &Command| {
@@ -1992,7 +1992,7 @@ mod tests {
         // A terminal: a PTY applies the fixes itself.
         assert!(host_env_fixes_in(root).contains(&("DEVELOPER_DIR".into(), Some(xcode.into()))));
         let mut elsewhere = Command::new("xcodebuild");
-        prepare(elsewhere.current_dir("/openidea-test-process/other"));
+        prepare(elsewhere.current_dir("/gitidea-test-process/other"));
         assert_eq!(developer_dir(&elsewhere), None);
         crate::project_env::set_developer_dir(root, None);
         let mut tool = Command::new("xcodebuild");
@@ -2002,43 +2002,43 @@ mod tests {
 
     #[test]
     fn a_child_inside_a_project_gets_its_environment() {
-        let root = std::path::Path::new("/openidea-test-process/project");
+        let root = std::path::Path::new("/gitidea-test-process/project");
         // Absolute on the platform: the search path drops relative entries.
         let devshell = if cfg!(windows) { r"C:\nix\store\x-devshell\bin" } else { "/nix/store/x-devshell/bin" };
         crate::project_env::set(
             root,
             vec![
-                ("OPENIDEA_PROJECT_VAR".into(), Some("devshell".into())),
+                ("GITIDEA_PROJECT_VAR".into(), Some("devshell".into())),
                 ("PATH".into(), Some(devshell.into())),
-                ("OPENIDEA_PROJECT_UNSET".into(), None),
+                ("GITIDEA_PROJECT_UNSET".into(), None),
             ],
         );
         let get = |cmd: &Command, k: &str| cmd.get_envs().find(|(n, _)| *n == k).map(|(_, v)| v.map(OsStr::to_owned));
 
         let mut inside = Command::new("true");
-        inside.current_dir(root.join("src")).env("OPENIDEA_PROJECT_VAR", "call site");
+        inside.current_dir(root.join("src")).env("GITIDEA_PROJECT_VAR", "call site");
         host_env(&mut inside);
         assert_eq!(get(&inside, "PATH"), Some(Some(devshell.into())));
-        assert_eq!(get(&inside, "OPENIDEA_PROJECT_UNSET"), Some(None));
-        assert_eq!(get(&inside, "OPENIDEA_PROJECT_VAR"), Some(Some("call site".into())), "the call site's value wins");
+        assert_eq!(get(&inside, "GITIDEA_PROJECT_UNSET"), Some(None));
+        assert_eq!(get(&inside, "GITIDEA_PROJECT_VAR"), Some(Some("call site".into())), "the call site's value wins");
 
         let mut outside = Command::new("true");
-        outside.current_dir("/openidea-test-process/other");
+        outside.current_dir("/gitidea-test-process/other");
         host_env(&mut outside);
-        assert_eq!(get(&outside, "OPENIDEA_PROJECT_VAR"), None);
+        assert_eq!(get(&outside, "GITIDEA_PROJECT_VAR"), None);
         let mut no_dir = Command::new("true");
         host_env(&mut no_dir);
-        assert_eq!(get(&no_dir, "OPENIDEA_PROJECT_VAR"), None);
+        assert_eq!(get(&no_dir, "GITIDEA_PROJECT_VAR"), None);
 
         // Spawners that build the environment themselves (PTYs, runs) and `PATH` lookups.
-        assert!(host_env_fixes_in(root).iter().any(|(k, v)| k == "OPENIDEA_PROJECT_VAR" && v.is_some()));
-        assert!(host_vars_in(root).any(|(k, v)| k == "OPENIDEA_PROJECT_VAR" && v == "devshell"));
-        assert_eq!(host_var_os_in(root, "OPENIDEA_PROJECT_VAR"), Some("devshell".into()));
-        assert_eq!(host_var_os("OPENIDEA_PROJECT_VAR"), None);
+        assert!(host_env_fixes_in(root).iter().any(|(k, v)| k == "GITIDEA_PROJECT_VAR" && v.is_some()));
+        assert!(host_vars_in(root).any(|(k, v)| k == "GITIDEA_PROJECT_VAR" && v == "devshell"));
+        assert_eq!(host_var_os_in(root, "GITIDEA_PROJECT_VAR"), Some("devshell".into()));
+        assert_eq!(host_var_os("GITIDEA_PROJECT_VAR"), None);
         let search = crate::tool_path::search_path_in(root);
         assert_eq!(std::env::split_paths(&search).next(), Some(devshell.into()));
         crate::project_env::remove(root);
-        assert!(host_vars_in(root).all(|(k, _)| k != "OPENIDEA_PROJECT_VAR"));
+        assert!(host_vars_in(root).all(|(k, _)| k != "GITIDEA_PROJECT_VAR"));
     }
 
     fn os_from_bytes(bytes: &[u8]) -> OsString {
@@ -2143,9 +2143,9 @@ mod tests {
     fn variables_left_empty_are_removed() {
         // AppRun prepends to an unset variable, leaving a trailing `:`; hooks set single paths.
         let got = fixes(&[
-            ("APPIMAGE", "/opt/openidea/OpenIDEA.AppImage"),
+            ("APPIMAGE", "/opt/gitidea/GitIDEA.AppImage"),
             ("APPDIR", "/tmp/.mount_x/"),
-            ("ARGV0", "/opt/openidea/OpenIDEA.AppImage"),
+            ("ARGV0", "/opt/gitidea/GitIDEA.AppImage"),
             ("OWD", "/home/me"),
             ("LD_LIBRARY_PATH", "/tmp/.mount_x/usr/lib/:/tmp/.mount_x/lib/:"),
             ("GIO_MODULE_DIR", "/tmp/.mount_x/usr/lib/gio/modules"),
@@ -2274,7 +2274,7 @@ mod tests {
         }
 
         record_startup_registry_env();
-        let name = format!("OPENIDEA_REGISTRY_ENV_TEST_{}", std::process::id());
+        let name = format!("GITIDEA_REGISTRY_ENV_TEST_{}", std::process::id());
         let value = wide("installed");
         let wide_name = wide(&name);
         // SAFETY: NUL-terminated names; the data is `value`'s bytes, NUL included.

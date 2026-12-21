@@ -1,11 +1,11 @@
 /**
  * Vim window / split commands (`<C-w>…`, `:split`, `:vsplit`, `:only`, `:close`, `:wincmd`).
- * Maps Vim window commands to OpenIDEA editor split actions without patching codemirror-vim.
+ * Maps Vim window commands to GitIDEA editor split actions without patching codemirror-vim.
  */
 import { Vim } from "@replit/codemirror-vim";
 import { executeAction } from "@/platform/actions";
 
-const WINDOW_ACTION = "openideaWindowCommand";
+const WINDOW_ACTION = "gitideaWindowCommand";
 /** Step size (in percent of the split) for `<C-w>+` / `-` / `>` / `<`. */
 const RESIZE_STEP_PERCENT = 5;
 const SHADOWED = "\u0000";
@@ -128,7 +128,7 @@ export function parseWincmd(
   return cmd ? { cmd, repeat } : null;
 }
 
-/** Resolves a Vim window command into the OpenIDEA action id and optional argument. */
+/** Resolves a Vim window command into the GitIDEA action id and optional argument. */
 export function actionForWindowCommand(cmd: VimWindowCmd, repeat = 1): { id: string; arg?: unknown } {
   const count = Math.max(1, Math.floor(repeat) || 1);
   switch (cmd) {
@@ -204,7 +204,7 @@ let actionDefined = false;
 let ctrlWUnmapped = false;
 
 /**
- * Defines `openideaWindowCommand` and removes codemirror-vim's normal-mode `<C-w>` idle stub
+ * Defines `gitideaWindowCommand` and removes codemirror-vim's normal-mode `<C-w>` idle stub
  * (keeping `defaultKeymapLength` intact with a NUL stand-in so `mapclear` stays aligned).
  */
 export function defineWindowCommands(schedule: (fn: () => void) => void) {
@@ -232,7 +232,7 @@ export function installWindowKeymaps() {
   }
 }
 
-/** Binds a user `noremap` targeting a `<C-w>…` window command directly to `openideaWindowCommand`. */
+/** Binds a user `noremap` targeting a `<C-w>…` window command directly to `gitideaWindowCommand`. */
 export function mapNoremapWindowCommand(lhs: string, cmd: VimWindowCmd, mode?: string) {
   const mapping: Record<string, unknown> = {
     keys: lhs,

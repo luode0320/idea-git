@@ -190,7 +190,7 @@ describe("the Commit Changes dialog's size", () => {
     expect(dialog().hasAttribute("data-resized")).toBe(false);
     act(() => fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" })));
 
-    localStorage.setItem("openidea.vcs.commitDialogSize", JSON.stringify({ w: 900, h: 700 }));
+    localStorage.setItem("gitidea.vcs.commitDialogSize", JSON.stringify({ w: 900, h: 700 }));
     act(() => showCommitDialog());
     expect(dialog().hasAttribute("data-resized")).toBe(true);
   });

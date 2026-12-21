@@ -4,8 +4,8 @@ import { auxiliaryWindow } from "@/platform/auxWindow";
 import { isTauri } from "@/platform/ipc";
 import { tx } from "@/platform/i18n";
 
-const SAVE = "openidea://diff/save";
-const SAVED = "openidea://diff/saved";
+const SAVE = "gitidea://diff/save";
+const SAVED = "gitidea://diff/saved";
 interface SaveResult {
   id: string;
   label: string;

@@ -51,7 +51,7 @@ const CONTEXT_MENU = (at: { x: number; y: number }): MenuItem[] => [
   { kind: "action", action: "image.showColorPicker", arg: at },
 ];
 
-const CHESSBOARD_KEY = "openidea.imageViewer.chessboard";
+const CHESSBOARD_KEY = "gitidea.imageViewer.chessboard";
 
 function storedChessboard(): boolean {
   try {

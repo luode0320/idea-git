@@ -1,3 +1,3 @@
-rootProject.name = "openidea-fixture-multi"
+rootProject.name = "gitidea-fixture-multi"
 
 include(":lib", ":app")

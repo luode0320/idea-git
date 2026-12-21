@@ -2098,7 +2098,7 @@ fn partial_commit_of_chosen_hunks_leaves_worktree_and_index_alone() {
     let st = repo.status().unwrap();
     assert_eq!(status_of(&st, "f.txt").unstaged, Some(ChangeKind::Modified));
     assert_eq!(status_of(&st, "f.txt").staged, None);
-    assert!(!fx.dir.join(".git/openidea-partial-index").exists());
+    assert!(!fx.dir.join(".git/gitidea-partial-index").exists());
 
     // A stale hunk (the file changed since the UI computed it) refuses to commit anything.
     let before = fx.git(&["rev-parse", "HEAD"]);
@@ -2115,7 +2115,7 @@ fn partial_commit_of_chosen_hunks_leaves_worktree_and_index_alone() {
     assert!(err.message.contains("changed"), "{}", err.message);
     assert_eq!(fx.git(&["rev-parse", "HEAD"]), before);
     assert_eq!(fx.git(&["diff", "--cached", "--name-only"]), "");
-    assert!(!fx.dir.join(".git/openidea-partial-index").exists());
+    assert!(!fx.dir.join(".git/gitidea-partial-index").exists());
 
     // The remaining hunk commits on its own; then nothing is left.
     let rest = diff_hunks(&repo.file_at(&fx.path("f.txt"), None, encoding_rs::UTF_8).unwrap().unwrap(), edited);
@@ -2230,7 +2230,7 @@ fn pending_changes_show_what_the_commit_would_hold_without_touching_the_index() 
     let leftovers: Vec<_> = std::fs::read_dir(fx.dir.join(".git"))
         .unwrap()
         .filter_map(|e| e.ok())
-        .filter(|e| e.file_name().to_string_lossy().starts_with("openidea-"))
+        .filter(|e| e.file_name().to_string_lossy().starts_with("gitidea-"))
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
 
@@ -2469,11 +2469,11 @@ fn linked_worktree_and_submodule() {
     assert_eq!(status_of(&st, "sub").unstaged, Some(ChangeKind::Modified));
 }
 
-/// Manual benchmark: `OPENIDEA_VCS_BENCH_REPO=/path/to/large/repo cargo test -p ide-vcs --release -- --ignored bench`.
+/// Manual benchmark: `GITIDEA_VCS_BENCH_REPO=/path/to/large/repo cargo test -p ide-vcs --release -- --ignored bench`.
 #[test]
 #[ignore]
 fn bench_status_on_large_repo() {
-    let Some(path) = std::env::var_os("OPENIDEA_VCS_BENCH_REPO") else { return };
+    let Some(path) = std::env::var_os("GITIDEA_VCS_BENCH_REPO") else { return };
     let repo = Repo::discover(Path::new(&path)).unwrap().unwrap();
     for i in 0..3 {
         let t = Instant::now();
@@ -2740,7 +2740,7 @@ fn restricted_conflict_preview_uses_host_owned_temporary_files() {
     f.commit_all("mine");
     let output = Command::new("git").current_dir(&f.dir).args(["merge", "other"]).output().unwrap();
     assert!(!output.status.success());
-    let trap = f.path(&format!(".git/openidea-merge-{}", std::process::id()));
+    let trap = f.path(&format!(".git/gitidea-merge-{}", std::process::id()));
     std::fs::create_dir_all(&trap).unwrap();
     let marker = f._tmp.path().join("user-data");
     std::fs::write(&marker, "untouched").unwrap();
@@ -2791,7 +2791,7 @@ fn commit_leaves_excluded_staged_changes_staged() {
     assert_eq!(staged, ["A\tnew.txt", "M\tb.txt", "R100\told.txt\tmoved.txt"]);
     assert_eq!(fx.git(&["show", ":b.txt"]), "b staged");
     assert_eq!(fx.git(&["diff", "--name-only"]), "", "nothing unstaged is left behind");
-    assert!(!fx.dir.join(".git/openidea-partial-index").exists());
+    assert!(!fx.dir.join(".git/gitidea-partial-index").exists());
 }
 
 #[test]
@@ -2904,7 +2904,7 @@ fn check_smart_checkout_from_shelf(batch: Option<&str>) {
     let fx = Fixture::new();
     fx.write("f.txt", "1\n2\n3\n4\n5\n");
     fx.write("s.txt", "base\n");
-    fx.write(".openidea/.gitignore", "# Project ignores\n");
+    fx.write(".gitidea/.gitignore", "# Project ignores\n");
     fx.commit_all("base");
     fx.git(&["switch", "-qc", "other"]);
     fx.write("f.txt", "1\nother\n3\n4\n5\n");
@@ -2914,10 +2914,10 @@ fn check_smart_checkout_from_shelf(batch: Option<&str>) {
     fx.write("s.txt", "staged\n");
     fx.git(&["add", "s.txt"]);
     fx.write("s.txt", "base\n");
-    fx.write(".openidea/.gitignore", "# Local project ignores\n");
+    fx.write(".gitidea/.gitignore", "# Local project ignores\n");
 
     let repo = fx.repo();
-    let shelf_dir = fx.path(".openidea/shelf");
+    let shelf_dir = fx.path(".gitidea/shelf");
     repo.set_automatic_shelf(Some(shelf_dir.clone()), None);
     let opts = CheckoutOptions { mode: CheckoutMode::Smart, ..Default::default() };
     let checkout = || repo.checkout_with("other", false, &opts).unwrap();
@@ -2936,7 +2936,7 @@ fn check_smart_checkout_from_shelf(batch: Option<&str>) {
     assert_eq!(fx.read("f.txt"), "1\nother\n3\n4\nlocal\n");
     assert_eq!(fx.read("s.txt"), "base\n");
     assert_eq!(fx.git(&["show", ":s.txt"]), "staged");
-    assert_eq!(fx.read(".openidea/.gitignore"), "# Local project ignores\n");
+    assert_eq!(fx.read(".gitidea/.gitignore"), "# Local project ignores\n");
     assert!(fx.git(&["ls-files", "--others", "--exclude-standard"]).is_empty());
     assert!(repo.stashes().unwrap().is_empty());
     assert!(shelf::list(&shelf_dir).unwrap().is_empty());
@@ -2962,10 +2962,10 @@ fn smart_checkout_keeps_conflicting_saved_changes_on_the_shelf() {
         applied_commit: None,
     });
     lists.files.insert("f.txt".into(), "conflict".into());
-    changelists::save(&fx.path(".openidea/changelists.json"), &lists).unwrap();
+    changelists::save(&fx.path(".gitidea/changelists.json"), &lists).unwrap();
 
     let repo = fx.repo();
-    let shelf_dir = fx.path(".openidea/shelf");
+    let shelf_dir = fx.path(".gitidea/shelf");
     repo.set_automatic_shelf(Some(shelf_dir.clone()), Some(fx.dir.clone()));
     let opts = CheckoutOptions { mode: CheckoutMode::Smart, ..Default::default() };
     assert_eq!(
@@ -2997,17 +2997,17 @@ fn smart_checkout_puts_changes_back_if_it_cannot_create_the_shelf() {
     fx.write("f.txt", "staged\n");
     fx.git(&["add", "f.txt"]);
     fx.write("f.txt", "local\n");
-    fx.write(".openidea/shelf", "not a directory");
+    fx.write(".gitidea/shelf", "not a directory");
 
     let repo = fx.repo();
-    repo.set_automatic_shelf(Some(fx.path(".openidea/shelf")), None);
+    repo.set_automatic_shelf(Some(fx.path(".gitidea/shelf")), None);
     let opts = CheckoutOptions { mode: CheckoutMode::Smart, ..Default::default() };
     assert!(repo.checkout_with("other", false, &opts).is_err());
     assert_eq!(fx.git(&["branch", "--show-current"]), "main");
     assert_eq!(fx.git(&["show", ":f.txt"]), "staged");
     assert_eq!(fx.read("f.txt"), "local\n");
     assert!(repo.stashes().unwrap().is_empty());
-    assert!(!fx.path(".git/openidea-saved-changes").exists());
+    assert!(!fx.path(".git/gitidea-saved-changes").exists());
 }
 
 #[test]
@@ -3712,11 +3712,11 @@ fn sets_the_commit_identity_in_the_repository() {
 fn reads_boolean_config_using_gits_syntax() {
     let fx = Fixture::new();
     let repo = fx.repo();
-    let key = "openidea.booleanFixture";
+    let key = "gitidea.booleanFixture";
     assert_eq!(repo.config_get_bool(key).unwrap(), None);
     let config = fx.path(".git/config");
     let existing = std::fs::read_to_string(&config).unwrap();
-    std::fs::write(&config, format!("{existing}\n[openidea]\n\tbooleanFixture\n")).unwrap();
+    std::fs::write(&config, format!("{existing}\n[gitidea]\n\tbooleanFixture\n")).unwrap();
     assert_eq!(repo.config_get_bool(key).unwrap(), Some(true));
     for value in ["", "OFF"] {
         fx.git(&["config", "--local", key, value]);

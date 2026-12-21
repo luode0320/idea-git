@@ -177,7 +177,7 @@ describe("reStructuredText editor", () => {
       await act(() => executeAction("markdown.previewOnly", "t"));
       expect(rstModes.useModes.getState().byTab["t"]).toBe("preview");
       expect(useMarkdownModes.getState().byTab["t"]).toBeUndefined();
-      expect(localStorage.getItem("openidea.rst.defaultMode")).toBe("preview");
+      expect(localStorage.getItem("gitidea.rst.defaultMode")).toBe("preview");
     } finally {
       setContext("textEditorActive", false);
       off();

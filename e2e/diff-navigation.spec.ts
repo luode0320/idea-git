@@ -7,7 +7,7 @@ async function openChain(page: Page) {
   await page.evaluate(async () => {
     const inputPath = "/src/features/vcs/diffInput.ts";
     const { openDiff, withChain } = await import(inputPath);
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
     const files = ["a.ts", "b.ts"].map((name) => ({
       path: `/dev/acme-api/${name}`,
       left: { type: "text", text: "same\nbefore\ntail\n", label: "HEAD" },
@@ -190,7 +190,7 @@ for (const { name, from, to, long } of recheckCases) {
 test("keeps the gutter width and caret when an existing hunk is offscreen", async ({ workbench: page }) => {
   await stubDesktop(page);
   await page.evaluate(async () => {
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
     const path = "/dev/acme-api/version.d.ts";
     const lines = Array.from({ length: 500 }, (_, i) => "// line " + i);
     const before = lines.join("\n") + "\n";
@@ -296,7 +296,7 @@ test("revision titles keep both filenames in view when the diff divider moves", 
         args.rev === "7b70e02c" ? "export const region = 'east';\r\n" : "export const region = 'west';\n";
       window.__ipc.handlers.vcs_file_mode = () => "100644";
       hideAllToolWindows();
-      localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", alignChanges: false }));
+      localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", alignChanges: false }));
       await openDiff({
         path: rightPath,
         left: { type: "rev", rev: "7b70e02c", path: leftPath },
@@ -350,7 +350,7 @@ test("a medium-width diff keeps its full status beside the viewer tools", async 
     const { hideAllToolWindows } = await import(layoutPath);
     const { openDiff, withChain } = await import(inputPath);
     hideAllToolWindows();
-    localStorage.setItem("openidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
+    localStorage.setItem("gitidea.vcs.diffOptions", JSON.stringify({ mode: "split", collapse: false }));
     const files = ["a.ts", "b.ts"].map((name) => ({
       path: `/dev/acme-api/${name}`,
       left: { type: "text", text: "const rate = 0.05;\r\n", label: "Before" },
@@ -517,7 +517,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
             const inputPath = "/src/features/vcs/diffInput.ts";
             const { openDiff } = await import(inputPath);
             localStorage.setItem(
-              "openidea.vcs.diffOptions",
+              "gitidea.vcs.diffOptions",
               JSON.stringify({ mode, alignChanges, collapse: false, syncScroll: true }),
             );
             const lines = Array.from({ length: 800 }, (_, i) => `const value${i} = ${i};`);
@@ -591,7 +591,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         const inputPath = "/src/features/vcs/diffInput.ts";
         const { openDiff } = await import(inputPath);
         localStorage.setItem(
-          "openidea.vcs.diffOptions",
+          "gitidea.vcs.diffOptions",
           JSON.stringify({ mode: "split", alignChanges: true, softWrap: true, collapse: false, syncScroll: true }),
         );
         const comment = ` # ${"a comment long enough to wrap in a side-by-side pane ".repeat(4)}`;

@@ -21,7 +21,7 @@ const dropPos = StateField.define<number | null>({
 
 const dropCaret = layer({
   above: true,
-  class: "cm-openidea-textDropLayer",
+  class: "cm-gitidea-textDropLayer",
   markers(view) {
     const pos = view.state.field(dropPos);
     return pos === null ? [] : RectangleMarker.forRange(view, "cm-dropCursor", EditorSelection.cursor(pos));

@@ -39,7 +39,7 @@ import { useVcs } from "../store";
 beforeEach(() => {
   mocks.rebases = [];
   mocks.version = "git version 2.51.1.windows.1";
-  localStorage.removeItem("openidea.vcs.rebaseOptions:/p");
+  localStorage.removeItem("gitidea.vcs.rebaseOptions:/p");
   useVcs.setState({
     root: "/p",
     roots: ["/p/a", "/p/b"],

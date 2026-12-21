@@ -132,7 +132,7 @@ test("the edge of each merge scrollbar pages the pane and the adjacent divider s
     ["Result", "right"],
   ] as const) {
     const region = page.getByRole("region", { name: pane });
-    const lane = region.locator(".cm-openidea-overview");
+    const lane = region.locator(".cm-gitidea-overview");
     const top = () => region.locator(".cm-scroller").evaluate((el) => el.scrollTop);
     const before = await top();
     const track = (await lane.boundingBox())!;
@@ -483,7 +483,7 @@ test("resolves Java import conflicts on opening when remembered in localStorage"
   const javaOurs = "package demo;\n\nimport java.util.List;\nimport java.util.Map;\n\nclass App {}\n";
   const javaTheirs = "package demo;\n\nimport java.util.List;\nimport java.util.Set;\n\nclass App {}\n";
 
-  await page.addInitScript(() => localStorage.setItem("openidea.merge.resolveImportConflicts", "true"));
+  await page.addInitScript(() => localStorage.setItem("gitidea.merge.resolveImportConflicts", "true"));
   await mountMerge(page, [javaBase, javaOurs, javaTheirs], null, false, "/project/App.java");
   await expect(status(page)).toHaveText("All changes processed");
   const merged = await text(result(page));
@@ -512,7 +512,7 @@ test("the context menus decide the changes under the caret", async ({ page }) =>
 test("applies the non-conflicting changes on opening when asked to, and that is not a step to undo", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem("openidea.merge.autoApplyNonConflicting", "true"));
+  await page.addInitScript(() => localStorage.setItem("gitidea.merge.autoApplyNonConflicting", "true"));
   await mountMerge(page);
   await expect(status(page)).toHaveText("2 changes left, 2 conflicts");
   expect(await text(result(page))).toContain("\nC\n");

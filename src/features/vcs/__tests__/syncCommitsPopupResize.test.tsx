@@ -80,7 +80,7 @@ it("resizes by its corner and keeps the size for the next open", async () => {
   fireEvent.pointerMove(window, { buttons: 1, clientX: 600, clientY: 440 });
   fireEvent.pointerUp(window);
   expect(first.getAttribute("data-resized")).toBe("");
-  expect(JSON.parse(localStorage.getItem("openidea.vcs.syncCommitsPopup.size")!)).toEqual({ w: 600, h: 440 });
+  expect(JSON.parse(localStorage.getItem("gitidea.vcs.syncCommitsPopup.size")!)).toEqual({ w: 600, h: 440 });
 
   const second = reopen(SOURCE);
   expect([second.style.width, second.style.height]).toEqual(["600px", "440px"]);
@@ -91,7 +91,7 @@ it("opens at the size it was last resized to", async () => {
   vcsLog.mockImplementation(() =>
     Promise.resolve({ status: "ok", data: [commit("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")] }),
   );
-  localStorage.setItem("openidea.vcs.syncCommitsPopup.size", JSON.stringify({ w: 640, h: 420 }));
+  localStorage.setItem("gitidea.vcs.syncCommitsPopup.size", JSON.stringify({ w: 640, h: 420 }));
   const popup = await openPopup();
   expect([popup.style.width, popup.style.height]).toEqual(["640px", "420px"]);
   expect(popup.hasAttribute("data-resized")).toBe(true);

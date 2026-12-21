@@ -10,9 +10,9 @@ final class TallyXCTests: XCTestCase {
         XCTAssertEqual(total([1, 2]), 3)
     }
 
-    // Fails on purpose with OPENIDEA_FAIL=1, skipped otherwise.
+    // Fails on purpose with GITIDEA_FAIL=1, skipped otherwise.
     func testDeliberatelyFails() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["OPENIDEA_FAIL"] != nil)
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GITIDEA_FAIL"] != nil)
         XCTAssertEqual(total([2, 2]), 5)
     }
 }

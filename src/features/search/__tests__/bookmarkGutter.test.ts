@@ -46,8 +46,8 @@ describe("bookmark gutter edits", () => {
     expect(v.state.doc.toString()).toBe([lines[0], lines[2]].join("\n"));
     expect(useBookmarks.getState().items).toEqual([moved, otherFile]);
     expect(bookmarkByMnemonic(useBookmarks.getState().items, "3")).toEqual(moved);
-    expect(v.dom.querySelector(".cm-openidea-bookmarkMnemonic")?.textContent).toBe("3");
-    expect(v.dom.querySelector(".cm-openidea-bookmark")).toBeNull();
+    expect(v.dom.querySelector(".cm-gitidea-bookmarkMnemonic")?.textContent).toBe("3");
+    expect(v.dom.querySelector(".cm-gitidea-bookmark")).toBeNull();
 
     expect(undo(v)).toBe(true);
     await Promise.resolve();
@@ -108,8 +108,8 @@ describe("bookmark gutter edits", () => {
       other.dispatch({ changes });
       await Promise.resolve();
       expect(useBookmarks.getState().items).toEqual([{ ...survivor, line: 1 }]);
-      expect(other.dom.querySelector(".cm-openidea-bookmarkMnemonic")?.textContent).toBe("3");
-      expect(other.dom.querySelector(".cm-openidea-bookmark")).toBeNull();
+      expect(other.dom.querySelector(".cm-gitidea-bookmarkMnemonic")?.textContent).toBe("3");
+      expect(other.dom.querySelector(".cm-gitidea-bookmark")).toBeNull();
     } finally {
       other.destroy();
     }

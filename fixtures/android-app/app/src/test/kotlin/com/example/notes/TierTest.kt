@@ -11,7 +11,7 @@ class TierTest {
 
     @Test
     fun optInFailure() {
-        // FIXME: fails on purpose with -PopenideaFail
-        assertTrue(System.getProperty("openideaFail") == null)
+        // FIXME: fails on purpose with -PgitideaFail
+        assertTrue(System.getProperty("gitideaFail") == null)
     }
 }

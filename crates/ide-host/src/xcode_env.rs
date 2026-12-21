@@ -7,7 +7,7 @@ use ide_core::settings::SwiftSettings;
 use std::path::PathBuf;
 
 /// The `DEVELOPER_DIR` a project's children get. Only a trusted project's: the setting lives in the
-/// repository (`.openidea/settings.toml`), and the `/usr/bin` shims (`git`, `xcrun`, `clang`, …)
+/// repository (`.gitidea/settings.toml`), and the `/usr/bin` shims (`git`, `xcrun`, `clang`, …)
 /// run `$DEVELOPER_DIR/usr/bin/<tool>`, so an untrusted one could point them at its own binaries.
 fn developer_dir(trusted: bool, swift: &SwiftSettings) -> Option<PathBuf> {
     trusted.then(|| swift.developer_dir()).flatten()

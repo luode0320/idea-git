@@ -129,7 +129,7 @@ describe("the native Settings window", () => {
     const dispose = activateSettingsWindow("main");
     try {
       await editorService().openFile("/Users/dev/.copilot/skills/azure-storage/SKILL.md", { focus: true });
-      expect(emitTo).toHaveBeenCalledWith("main", "openidea://settings/open-file", {
+      expect(emitTo).toHaveBeenCalledWith("main", "gitidea://settings/open-file", {
         path: "/Users/dev/.copilot/skills/azure-storage/SKILL.md",
         options: { focus: true },
       });

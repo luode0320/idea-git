@@ -1,6 +1,6 @@
 {
-    "name": "openidea/php-app",
-    "description": "OpenIDEA QA fixture: shipping quotes and customs charges for forwarded parcels.",
+    "name": "gitidea/php-app",
+    "description": "GitIDEA QA fixture: shipping quotes and customs charges for forwarded parcels.",
     "type": "project",
     "license": "MIT",
     "require": {

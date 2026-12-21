@@ -34,12 +34,12 @@ export function vimJumpHistory(later: (run: () => void) => void): Extension {
           pendingWalk = pendingWalk.then(() => executeAction(action, request.repeat));
         });
       };
-      cm?.on("openidea-vim-jump", record);
-      cm?.on("openidea-vim-jump-walk", walk);
+      cm?.on("gitidea-vim-jump", record);
+      cm?.on("gitidea-vim-jump-walk", walk);
       return {
         destroy() {
-          cm?.off("openidea-vim-jump", record);
-          cm?.off("openidea-vim-jump-walk", walk);
+          cm?.off("gitidea-vim-jump", record);
+          cm?.off("gitidea-vim-jump-walk", walk);
         },
       };
     }),

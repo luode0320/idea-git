@@ -63,7 +63,7 @@ test.beforeEach(async ({ workbench: page }) => {
 
 test("narrow Git Branches keeps a deeply nested branch and its controls readable", async ({ workbench: page }) => {
   await page.evaluate(() => {
-    localStorage.setItem("openidea.vcs.branchesPopup.size", JSON.stringify({ w: 280, h: 420 }));
+    localStorage.setItem("gitidea.vcs.branchesPopup.size", JSON.stringify({ w: 280, h: 420 }));
   });
   const popup = await openBranches(page);
   const search = popup.getByRole("textbox", { name: "Search branches and actions" });

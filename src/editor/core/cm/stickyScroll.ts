@@ -246,7 +246,7 @@ export function readEditorTopLayout(view: EditorView) {
   const viewport = scroller.getBoundingClientRect();
   const gutters = view.dom.querySelector(".cm-gutters")?.getBoundingClientRect();
   const numbers = view.dom.querySelector(".cm-lineNumbers")?.getBoundingClientRect();
-  const overview = view.dom.querySelector(".cm-openidea-overview")?.getBoundingClientRect();
+  const overview = view.dom.querySelector(".cm-gitidea-overview")?.getBoundingClientRect();
   const width = scroller.clientWidth;
   return {
     viewport,
@@ -290,7 +290,7 @@ class StickyScroll {
 
   constructor(private view: EditorView) {
     this.dom = document.createElement("div");
-    this.dom.className = "cm-openidea-sticky";
+    this.dom.className = "cm-gitidea-sticky";
     this.dom.style.display = "none";
     this.dom.setAttribute("aria-hidden", "true");
     this.dom.addEventListener("mousedown", this.onMouseDown);
@@ -391,15 +391,15 @@ class StickyScroll {
           const frag = document.createDocumentFragment();
           for (const [i, n] of lines.entries()) {
             const row = document.createElement("div");
-            row.className = "cm-openidea-stickyLine";
+            row.className = "cm-gitidea-stickyLine";
             row.dataset.line = String(n);
             if (gutterWidth > 0) {
               const gutter = document.createElement("span");
-              gutter.className = "cm-openidea-stickyGutter";
+              gutter.className = "cm-gitidea-stickyGutter";
               gutter.style.width = `${gutterWidth}px`;
               if (numbers[i] !== undefined) {
                 const num = document.createElement("span");
-                num.className = "cm-openidea-stickyNumber";
+                num.className = "cm-gitidea-stickyNumber";
                 num.style.width = `${numberWidth}px`;
                 num.style.marginLeft = `${numberLeft}px`;
                 num.textContent = numbers[i];
@@ -408,9 +408,9 @@ class StickyScroll {
               row.appendChild(gutter);
             }
             const text = document.createElement("span");
-            text.className = "cm-openidea-stickyText";
+            text.className = "cm-gitidea-stickyText";
             const inner = document.createElement("span");
-            inner.className = "cm-openidea-stickyInner";
+            inner.className = "cm-gitidea-stickyInner";
             inner.style.display = "inline-block";
             inner.style.paddingLeft = `${LINE_INSET}px`;
             const line = state.doc.line(n);
@@ -428,7 +428,7 @@ class StickyScroll {
           this.dom.replaceChildren(frag);
         }
         if (rebuild || scrollLeft !== this.scrollLeft) {
-          for (const inner of this.dom.querySelectorAll<HTMLElement>(".cm-openidea-stickyInner"))
+          for (const inner of this.dom.querySelectorAll<HTMLElement>(".cm-gitidea-stickyInner"))
             inner.style.transform = scrollLeft ? `translateX(${-scrollLeft}px)` : "";
           this.selectionDirty = true;
         }
@@ -446,9 +446,9 @@ class StickyScroll {
       key: this.paintSelection,
       read: () => {
         const state = this.view.state;
-        return Array.from(this.dom.querySelectorAll<HTMLElement>(".cm-openidea-stickyLine"), (row) => {
-          const text = row.querySelector<HTMLElement>(".cm-openidea-stickyText")!;
-          const inner = text.querySelector<HTMLElement>(".cm-openidea-stickyInner")!;
+        return Array.from(this.dom.querySelectorAll<HTMLElement>(".cm-gitidea-stickyLine"), (row) => {
+          const text = row.querySelector<HTMLElement>(".cm-gitidea-stickyText")!;
+          const inner = text.querySelector<HTMLElement>(".cm-gitidea-stickyInner")!;
           const line = state.doc.line(Math.min(Number(row.dataset.line), state.doc.lines));
           const spans = selectedSpans(state.selection.ranges, line.from, line.to);
           if (!spans.length) return { text, marks: [] };
@@ -463,10 +463,10 @@ class StickyScroll {
       },
       write: (rows) => {
         for (const { text, marks } of rows) {
-          for (const mark of text.querySelectorAll(".cm-openidea-stickySelection")) mark.remove();
+          for (const mark of text.querySelectorAll(".cm-gitidea-stickySelection")) mark.remove();
           for (const { left, width } of marks) {
             const mark = document.createElement("span");
-            mark.className = "cm-openidea-stickySelection";
+            mark.className = "cm-gitidea-stickySelection";
             mark.style.left = `${left}px`;
             mark.style.width = `${width}px`;
             text.prepend(mark);
@@ -478,13 +478,13 @@ class StickyScroll {
 
   private onMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return;
-    const row = (e.target as HTMLElement).closest<HTMLElement>(".cm-openidea-stickyLine");
+    const row = (e.target as HTMLElement).closest<HTMLElement>(".cm-gitidea-stickyLine");
     if (!row?.dataset.line) return;
     e.preventDefault();
     // The line number of a sticky line is not a link (IDEA).
     const inner = (e.target as HTMLElement)
-      .closest(".cm-openidea-stickyText")
-      ?.querySelector<HTMLElement>(".cm-openidea-stickyInner");
+      .closest(".cm-gitidea-stickyText")
+      ?.querySelector<HTMLElement>(".cm-gitidea-stickyInner");
     if (!inner) return;
     const state = this.view.state;
     const line = state.doc.line(Math.min(Number(row.dataset.line), state.doc.lines));

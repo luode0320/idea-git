@@ -8,7 +8,7 @@
 
 import { DEFAULT_LOCALE } from "./i18n";
 
-const KEY = "openidea.whatsNew.notes.v1";
+const KEY = "gitidea.whatsNew.notes.v1";
 
 interface Stored {
   version: string;

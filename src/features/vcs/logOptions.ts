@@ -117,7 +117,7 @@ const APPLICATION_LOG_OPTION_KEYS = [
 
 export type ApplicationLogOptions = Pick<LogOptions, (typeof APPLICATION_LOG_OPTION_KEYS)[number]>;
 
-const KEY = "openidea.vcs.logOptions";
+const KEY = "gitidea.vcs.logOptions";
 
 export function parseLogOptions(raw: unknown): LogOptions {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};

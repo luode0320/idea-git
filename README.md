@@ -58,11 +58,11 @@ Compared with upstream OpenIDEA, this repository is an independent branch focuse
 
 ## Supported platforms
 
-| Platform | Architectures |
-| --- | --- |
-| macOS 11+ | Apple Silicon (arm64), Intel (x64) |
-| Windows 10/11 | x64, arm64 |
-| Linux | x64, arm64 |
+| Platform      | Architectures                      |
+| ------------- | ---------------------------------- |
+| macOS 11+     | Apple Silicon (arm64), Intel (x64) |
+| Windows 10/11 | x64, arm64                         |
+| Linux         | x64, arm64                         |
 
 Release builds ship an updater manifest, so the app can check for updates in place.
 
@@ -102,15 +102,15 @@ After changing IPC types, run `pnpm gen:bindings` and commit `src/bindings.ts`; 
 
 ## Project layout
 
-| Path | Description |
-| --- | --- |
-| `crates/ide-*` | Rust backend, one crate per domain (`ide-vcs`, `ide-host`, `ide-core`, …) |
-| `src-tauri/` | Tauri desktop shell and IPC glue layer |
-| `src/` | Frontend workbench (React + CSS Modules) |
-| `src/features/` | Features, each exporting `activate()` |
-| `languages/` | Language definitions (detection, comments, syntax support) |
-| `e2e/` | Playwright UI tests |
-| `fixtures/` | Sample and test projects |
+| Path            | Description                                                               |
+| --------------- | ------------------------------------------------------------------------- |
+| `crates/ide-*`  | Rust backend, one crate per domain (`ide-vcs`, `ide-host`, `ide-core`, …) |
+| `src-tauri/`    | Tauri desktop shell and IPC glue layer                                    |
+| `src/`          | Frontend workbench (React + CSS Modules)                                  |
+| `src/features/` | Features, each exporting `activate()`                                     |
+| `languages/`    | Language definitions (detection, comments, syntax support)                |
+| `e2e/`          | Playwright UI tests                                                       |
+| `fixtures/`     | Sample and test projects                                                  |
 
 ## Relationship to upstream
 

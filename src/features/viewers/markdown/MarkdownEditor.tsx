@@ -158,7 +158,7 @@ function attachImagePanZoom(img: HTMLImageElement): void {
   attachPanZoom(box);
 }
 
-const SPLIT_STORAGE_KEY = "openidea.markdown.split";
+const SPLIT_STORAGE_KEY = "gitidea.markdown.split";
 const DEFAULT_SPLIT_LAYOUT = { editor: 50, preview: 50 };
 
 function sideDockChanged(next: ReturnType<typeof useToolWindowLayout.getState>, prev: typeof next) {

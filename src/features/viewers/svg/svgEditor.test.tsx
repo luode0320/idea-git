@@ -122,7 +122,7 @@ describe("SVG editor", () => {
       expect(useMarkdownModes.getState().byTab["md-tab"]).toBe("preview");
       expect(useMarkdownModes.getState().byTab["svg-tab"]).toBeUndefined();
       // The last layout chosen for an SVG is the one the next SVG opens in.
-      expect(localStorage.getItem("openidea.svg.defaultMode")).toBe("editor");
+      expect(localStorage.getItem("gitidea.svg.defaultMode")).toBe("editor");
     } finally {
       setContext("textEditorActive", false);
       off();

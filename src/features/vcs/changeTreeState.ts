@@ -5,7 +5,7 @@
  */
 
 export function changeTreeKey(root: string | null, tree: "commit" | "local" | "dialog") {
-  return root && tree !== "dialog" ? `openidea.vcs.changeTree.${tree}:${JSON.stringify(root)}` : null;
+  return root && tree !== "dialog" ? `gitidea.vcs.changeTree.${tree}:${JSON.stringify(root)}` : null;
 }
 
 /** Groups that start collapsed when nothing was remembered, as IDEA opens a project. */

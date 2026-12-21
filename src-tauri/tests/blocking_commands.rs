@@ -19,7 +19,7 @@ const OFF_MAIN_THREAD: &[&str] = &[
 
 #[test]
 fn disk_and_git_commands_stay_off_the_main_thread() {
-    let declarations = openidea_lib::declarations();
+    let declarations = gitidea_lib::declarations();
     let on_main: Vec<_> = OFF_MAIN_THREAD
         .iter()
         .filter(|name| {

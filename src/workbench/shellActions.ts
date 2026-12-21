@@ -73,7 +73,7 @@ export function registerShellActions(): () => void {
       category: "File",
       when: "projectOpen",
       run: async ({ arg }) => {
-        if (import.meta.env.VITE_OPENIDEA_PHONE) {
+        if (import.meta.env.VITE_GITIDEA_PHONE) {
           await executeAction("phone.closeProject");
           return;
         }

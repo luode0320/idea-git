@@ -146,7 +146,7 @@ fn restart(app: &AppHandle) {
     // answer, so restart through Tauri's native exit path.
     app.request_restart();
     std::thread::sleep(RESTART_GRACE);
-    tracing::error!("the event loop did not restart OpenIDEA; restarting the process");
+    tracing::error!("the event loop did not restart GitIDEA; restarting the process");
     tauri::process::restart(&app.env());
 }
 

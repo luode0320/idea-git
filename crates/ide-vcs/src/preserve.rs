@@ -14,10 +14,10 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 /// `.git/<MARKER>` holds the saved entry to restore. Older versions stored only a stash commit id.
-const MARKER: &str = "openidea-saved-changes";
+const MARKER: &str = "gitidea-saved-changes";
 /// `.git/<DELETED>` lists the [`deleted_files`] of the saved entry and, ending in `/`, the
 /// folders above them that existed, NUL-separated.
-const DELETED: &str = "openidea-saved-deletions";
+const DELETED: &str = "gitidea-saved-deletions";
 
 #[derive(Serialize, Deserialize)]
 #[serde(untagged)]
@@ -416,9 +416,9 @@ fn restore_selected(
     let commit = |tree: &str, parents: &[&str]| -> IdeResult<String> {
         let mut args = vec![
             "-c",
-            "user.name=OpenIDEA",
+            "user.name=GitIDEA",
             "-c",
-            "user.email=openidea@localhost",
+            "user.email=gitidea@localhost",
             "commit-tree",
             tree,
             "--no-gpg-sign",

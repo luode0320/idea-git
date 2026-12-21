@@ -198,9 +198,9 @@ fn checkout_and_rebase_restores_staged_and_unstaged_changes_after_conflict() {
     assert_eq!(fx.git(&["show", ":3:shared.txt"]), "feature");
     assert_eq!(fx.read("staged.txt"), "base\n");
     assert_eq!(fx.read("untracked.txt"), "untracked edit\n");
-    assert!(fx.exists(".git/openidea-saved-changes"));
+    assert!(fx.exists(".git/gitidea-saved-changes"));
     let stash = repo.stashes().unwrap().remove(0);
-    fx.write(".git/openidea-saved-changes", &stash.id);
+    fx.write(".git/gitidea-saved-changes", &stash.id);
 
     repo.skip_operation(&cancel, &out).unwrap();
     assert_eq!(fx.git(&["branch", "--show-current"]), "feature");
@@ -210,7 +210,7 @@ fn checkout_and_rebase_restores_staged_and_unstaged_changes_after_conflict() {
     assert_eq!(fx.git(&["show", ":shared.txt"]), "main");
     assert_eq!(fx.read("shared.txt"), "working edit\n");
     assert_eq!(fx.read("untracked.txt"), "untracked edit\n");
-    assert!(!fx.exists(".git/openidea-saved-changes"));
+    assert!(!fx.exists(".git/gitidea-saved-changes"));
     assert!(fx.git(&["stash", "list"]).is_empty());
 }
 
@@ -537,7 +537,7 @@ fn interactive_rebase_reorder_squash_fixup_reword_drop() {
     assert_eq!(fx.git(&["log", "-1", "--format=%B", "HEAD~1"]), "c4 reworded\n\nnew body");
     assert_eq!(fx.git(&["show", "--format=", "--name-only", "HEAD"]), "f2.txt\nf3.txt");
     assert_eq!(repo.branch_info().unwrap().operation, None);
-    assert!(!fx.path(".git/openidea-rebase").exists(), "plan files are removed once the rebase finished");
+    assert!(!fx.path(".git/gitidea-rebase").exists(), "plan files are removed once the rebase finished");
 
     // Fixup keeps the first message; drop removes the commit and its file.
     let ids: Vec<String> = fx.git(&["rev-list", "--reverse", "HEAD"]).lines().map(str::to_string).collect();
@@ -751,7 +751,7 @@ fn a_rebase_step_without_a_commit_leaves_the_message_of_the_commit_below_it() {
                 }
             }
             assert_eq!(repo.operation().unwrap(), None, "{plan:?} {end:?}");
-            assert!(!fx.path(".git/openidea-rebase").exists());
+            assert!(!fx.path(".git/gitidea-rebase").exists());
             if fx.subjects() != *expected {
                 failures.push(format!("{plan:?} {end:?}: {:?}, expected {expected:?}", fx.subjects()));
             }
@@ -1131,7 +1131,7 @@ fn update_with_changed_submodules_and_no_other_local_changes() {
         assert_ne!(git_in(&fx.path("moved"), &["rev-parse", "HEAD"]), recorded);
         let stashes = fx.git(&["stash", "list"]);
         assert_eq!(stashes.lines().count(), usize::from(earlier_stash), "{stashes}");
-        assert!(!fx.dir.join(".git/openidea-saved-changes").exists());
+        assert!(!fx.dir.join(".git/gitidea-saved-changes").exists());
     }
 }
 
@@ -1452,7 +1452,7 @@ fn interactive_rebase_resumes_with_git_message_editors_after_conflicts() {
     // An older stopped session already has todo comments written using the repository configuration.
     let pending = ".git/rebase-merge/git-rebase-todo";
     fx.write(pending, &format!("; Saved before the editor upgrade\n{}", fx.read(pending)));
-    fx.write(".git/rebase-merge/openidea-editor", "{}");
+    fx.write(".git/rebase-merge/gitidea-editor", "{}");
     repo.rebase_editor_operation(RebaseEditorOperation::Skip, &cancel, &out, &|prompt| {
         assert!(matches!(prompt.kind, RebaseEditKind::Message));
         assert!(prompt.text.starts_with("Topic follow-up"));
@@ -1532,7 +1532,7 @@ fn interactive_rebase_remembers_inline_rewords_by_original_commit_across_conflic
         fx.git(&["show", "-s", "--format=%B", "HEAD^"]),
         "Second subject\n\n# Second body\n// Second literal prefix"
     );
-    assert!(!fx.exists(".git/rebase-merge/openidea-editor"));
+    assert!(!fx.exists(".git/rebase-merge/gitidea-editor"));
 }
 
 #[test]
@@ -3630,7 +3630,7 @@ fn interactive_rebase_restores_local_changes_staged_as_they_were() {
     assert_eq!(fx.git(&["diff", "--cached", "--name-only"]), "f1.txt");
     assert_eq!(fx.git(&["diff", "--name-only"]), "f2.txt");
     assert!(fx.git(&["stash", "list"]).is_empty());
-    assert!(!fx.path(".git/openidea-rebase").exists());
+    assert!(!fx.path(".git/gitidea-rebase").exists());
 }
 
 #[test]
@@ -3690,7 +3690,7 @@ fn rebase_restores_its_shelf_after_garbage_collection_and_a_settings_change() {
     fx.write("local.txt", "staged\n");
     fx.git(&["add", "local.txt"]);
     let repo = fx.repo();
-    let shelf_dir = fx.path(".openidea/shelf");
+    let shelf_dir = fx.path(".gitidea/shelf");
     repo.set_automatic_shelf(Some(shelf_dir.clone()), None);
     let (cancel, out) = quiet();
     assert!(repo.rebase("other").is_err());
@@ -3699,7 +3699,7 @@ fn rebase_restores_its_shelf_after_garbage_collection_and_a_settings_change() {
     assert!(repo.stashes().unwrap().is_empty());
     let entries = shelf::list(&shelf_dir).unwrap();
     assert_eq!(entries.len(), 1);
-    let marker: serde_json::Value = serde_json::from_str(&fx.read(".git/openidea-saved-changes")).unwrap();
+    let marker: serde_json::Value = serde_json::from_str(&fx.read(".git/gitidea-saved-changes")).unwrap();
     let snapshot = marker["snapshot"].as_str().unwrap();
     fx.git(&["gc", "--prune=now"]);
     assert!(!fx.git(&["rev-list", "--all"]).lines().any(|id| id == snapshot));
@@ -3710,7 +3710,7 @@ fn rebase_restores_its_shelf_after_garbage_collection_and_a_settings_change() {
     assert_eq!(reopened.branch_info().unwrap().operation, None);
     assert_eq!(fx.git(&["show", ":local.txt"]), "staged");
     assert!(shelf::list(&shelf_dir).unwrap().is_empty());
-    assert!(!fx.exists(".git/openidea-saved-changes"));
+    assert!(!fx.exists(".git/gitidea-saved-changes"));
 }
 
 fn pause_rebase_with_grouped_shelves() -> (Fixture, PathBuf) {
@@ -3940,7 +3940,7 @@ fn a_conflicting_restore_leaves_the_added_then_deleted_file_alone() {
     // The rest of the restore ran: the deleted file stays deleted, the stash keeps a copy.
     assert_eq!(fx.repo().stashes().unwrap().len(), 1);
     assert!(!fx.exists("new.txt"), "new.txt came back");
-    assert!(!fx.exists(".git/openidea-saved-deletions"));
+    assert!(!fx.exists(".git/gitidea-saved-deletions"));
     fx.write("staged.txt", "resolved\n");
     fx.git(&["add", "staged.txt"]);
     assert!(!fx.exists("new.txt"));
@@ -3969,14 +3969,14 @@ fn blocked_restore_keeps_the_deletion_record_for_the_next_attempt() {
     assert!(repo.continue_operation(&cancel, &out).is_err());
     assert_eq!(repo.branch_info().unwrap().operation, None);
     assert_eq!(fx.read("new.txt"), "untracked blocker\n");
-    assert!(fx.exists(".git/openidea-saved-changes"));
-    assert!(fx.exists(".git/openidea-saved-deletions"));
+    assert!(fx.exists(".git/gitidea-saved-changes"));
+    assert!(fx.exists(".git/gitidea-saved-deletions"));
 
     std::fs::remove_file(fx.path("new.txt")).unwrap();
     repo.merge("side").unwrap();
     assert_ad_kept(&fx, "new.txt", &before);
-    assert!(!fx.exists(".git/openidea-saved-changes"));
-    assert!(!fx.exists(".git/openidea-saved-deletions"));
+    assert!(!fx.exists(".git/gitidea-saved-changes"));
+    assert!(!fx.exists(".git/gitidea-saved-deletions"));
 }
 
 /// A folder and file name whose 700 paths overflow one command line (32,000 chars on Windows,

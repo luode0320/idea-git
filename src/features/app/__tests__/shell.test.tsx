@@ -10,8 +10,8 @@ import { usePlatform } from "@/platform/platformInfo";
 
 describe("window title", () => {
   it("is `<project> – <file>` like IDEA", () => {
-    expect(windowTitle("openidea", "/p/openidea/src/main.rs")).toBe("openidea – main.rs");
-    expect(windowTitle("openidea", null)).toBe("openidea");
+    expect(windowTitle("gitidea", "/p/gitidea/src/main.rs")).toBe("gitidea – main.rs");
+    expect(windowTitle("gitidea", null)).toBe("gitidea");
     expect(windowTitle(null, null)).toBe("GitIDEA");
   });
 });

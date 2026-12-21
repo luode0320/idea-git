@@ -74,7 +74,7 @@ export function hunkPopupAnchor(view: EditorView, hunk: EditorHunk, at?: number)
       const line = hunkPopupAnchorLine(view.state, hunk, at);
       const start = view.coordsAtPos(line.from);
       const visible = view.scrollDOM.getBoundingClientRect();
-      const gutter = view.dom.querySelector(".cm-openidea-lane")?.getBoundingClientRect();
+      const gutter = view.dom.querySelector(".cm-gitidea-lane")?.getBoundingClientRect();
       const x = Math.max(start?.left ?? visible.left, gutter?.right ?? visible.left);
       const top = view.documentTop + view.lineBlockAt(line.from).top;
       // A change that only deletes lines has no line of its own: the popup sits above the marker.

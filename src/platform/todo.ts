@@ -136,7 +136,7 @@ export function scanText(path: string, text: string, s: TodoSettings): TodoItem[
   return out;
 }
 
-const SETTINGS_KEY = "openidea.todo.v1";
+const SETTINGS_KEY = "gitidea.todo.v1";
 
 function loadSettings(): TodoSettings {
   try {

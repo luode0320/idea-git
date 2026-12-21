@@ -1,9 +1,9 @@
-//! Declares OpenIDEA's backend commands once, on the fn that implements them.
+//! Declares GitIDEA's backend commands once, on the fn that implements them.
 //!
 //! A command that runs on the project host is an `ide-host` fn with `#[command]`; its module
 //! lists it in `domain!`, and `ide-host` lists its domains in `domains!`. From that `src-tauri`
 //! derives the Tauri adapter and its bindings entry, and `ide-host` derives the JSON-RPC handler
-//! `openidea-server` answers. A command only the desktop runs keeps its hand-written Tauri fn,
+//! `gitidea-server` answers. A command only the desktop runs keeps its hand-written Tauri fn,
 //! with `#[desktop_command]`, and its module lists it in `desktop_domain!`. Every command
 //! declares its trust class, and each declaration yields a `COMMAND`
 //! (`ide_host::catalogue::Command`): its name, trust class, placement, bindings entry and

@@ -32,7 +32,7 @@ export function inlineBackground(color: string) {
 // Token spans stay at the font's height: they are on every token, not just marks. Without
 // padding they need no `clone`, which makes Chromium lay out a long soft-wrapped line many
 // times slower.
-export const inlineTokenBackground = cappedBackground("var(--openidea-token-bg)");
+export const inlineTokenBackground = cappedBackground("var(--gitidea-token-bg)");
 
 /** Fallback style for an inline mark with a 1px frame (`inlineFramedModern` caps it at `1lh`). */
 export function inlineFramedFallback(fill: string, frame: string) {

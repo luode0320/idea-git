@@ -31,7 +31,7 @@ use tauri::utils::config::{Color, WindowConfig};
 use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow, WebviewWindowBuilder};
 
 /// Tells a window that a pending launch is waiting for it.
-pub const LAUNCH_EVENT: &str = "openidea://launch";
+pub const LAUNCH_EVENT: &str = "gitidea://launch";
 const MAIN: &str = "main";
 const PREFIX: &str = "project-";
 const CASCADE: f64 = 28.0;
@@ -61,7 +61,7 @@ pub struct Launch {
     pub settings_page: Option<String>,
     /// Settings windows: edit the global layer only ("Settings for New Projects").
     pub new_projects: bool,
-    /// Where to place the caret in some of `files` (`openidea --line 12 --column 5 <file>`).
+    /// Where to place the caret in some of `files` (`gitidea --line 12 --column 5 <file>`).
     #[serde(default)]
     pub positions: Vec<FilePosition>,
     /// Comparison windows: the revisions to compare (boxed: most launches have none).
@@ -70,7 +70,7 @@ pub struct Launch {
     /// Diff windows: the diff to show (boxed: most launches have none).
     #[serde(default)]
     pub diff_window: Option<Box<DiffLaunch>>,
-    /// `openidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none).
+    /// `gitidea diff a.txt b.txt`: the two files to open in the diff viewer (boxed: most launches have none).
     #[serde(default)]
     pub diff: Option<Box<DiffFilesLaunch>>,
     /// Files requested after the pending diff take focus after it opens.
@@ -192,7 +192,7 @@ pub enum DiffLineSide {
     Right,
 }
 
-/// The files of a command-line diff (`openidea diff a.txt b.txt [base.txt]`), both sides editable;
+/// The files of a command-line diff (`gitidea diff a.txt b.txt [base.txt]`), both sides editable;
 /// with `base`, left and right are compared against it in three panes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct DiffFilesLaunch {
@@ -974,7 +974,7 @@ pub fn report_cli_error(app: &AppHandle, error: IdeError) {
     tracing::warn!("external open failed: {}", error.message);
     app.dialog()
         .message(error.message)
-        .title("OpenIDEA")
+        .title("GitIDEA")
         .kind(tauri_plugin_dialog::MessageDialogKind::Error)
         .show(|_| {});
 }
@@ -2614,7 +2614,7 @@ fn project_popup(
         tauri::WebviewUrl::External(url.clone()),
     )
     .window_features(features)
-    .title("OpenIDEA")
+    .title("GitIDEA")
     .min_inner_size(200.0, 120.0)
     .on_document_title_changed(|w, title| {
         let _ = w.set_title(&title);
@@ -2672,7 +2672,7 @@ fn webview_profile<'a>(
 ///   `WKPreferences` and override `allowsWritingToolsAffordance` on `WryWebView` so the floating
 ///   affordance never appears over Markdown previews, Quick Documentation, chat, or editors.
 /// - In debug builds, optionally reproduce WKWebView's user-font restriction when
-///   `OPENIDEA_DEV_DISALLOW_USER_FONTS=1` is set (absent from release builds).
+///   `GITIDEA_DEV_DISALLOW_USER_FONTS=1` is set (absent from release builds).
 #[cfg(target_os = "macos")]
 fn macos_webview_configuration<'a>(
     app: &AppHandle,
@@ -2755,7 +2755,7 @@ fn configure_macos_webview_configuration(config: &objc2_web_kit::WKWebViewConfig
         configured = true;
     }
     #[cfg(debug_assertions)]
-    if std::env::var("OPENIDEA_DEV_DISALLOW_USER_FONTS").as_deref() == Ok("1") {
+    if std::env::var("GITIDEA_DEV_DISALLOW_USER_FONTS").as_deref() == Ok("1") {
         if preferences.respondsToSelector(sel!(_setShouldAllowUserInstalledFonts:)) {
             unsafe {
                 let _: () = msg_send![&preferences, _setShouldAllowUserInstalledFonts: false];
@@ -2930,9 +2930,9 @@ mod tests {
             "https://example.com/",
             "file:///tmp/tool-window.html",
             "other://localhost/.frame",
-            "openidea-plugin://localhost/.frame",
-            "http://openidea-plugin.localhost/.frame",
-            "http://openidea-plugin.localhost:8080/.frame",
+            "gitidea-plugin://localhost/.frame",
+            "http://gitidea-plugin.localhost/.frame",
+            "http://gitidea-plugin.localhost:8080/.frame",
         ] {
             assert!(!allowed(url), "{url}");
         }
@@ -3083,10 +3083,10 @@ mod tests {
                     !suppress_webview_class_writing_tools_affordance(wk_cls),
                     "base WKWebView class must not be modified directly"
                 );
-                let sub_cls = objc2::runtime::ClassBuilder::new(c"OpenIdeaTestWebView", wk_cls)
+                let sub_cls = objc2::runtime::ClassBuilder::new(c"GitIdeaTestWebView", wk_cls)
                     .map(|b| b.register())
                     .unwrap_or_else(|| {
-                        objc2::runtime::AnyClass::get(c"OpenIdeaTestWebView").expect("OpenIdeaTestWebView should exist")
+                        objc2::runtime::AnyClass::get(c"GitIdeaTestWebView").expect("GitIdeaTestWebView should exist")
                     });
                 assert!(suppress_webview_class_writing_tools_affordance(sub_cls));
                 assert!(suppress_webview_class_writing_tools_affordance(sub_cls));
@@ -3333,16 +3333,16 @@ mod tests {
     #[test]
     fn cli_path_skips_flags_and_resolves_relative() {
         let cwd = Path::new("/work");
-        let args = s(&["openidea", "--verbose", "proj"]);
+        let args = s(&["gitidea", "--verbose", "proj"]);
         assert_eq!(cli_path(&args, cwd), Some(PathBuf::from("/work/proj")));
-        assert_eq!(cli_path(&s(&["openidea", "/abs/p"]), cwd), Some(PathBuf::from("/abs/p")));
-        assert_eq!(cli_path(&s(&["openidea"]), cwd), None);
-        assert_eq!(cli_path(&s(&["openidea", "-psn_0_123"]), cwd), None);
+        assert_eq!(cli_path(&s(&["gitidea", "/abs/p"]), cwd), Some(PathBuf::from("/abs/p")));
+        assert_eq!(cli_path(&s(&["gitidea"]), cwd), None);
+        assert_eq!(cli_path(&s(&["gitidea", "-psn_0_123"]), cwd), None);
         // A flag's value is not the path.
-        let args = s(&["openidea", "--line", "120", "--column", "8", "src/Main.java"]);
+        let args = s(&["gitidea", "--line", "120", "--column", "8", "src/Main.java"]);
         assert_eq!(cli_path(&args, cwd), Some(PathBuf::from("/work/src/Main.java")));
         assert_eq!(
-            cli_path(&s(&["openidea", "--line=3", "a b/文件.rs"]), cwd),
+            cli_path(&s(&["gitidea", "--line=3", "a b/文件.rs"]), cwd),
             Some(PathBuf::from("/work/a b/文件.rs"))
         );
     }
@@ -3351,7 +3351,7 @@ mod tests {
     fn cli_launch_keeps_diff_pairs_and_single_file_fallback() {
         let cwd = Path::new("/work");
         for args in
-            [vec!["openidea", "diff", "a.txt", "b.txt"], vec!["openidea", "diff", "--line", "3", "a.txt", "b.txt"]]
+            [vec!["gitidea", "diff", "a.txt", "b.txt"], vec!["gitidea", "diff", "--line", "3", "a.txt", "b.txt"]]
         {
             let launch = cli_launch(&s(&args), cwd).unwrap().unwrap();
             assert_eq!(
@@ -3360,7 +3360,7 @@ mod tests {
             );
             assert!(launch.files.is_empty());
         }
-        let launch = cli_launch(&s(&["openidea", "diff", "/abs/my a.txt", "my b.txt"]), cwd).unwrap().unwrap();
+        let launch = cli_launch(&s(&["gitidea", "diff", "/abs/my a.txt", "my b.txt"]), cwd).unwrap().unwrap();
         assert_eq!(
             launch.diff,
             Some(Box::new(DiffFilesLaunch {
@@ -3369,7 +3369,7 @@ mod tests {
                 base: None
             }))
         );
-        let launch = cli_launch(&s(&["openidea", "diff", "a.txt", "b.txt", "base.txt"]), cwd).unwrap().unwrap();
+        let launch = cli_launch(&s(&["gitidea", "diff", "a.txt", "b.txt", "base.txt"]), cwd).unwrap().unwrap();
         assert_eq!(
             launch.diff,
             Some(Box::new(DiffFilesLaunch {
@@ -3378,12 +3378,12 @@ mod tests {
                 base: Some("/work/base.txt".into()),
             }))
         );
-        let launch = cli_launch(&s(&["openidea", "diff", "a.txt", "--line=3"]), cwd).unwrap().unwrap();
+        let launch = cli_launch(&s(&["gitidea", "diff", "a.txt", "--line=3"]), cwd).unwrap().unwrap();
         assert_eq!(launch.files, [ide_core::IpcPath::from("/work/a.txt")]);
         assert_eq!(launch.positions, [FilePosition { path: "/work/a.txt".into(), line: 2, column: 0 }]);
         assert!(launch.diff.is_none());
-        assert_eq!(cli_launch(&s(&["openidea", "diff"]), cwd).unwrap(), None);
-        assert_eq!(cli_path(&s(&["openidea", "proj", "diff", "a.txt"]), cwd), Some(PathBuf::from("/work/proj")));
+        assert_eq!(cli_launch(&s(&["gitidea", "diff"]), cwd).unwrap(), None);
+        assert_eq!(cli_path(&s(&["gitidea", "proj", "diff", "a.txt"]), cwd), Some(PathBuf::from("/work/proj")));
     }
 
     #[test]
@@ -3450,7 +3450,7 @@ mod tests {
     fn a_launch_carries_the_positions_of_its_files() {
         let st = WindowsState::default();
         let file = std::env::current_exe().unwrap();
-        let other = std::env::temp_dir().join("openidea-not-opened.txt");
+        let other = std::env::temp_dir().join("gitidea-not-opened.txt");
         st.add_files_at(
             "main",
             vec![file.clone()],
@@ -3518,14 +3518,14 @@ mod tests {
         std::fs::create_dir_all(project.join("Assets")).unwrap();
         let file = project.join("Assets/角色.cs");
         std::fs::write(&file, "class Player {}\n").unwrap();
-        let args = s(&["openidea", project.to_str().unwrap(), "--file", "Assets/角色.cs", "--line=12", "--column=5"]);
+        let args = s(&["gitidea", project.to_str().unwrap(), "--file", "Assets/角色.cs", "--line=12", "--column=5"]);
         let launch = cli_launch(&args, &root).unwrap().unwrap();
         assert_eq!(launch.project, Some(project.clone().into()));
         assert_eq!(launch.files, [ide_core::IpcPath::from(file.clone())]);
         assert_eq!(launch.positions, [FilePosition { path: file.into(), line: 11, column: 4 }]);
-        assert!(cli_launch(&s(&["openidea", "--file", project.to_str().unwrap()]), &root).is_err());
-        assert!(cli_launch(&s(&["openidea", "--file", "missing.cs"]), &root).is_err());
-        assert!(cli_launch(&s(&["openidea", "--file", "--line", "2"]), &root).is_err());
+        assert!(cli_launch(&s(&["gitidea", "--file", project.to_str().unwrap()]), &root).is_err());
+        assert!(cli_launch(&s(&["gitidea", "--file", "missing.cs"]), &root).is_err());
+        assert!(cli_launch(&s(&["gitidea", "--file", "--line", "2"]), &root).is_err());
     }
 
     #[test]
@@ -3562,7 +3562,7 @@ mod tests {
         assert!(launch.files.is_empty());
         assert!(same_saved_project(&dir, &dir));
         assert!(!same_saved_project(&dir, Path::new("/no/such/other-project")));
-        assert!(saved_project_launch(Path::new("/no/such/local/project-openidea")).is_none());
+        assert!(saved_project_launch(Path::new("/no/such/local/project-gitidea")).is_none());
     }
 
     fn p(s: &str) -> PathBuf {

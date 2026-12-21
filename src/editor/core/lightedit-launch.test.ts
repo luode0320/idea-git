@@ -14,7 +14,7 @@ afterEach(() => {
   useTabs.setState(initialTabsState(), true);
   useProject.setState({ project: null, lightEdit: false, settings: initialSettings } as never);
   try {
-    localStorage.removeItem(`openidea.editorSession.v1:${LIGHT_EDIT_SESSION}`);
+    localStorage.removeItem(`gitidea.editorSession.v1:${LIGHT_EDIT_SESSION}`);
     storeSession("/p", null);
   } catch {
     /* ignore */

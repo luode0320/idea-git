@@ -79,9 +79,9 @@ describe("CodePreview", () => {
     });
     expect(out).toEqual([
       "3-3:cm-activeLine",
-      "3-8:cm-openidea-searchResult",
-      "9-14:cm-openidea-searchResult",
-      "15-16:cm-openidea-searchResult",
+      "3-8:cm-gitidea-searchResult",
+      "9-14:cm-gitidea-searchResult",
+      "15-16:cm-gitidea-searchResult",
     ]);
   });
 
@@ -90,7 +90,7 @@ describe("CodePreview", () => {
     await preview(container);
     expect(container.querySelector(".cm-content")?.textContent).toContain("val order = 1");
     expect(container.querySelector(".cm-content")?.getAttribute("contenteditable")).toBe("true");
-    expect(container.querySelector(".cm-openidea-searchResult")?.textContent).toBe("order");
+    expect(container.querySelector(".cm-gitidea-searchResult")?.textContent).toBe("order");
   });
 
   it("shows bookmark markers in the gutter when requested", async () => {
@@ -99,7 +99,7 @@ describe("CodePreview", () => {
     });
     const { container } = render(<CodePreview path={path} line={1} highlights={[]} showBookmarkGutter />);
     await preview(container);
-    expect(container.querySelector(".cm-openidea-bookmarkMarker")).toHaveAttribute(
+    expect(container.querySelector(".cm-gitidea-bookmarkMarker")).toHaveAttribute(
       "aria-label",
       "Bookmark: val order = 1",
     );
@@ -116,7 +116,7 @@ describe("CodePreview", () => {
     ]);
     const { container } = render(<CodePreview path={path} line={1} highlights={[{ line: 1, ranges: [[4, 9]] }]} />);
     await preview(container);
-    expect(container.querySelector(".token .cm-openidea-searchResult")?.textContent).toBe("order");
+    expect(container.querySelector(".token .cm-gitidea-searchResult")?.textContent).toBe("order");
   });
 
   it.each([false, true])("shares edits, document undo and save with a tab (mounted: %s)", async (mounted) => {
@@ -130,7 +130,7 @@ describe("CodePreview", () => {
     act(() => view.dispatch({ changes: { from: 0, insert: "// 😀\n" }, userEvent: "input.type" }));
     expect(tab.currentState().doc.toString()).toBe("// 😀\n" + original);
     expect(model.getMeta().dirty).toBe(true);
-    expect(view.state.doc.lineAt(view.posAtDOM(container.querySelector(".cm-openidea-searchResult")!)).number).toBe(3);
+    expect(view.state.doc.lineAt(view.posAtDOM(container.querySelector(".cm-gitidea-searchResult")!)).number).toBe(3);
     // The tab's Undo removes preview typing; the preview follows immediately.
     act(() => {
       undo({ state: tab.currentState(), dispatch: (tr) => tab.dispatchLocal(tr) });

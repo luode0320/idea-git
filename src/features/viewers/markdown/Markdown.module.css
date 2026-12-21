@@ -19,7 +19,7 @@
 .mode-split
   .group:has(> :global([data-separator][aria-orientation="vertical"]))
   .editor
-  :global(.cm-openidea-overviewThumb) {
+  :global(.cm-gitidea-overviewThumb) {
   right: 5px;
 }
 /* Only the scrollbar lane runs alongside every wrapped source line. */

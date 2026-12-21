@@ -266,7 +266,7 @@ function TaskControl({ task: t }: { task: BackgroundTask }) {
   );
 }
 
-const TASK_POPUP_SIZE = "openidea.backgroundTasks.popupSize";
+const TASK_POPUP_SIZE = "gitidea.backgroundTasks.popupSize";
 const TASK_POPUP_MIN_WIDTH = 300;
 const TASK_POPUP_MIN_HEIGHT = 120;
 type TaskPopupSize = { w: number; h: number };

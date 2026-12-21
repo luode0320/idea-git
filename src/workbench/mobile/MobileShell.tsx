@@ -392,8 +392,8 @@ export function MobileShell() {
     const onAndroidBack = (event: Event) => {
       if (goBack()) event.preventDefault();
     };
-    window.addEventListener("openidea:android-back", onAndroidBack);
-    return () => window.removeEventListener("openidea:android-back", onAndroidBack);
+    window.addEventListener("gitidea:android-back", onAndroidBack);
+    return () => window.removeEventListener("gitidea:android-back", onAndroidBack);
   }, []);
   const active = useRef<HTMLDivElement>(null);
   const previous = useRef(page);
@@ -485,7 +485,7 @@ export function MobileShell() {
           </button>
         </header>
       )}
-      {import.meta.env.VITE_OPENIDEA_PHONE && <PhoneRecoveryBanner />}
+      {import.meta.env.VITE_GITIDEA_PHONE && <PhoneRecoveryBanner />}
       {page === "git" && <GitSwitcher windows={windows} view={gitView} />}
       <ToolWindowAsPage.Provider value={true}>
         <main className={styles.pages}>

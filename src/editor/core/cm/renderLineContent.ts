@@ -3,7 +3,7 @@ import type { DecorationSet } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import type { Tree } from "@lezer/common";
 import { highlightTree } from "@lezer/highlight";
-import { openideaHighlightStyle } from "./highlight";
+import { gitideaHighlightStyle } from "./highlight";
 import { bracketClass, DEFAULT_BRACKET_COLORS, type BracketMark } from "./rainbowBrackets";
 
 /** Maximum characters rendered for one preview line. */
@@ -131,7 +131,7 @@ export function renderSyntaxRange(
   if (tree.length >= end) {
     highlightTree(
       tree,
-      openideaHighlightStyle,
+      gitideaHighlightStyle,
       (from, to, cls) => {
         push(Math.max(from, pos), "");
         push(Math.min(to, end), cls);

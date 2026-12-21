@@ -18,73 +18,73 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-const ZSHENV: &str = r#"# OpenIDEA shell integration (generated)
-_openidea_dir=$ZDOTDIR
-ZDOTDIR=${OPENIDEA_USER_ZDOTDIR:-$HOME}
+const ZSHENV: &str = r#"# GitIDEA shell integration (generated)
+_gitidea_dir=$ZDOTDIR
+ZDOTDIR=${GITIDEA_USER_ZDOTDIR:-$HOME}
 [[ -f $ZDOTDIR/.zshenv ]] && . $ZDOTDIR/.zshenv
-OPENIDEA_USER_ZDOTDIR=$ZDOTDIR
-ZDOTDIR=$_openidea_dir
+GITIDEA_USER_ZDOTDIR=$ZDOTDIR
+ZDOTDIR=$_gitidea_dir
 "#;
 
-const ZPROFILE: &str = r#"# OpenIDEA shell integration (generated)
-ZDOTDIR=$OPENIDEA_USER_ZDOTDIR
+const ZPROFILE: &str = r#"# GitIDEA shell integration (generated)
+ZDOTDIR=$GITIDEA_USER_ZDOTDIR
 [[ -f $ZDOTDIR/.zprofile ]] && . $ZDOTDIR/.zprofile
-OPENIDEA_USER_ZDOTDIR=$ZDOTDIR
-ZDOTDIR=$_openidea_dir
+GITIDEA_USER_ZDOTDIR=$ZDOTDIR
+ZDOTDIR=$_gitidea_dir
 "#;
 
-const ZSHRC: &str = r#"# OpenIDEA shell integration (generated)
-ZDOTDIR=$OPENIDEA_USER_ZDOTDIR
+const ZSHRC: &str = r#"# GitIDEA shell integration (generated)
+ZDOTDIR=$GITIDEA_USER_ZDOTDIR
 [[ -f $ZDOTDIR/.zshrc ]] && . $ZDOTDIR/.zshrc
-OPENIDEA_USER_ZDOTDIR=$ZDOTDIR
-ZDOTDIR=$_openidea_dir
-# $PWD as a URL path in _openidea_url: every byte outside [/._~A-Za-z0-9-] percent-encoded, so
+GITIDEA_USER_ZDOTDIR=$ZDOTDIR
+ZDOTDIR=$_gitidea_dir
+# $PWD as a URL path in _gitidea_url: every byte outside [/._~A-Za-z0-9-] percent-encoded, so
 # `#`, `?` and `%` in a folder's name stay part of the path.
-_openidea_url_path() {
+_gitidea_url_path() {
   emulate -L zsh
   local LC_ALL=C i c
-  _openidea_url=
+  _gitidea_url=
   for (( i = 1; i <= ${#PWD}; ++i )); do
     c=$PWD[i]
-    if [[ $c == [/._~A-Za-z0-9-] ]]; then _openidea_url+=$c
-    else printf -v c '%%%02X' "'$c"; _openidea_url+=$c; fi
+    if [[ $c == [/._~A-Za-z0-9-] ]]; then _gitidea_url+=$c
+    else printf -v c '%%%02X' "'$c"; _gitidea_url+=$c; fi
   done
 }
-_openidea_osc7() { local _openidea_status=$?; _openidea_url_path; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;OpenIDEA;Env;VIRTUAL_ENV=%s\a\e]133;OpenIDEA;Env;CONDA_PREFIX=%s\a\e]133;OpenIDEA;Env;PATH=%s\a' "$_openidea_status" "${HOST}" "${_openidea_url}" "${VIRTUAL_ENV-}" "${CONDA_PREFIX-}" "${PATH}" }
-_openidea_preexec() { printf '\e]133;C\a' }
+_gitidea_osc7() { local _gitidea_status=$?; _gitidea_url_path; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;GitIDEA;Env;VIRTUAL_ENV=%s\a\e]133;GitIDEA;Env;CONDA_PREFIX=%s\a\e]133;GitIDEA;Env;PATH=%s\a' "$_gitidea_status" "${HOST}" "${_gitidea_url}" "${VIRTUAL_ENV-}" "${CONDA_PREFIX-}" "${PATH}" }
+_gitidea_preexec() { printf '\e]133;C\a' }
 # First, so the command counts as finished before other hooks set the prompt's title.
-precmd_functions=(_openidea_osc7 ${precmd_functions:#_openidea_osc7})
-preexec_functions+=(_openidea_preexec)
+precmd_functions=(_gitidea_osc7 ${precmd_functions:#_gitidea_osc7})
+preexec_functions+=(_gitidea_preexec)
 # The line editor starts once the prompt is drawn: the typed command begins here.
-_openidea_prompt_end() { printf '\e]133;B\a' }
-zle -N _openidea_prompt_end
-autoload -Uz add-zle-hook-widget 2>/dev/null && add-zle-hook-widget line-init _openidea_prompt_end
+_gitidea_prompt_end() { printf '\e]133;B\a' }
+zle -N _gitidea_prompt_end
+autoload -Uz add-zle-hook-widget 2>/dev/null && add-zle-hook-widget line-init _gitidea_prompt_end
 # Run Highlighted Command empties the line with this key, in emacs and vi modes alike.
-_openidea_clear_line() { BUFFER= }
-zle -N _openidea_clear_line
-for _openidea_map in emacs viins vicmd; do bindkey -M $_openidea_map '\e[9999~' _openidea_clear_line; done
-unset _openidea_map
+_gitidea_clear_line() { BUFFER= }
+zle -N _gitidea_clear_line
+for _gitidea_map in emacs viins vicmd; do bindkey -M $_gitidea_map '\e[9999~' _gitidea_clear_line; done
+unset _gitidea_map
 # Startup files that ran before this one (e.g. /etc/zshrc's
 # HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history) resolved HISTFILE against this
-# generated directory, since OpenIDEA starts zsh as a login shell (-l) and the
+# generated directory, since GitIDEA starts zsh as a login shell (-l) and the
 # restore below used to be gated on non-login. Hand both back to the user: a
-# HISTFILE they configured themselves is never under $_openidea_dir and is kept.
-if [[ $HISTFILE == "$_openidea_dir"/* ]]; then
-  HISTFILE=${OPENIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history
+# HISTFILE they configured themselves is never under $_gitidea_dir and is kept.
+if [[ $HISTFILE == "$_gitidea_dir"/* ]]; then
+  HISTFILE=${GITIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history
 fi
-ZDOTDIR=${OPENIDEA_USER_ZDOTDIR:-$HOME}
-unset OPENIDEA_USER_ZDOTDIR _openidea_dir
+ZDOTDIR=${GITIDEA_USER_ZDOTDIR:-$HOME}
+unset GITIDEA_USER_ZDOTDIR _gitidea_dir
 "#;
 
-const ZLOGIN: &str = r#"# OpenIDEA shell integration (generated)
-ZDOTDIR=${OPENIDEA_USER_ZDOTDIR:-$HOME}
+const ZLOGIN: &str = r#"# GitIDEA shell integration (generated)
+ZDOTDIR=${GITIDEA_USER_ZDOTDIR:-$HOME}
 [[ -f $ZDOTDIR/.zlogin ]] && . $ZDOTDIR/.zlogin
-unset OPENIDEA_USER_ZDOTDIR _openidea_dir
+unset GITIDEA_USER_ZDOTDIR _gitidea_dir
 "#;
 
-const BASHRC: &str = r#"# OpenIDEA shell integration (generated)
-if [ "${OPENIDEA_LOGIN:-}" = 1 ]; then
-  unset OPENIDEA_LOGIN
+const BASHRC: &str = r#"# GitIDEA shell integration (generated)
+if [ "${GITIDEA_LOGIN:-}" = 1 ]; then
+  unset GITIDEA_LOGIN
   [ -f /etc/profile ] && . /etc/profile
   if [ -f ~/.bash_profile ]; then . ~/.bash_profile
   elif [ -f ~/.bash_login ]; then . ~/.bash_login
@@ -95,34 +95,34 @@ else
 fi
 # Git Bash / MSYS2 (`pwd -W`): report the Windows directory, `/C:/dir` (no subshell for
 # drive paths). Their `PATH` is in MSYS form, which Windows programs can't use: not reported.
-if __openidea_root=$(builtin pwd -W 2>/dev/null) && [ -n "$__openidea_root" ]; then
-  __openidea_where() {
-    if [[ $PWD =~ ^/([a-zA-Z])(/.*)?$ ]]; then __openidea_dir="/${BASH_REMATCH[1]^^}:${BASH_REMATCH[2]:-/}"
-    else __openidea_dir="/$(builtin pwd -W)"; fi
-    __openidea_path=
+if __gitidea_root=$(builtin pwd -W 2>/dev/null) && [ -n "$__gitidea_root" ]; then
+  __gitidea_where() {
+    if [[ $PWD =~ ^/([a-zA-Z])(/.*)?$ ]]; then __gitidea_dir="/${BASH_REMATCH[1]^^}:${BASH_REMATCH[2]:-/}"
+    else __gitidea_dir="/$(builtin pwd -W)"; fi
+    __gitidea_path=
   }
 else
-  __openidea_where() { __openidea_dir=$PWD; __openidea_path=$PATH; }
+  __gitidea_where() { __gitidea_dir=$PWD; __gitidea_path=$PATH; }
 fi
-unset __openidea_root
-# __openidea_dir as a URL path in __openidea_url: every byte outside [/._~A-Za-z0-9-] percent-encoded,
+unset __gitidea_root
+# __gitidea_dir as a URL path in __gitidea_url: every byte outside [/._~A-Za-z0-9-] percent-encoded,
 # so `#`, `?` and `%` in a folder's name stay part of the path. In the C locale a character is a
 # byte; bash 3.2 reads one above 127 as a negative number, hence the `& 255`.
-__openidea_url_path() {
+__gitidea_url_path() {
   local LC_ALL=C i c
-  __openidea_url=
-  for (( i = 0; i < ${#__openidea_dir}; i++ )); do
-    c=${__openidea_dir:i:1}
+  __gitidea_url=
+  for (( i = 0; i < ${#__gitidea_dir}; i++ )); do
+    c=${__gitidea_dir:i:1}
     case $c in
-      [/._~A-Za-z0-9-]) __openidea_url+=$c ;;
-      *) printf -v c '%d' "'$c"; printf -v c '%%%02X' $((c & 255)); __openidea_url+=$c ;;
+      [/._~A-Za-z0-9-]) __gitidea_url+=$c ;;
+      *) printf -v c '%d' "'$c"; printf -v c '%%%02X' $((c & 255)); __gitidea_url+=$c ;;
     esac
   done
 }
-__openidea_osc7() { local __openidea_status=$?; __openidea_where; __openidea_url_path; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;OpenIDEA;Env;VIRTUAL_ENV=%s\a\e]133;OpenIDEA;Env;CONDA_PREFIX=%s\a\e]133;OpenIDEA;Env;PATH=%s\a' "$__openidea_status" "${HOSTNAME}" "${__openidea_url}" "${VIRTUAL_ENV-}" "${CONDA_PREFIX-}" "${__openidea_path}"; }
+__gitidea_osc7() { local __gitidea_status=$?; __gitidea_where; __gitidea_url_path; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;GitIDEA;Env;VIRTUAL_ENV=%s\a\e]133;GitIDEA;Env;CONDA_PREFIX=%s\a\e]133;GitIDEA;Env;PATH=%s\a' "$__gitidea_status" "${HOSTNAME}" "${__gitidea_url}" "${VIRTUAL_ENV-}" "${CONDA_PREFIX-}" "${__gitidea_path}"; }
 case ";${PROMPT_COMMAND:-};" in
-  *";__openidea_osc7;"*) ;;
-  *) PROMPT_COMMAND="__openidea_osc7${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+  *";__gitidea_osc7;"*) ;;
+  *) PROMPT_COMMAND="__gitidea_osc7${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
 esac
 # PS0 (bash 4.4+) prints before each command runs.
 case "${PS0:-}" in
@@ -130,22 +130,22 @@ case "${PS0:-}" in
   *) PS0="${PS0:-}\e]133;C\a" ;;
 esac
 # Last in PROMPT_COMMAND, after anything that rebuilds PS1 (starship…): the prompt's end.
-__openidea_prompt_end() {
+__gitidea_prompt_end() {
   case "$PS1" in
     *'133;B'*) ;;
     *) PS1="${PS1}\[\e]133;B\a\]" ;;
   esac
 }
 # Drop trailing ";" and spaces first: "a; ;b" is a syntax error in PROMPT_COMMAND.
-__openidea_pc="${PROMPT_COMMAND:-}"
+__gitidea_pc="${PROMPT_COMMAND:-}"
 while :; do
-  case "$__openidea_pc" in
-    *\;|*[[:space:]]) __openidea_pc="${__openidea_pc%?}" ;;
+  case "$__gitidea_pc" in
+    *\;|*[[:space:]]) __gitidea_pc="${__gitidea_pc%?}" ;;
     *) break ;;
   esac
 done
-PROMPT_COMMAND="${__openidea_pc:+$__openidea_pc;}__openidea_prompt_end"
-unset __openidea_pc
+PROMPT_COMMAND="${__gitidea_pc:+$__gitidea_pc;}__gitidea_prompt_end"
+unset __gitidea_pc
 # Run Highlighted Command empties the line with this key, in emacs and vi modes alike.
 if [ -n "${BLE_VERSION-}" ]; then
   # ble.sh decodes CSI sequences itself, so a readline bind of this one never fires
@@ -155,23 +155,23 @@ if [ -n "${BLE_VERSION-}" ]; then
   ble-bind -m vi_imap -f f20 kill-line
   ble-bind -m vi_nmap -f f20 vi_nmap/kill-current-line
 else
-  for __openidea_map in emacs vi-insert vi-command; do bind -m "$__openidea_map" '"\e[9999~": kill-whole-line'; done
-  unset __openidea_map
+  for __gitidea_map in emacs vi-insert vi-command; do bind -m "$__gitidea_map" '"\e[9999~": kill-whole-line'; done
+  unset __gitidea_map
 fi
 "#;
 
 const FISH_INIT: &str = concat!(
-    r#"function __openidea_osc7 --on-event fish_prompt; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;OpenIDEA;Env;VIRTUAL_ENV=%s\a\e]133;OpenIDEA;Env;CONDA_PREFIX=%s\a\e]133;OpenIDEA;Env;PATH=%s\a' "$status" "$hostname" (string escape --style=url -- $PWD) "$VIRTUAL_ENV" "$CONDA_PREFIX" (string join : $PATH); end; "#,
-    r#"function __openidea_preexec --on-event fish_preexec; printf '\e]133;C\a'; end; "#,
-    r#"if functions -q fish_prompt; functions -c fish_prompt __openidea_fish_prompt; "#,
-    r#"function fish_prompt; __openidea_fish_prompt; printf '\e]133;B\a'; end; end; "#,
+    r#"function __gitidea_osc7 --on-event fish_prompt; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;GitIDEA;Env;VIRTUAL_ENV=%s\a\e]133;GitIDEA;Env;CONDA_PREFIX=%s\a\e]133;GitIDEA;Env;PATH=%s\a' "$status" "$hostname" (string escape --style=url -- $PWD) "$VIRTUAL_ENV" "$CONDA_PREFIX" (string join : $PATH); end; "#,
+    r#"function __gitidea_preexec --on-event fish_preexec; printf '\e]133;C\a'; end; "#,
+    r#"if functions -q fish_prompt; functions -c fish_prompt __gitidea_fish_prompt; "#,
+    r#"function fish_prompt; __gitidea_fish_prompt; printf '\e]133;B\a'; end; end; "#,
     r#"bind \e\[9999\~ 'commandline ""' 2>/dev/null; bind -M insert \e\[9999\~ 'commandline ""' 2>/dev/null"#,
 );
 
 /// Wraps `Clear-Host` (and `cls`) to also clear the scrollback. Read through the function
 /// drive and redefined as a plain function: `Get-Command` and `.GetNewClosure()` made
 /// every Windows PowerShell 5.1 terminal reach its prompt ~90 ms later.
-const POWERSHELL_INIT: &str = r#"$global:__openideaClearHost = ${function:Clear-Host}; function global:Clear-Host { & $global:__openideaClearHost @args; [Console]::Write([char]27 + ']133;OpenIDEA;ClearScrollback' + [char]7) }"#;
+const POWERSHELL_INIT: &str = r#"$global:__gitideaClearHost = ${function:Clear-Host}; function global:Clear-Host { & $global:__gitideaClearHost @args; [Console]::Write([char]27 + ']133;GitIDEA;ClearScrollback' + [char]7) }"#;
 
 const POWERSHELL_ARGS: [&str; 5] = ["-ExecutionPolicy", "Bypass", "-NoExit", "-Command", POWERSHELL_INIT];
 
@@ -233,7 +233,7 @@ pub(crate) fn apply(shell_name: &str, args: &mut Vec<String>, env: &mut BTreeMap
             write_if_changed(&zdir.join(".zlogin"), ZLOGIN)?;
             let user = env.get("ZDOTDIR").cloned().or_else(|| std::env::var("ZDOTDIR").ok()).filter(|v| !v.is_empty());
             if let Some(user) = user {
-                env.insert("OPENIDEA_USER_ZDOTDIR".into(), user);
+                env.insert("GITIDEA_USER_ZDOTDIR".into(), user);
             }
             env.insert("ZDOTDIR".into(), zdir.to_string_lossy().into_owned());
             Ok(())
@@ -244,10 +244,10 @@ pub(crate) fn apply(shell_name: &str, args: &mut Vec<String>, env: &mut BTreeMap
                 return false;
             }
             (|| -> std::io::Result<()> {
-                let rc = scripts_dir()?.join("bash").join("openidea.bashrc");
+                let rc = scripts_dir()?.join("bash").join("gitidea.bashrc");
                 write_if_changed(&rc, BASHRC)?;
                 if args.iter().any(|a| a == "-l" || a == "--login") {
-                    env.insert("OPENIDEA_LOGIN".into(), "1".into());
+                    env.insert("GITIDEA_LOGIN".into(), "1".into());
                 }
                 // MSYS bash reads `C:/dir/file`; backslashes would be escapes to it.
                 let rc = if cfg!(windows) {
@@ -285,10 +285,8 @@ mod tests {
         // a finished long-running command can be told from a failed one.
         // zsh and bash read `$?`, fish `$status`, each at hook entry before any
         // other command runs.
-        assert!(ZSHRC.contains(r"\e]133;D;%s\a") && ZSHRC.contains("_openidea_osc7() { local _openidea_status=$?;"));
-        assert!(
-            BASHRC.contains(r"\e]133;D;%s\a") && BASHRC.contains("__openidea_osc7() { local __openidea_status=$?;")
-        );
+        assert!(ZSHRC.contains(r"\e]133;D;%s\a") && ZSHRC.contains("_gitidea_osc7() { local _gitidea_status=$?;"));
+        assert!(BASHRC.contains(r"\e]133;D;%s\a") && BASHRC.contains("__gitidea_osc7() { local __gitidea_status=$?;"));
         assert!(FISH_INIT.contains(r"\e]133;D;%s\a") && FISH_INIT.contains("\"$status\""));
     }
 
@@ -297,10 +295,10 @@ mod tests {
         // OSC 133 B after the prompt: where the typed command starts (run in real shells in lib.rs).
         assert!(ZSHRC.contains(r"printf '\e]133;B\a'") && ZSHRC.contains("add-zle-hook-widget line-init"));
         assert!(BASHRC.contains(r#"PS1="${PS1}\[\e]133;B\a\]""#));
-        assert!(FISH_INIT.contains(r"__openidea_fish_prompt; printf '\e]133;B\a'"));
+        assert!(FISH_INIT.contains(r"__gitidea_fish_prompt; printf '\e]133;B\a'"));
         // The Python environment and the line-clearing key, in every shell.
         for script in [ZSHRC, BASHRC, FISH_INIT] {
-            assert!(script.contains(r"\e]133;OpenIDEA;Env;VIRTUAL_ENV=%s\a\e]133;OpenIDEA;Env;CONDA_PREFIX=%s\a"));
+            assert!(script.contains(r"\e]133;GitIDEA;Env;VIRTUAL_ENV=%s\a\e]133;GitIDEA;Env;CONDA_PREFIX=%s\a"));
             assert!(script.contains("9999"));
         }
     }
@@ -339,7 +337,7 @@ mod tests {
             assert!(Path::new(&args[1]).is_file());
             // MSYS bash would read backslashes as escapes.
             assert!(!args[1].contains('\\'), "{}", args[1]);
-            assert_eq!(env.get("OPENIDEA_LOGIN").map(String::as_str), Some("1"));
+            assert_eq!(env.get("GITIDEA_LOGIN").map(String::as_str), Some("1"));
         }
     }
 
@@ -362,24 +360,24 @@ mod tests {
         assert!(apply("zsh", &mut args, &mut env));
         let dir = PathBuf::from(&env["ZDOTDIR"]);
         assert!(dir.join(".zshrc").is_file());
-        assert_eq!(env["OPENIDEA_USER_ZDOTDIR"], "/home/me/zsh");
+        assert_eq!(env["GITIDEA_USER_ZDOTDIR"], "/home/me/zsh");
         assert_eq!(args, vec!["-l"]);
     }
 
     #[test]
     fn zsh_restores_zdotdir_and_histfile_for_login_shells() {
-        // OpenIDEA starts zsh as a login shell (`zsh -l`), so the restore at the
+        // GitIDEA starts zsh as a login shell (`zsh -l`), so the restore at the
         // end of the generated .zshrc must not be gated on non-login shells,
         // and HISTFILE resolved against the generated directory (e.g. by
         // /etc/zshrc's `HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history`) must be
         // re-pointed at the user's directory.
         assert!(!ZSHRC.contains("[[ ! -o login ]]"));
-        assert!(ZSHRC.contains("HISTFILE=${OPENIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history"));
-        assert!(ZSHRC.contains("ZDOTDIR=${OPENIDEA_USER_ZDOTDIR:-$HOME}"));
-        assert!(ZSHRC.contains("unset OPENIDEA_USER_ZDOTDIR _openidea_dir"));
+        assert!(ZSHRC.contains("HISTFILE=${GITIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history"));
+        assert!(ZSHRC.contains("ZDOTDIR=${GITIDEA_USER_ZDOTDIR:-$HOME}"));
+        assert!(ZSHRC.contains("unset GITIDEA_USER_ZDOTDIR _gitidea_dir"));
         // Login shells that never read .zshrc (non-interactive ones) restore via .zlogin.
-        assert!(ZLOGIN.contains("ZDOTDIR=${OPENIDEA_USER_ZDOTDIR:-$HOME}"));
-        assert!(ZLOGIN.contains("unset OPENIDEA_USER_ZDOTDIR _openidea_dir"));
+        assert!(ZLOGIN.contains("ZDOTDIR=${GITIDEA_USER_ZDOTDIR:-$HOME}"));
+        assert!(ZLOGIN.contains("unset GITIDEA_USER_ZDOTDIR _gitidea_dir"));
         if cfg!(windows) {
             return; // apply() only integrates on Unix
         }
@@ -387,6 +385,6 @@ mod tests {
         let mut env = BTreeMap::from([("ZDOTDIR".to_owned(), "/home/me/zsh".to_owned())]);
         assert!(apply("zsh", &mut args, &mut env));
         let zshrc = std::fs::read_to_string(PathBuf::from(&env["ZDOTDIR"]).join(".zshrc")).unwrap();
-        assert!(zshrc.contains("HISTFILE=${OPENIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history"));
+        assert!(zshrc.contains("HISTFILE=${GITIDEA_USER_ZDOTDIR:-$HOME}/.zsh_history"));
     }
 }

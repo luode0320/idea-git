@@ -105,7 +105,7 @@ const afterClose = (fn: () => void, takesFocus = false) => {
   fn();
 };
 
-export const RECENT_FILES_SIZE_KEY = "openidea.recentFiles.size";
+export const RECENT_FILES_SIZE_KEY = "gitidea.recentFiles.size";
 
 function readFilesSize(): { w: number; h: number } | null {
   try {

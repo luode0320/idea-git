@@ -363,13 +363,13 @@ describe("tool window persistence", () => {
     expect(isToolWindowVisible("debug")).toBe(false);
     expect(isToolWindowVisible("structure")).toBe(true);
     // A layout saved before the window was marked.
-    localStorage.setItem("openidea.layout.v1:/work/d", JSON.stringify({ v: 2, visible: { bottom: "debug" } }));
+    localStorage.setItem("gitidea.layout.v1:/work/d", JSON.stringify({ v: 2, visible: { bottom: "debug" } }));
     loadToolWindowLayout("/work/d");
     expect(isToolWindowVisible("debug")).toBe(false);
   });
 
   it("survives corrupt storage", () => {
-    localStorage.setItem("openidea.layout.v1:/work/c", "{not json");
+    localStorage.setItem("gitidea.layout.v1:/work/c", "{not json");
     loadToolWindowLayout("/work/c");
     expect(isToolWindowVisible("project")).toBe(true);
   });
@@ -544,7 +544,7 @@ describe("split areas", () => {
 
   it("migrates a layout saved with one area per side", () => {
     localStorage.setItem(
-      "openidea.layout.v1:/work/old",
+      "gitidea.layout.v1:/work/old",
       JSON.stringify({
         visible: { left: "bookmarks", right: "terminal", bottom: "problems" },
         sizes: { left: 300, right: 300, bottom: 200 },
@@ -566,7 +566,7 @@ describe("split areas", () => {
     expect(isToolWindowVisible("problems")).toBe(true);
     expect(useToolWindowLayout.getState().sizes.left).toBe(300);
     showToolWindow("project");
-    expect(JSON.parse(localStorage.getItem("openidea.layout.v1:/work/old")!)).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("gitidea.layout.v1:/work/old")!)).toMatchObject({
       v: 2,
       visible: { left: "project", "left-split": "bookmarks", "right-split": "terminal" },
     });
@@ -574,7 +574,7 @@ describe("split areas", () => {
 
   it("moves a late-registered window recorded in the wrong area to its own", () => {
     const sync = installToolWindowLayoutSync();
-    localStorage.setItem("openidea.layout.v1:/work/late", JSON.stringify({ visible: { left: "late" } }));
+    localStorage.setItem("gitidea.layout.v1:/work/late", JSON.stringify({ visible: { left: "late" } }));
     loadToolWindowLayout("/work/late");
     expect(useToolWindowLayout.getState().visible.left).toBe("late");
     disposers.push(
@@ -671,7 +671,7 @@ describe("view modes", () => {
 
   it("ignores unknown stored modes", () => {
     localStorage.setItem(
-      "openidea.layout.v1:/work/c",
+      "gitidea.layout.v1:/work/c",
       JSON.stringify({ v: 2, viewModes: { project: "unknown", terminal: "undock", problems: 3 } }),
     );
     loadToolWindowLayout("/work/c");
@@ -757,7 +757,7 @@ describe("view modes", () => {
 });
 
 describe("narrow window", () => {
-  const saved = () => JSON.parse(localStorage.getItem("openidea.layout.v1:/work/a") ?? "{}").visible;
+  const saved = () => JSON.parse(localStorage.getItem("gitidea.layout.v1:/work/a") ?? "{}").visible;
 
   it("hides the side windows, keeps the bottom one, and puts the sides back", () => {
     showToolWindow("terminal");
@@ -1000,7 +1000,7 @@ describe("choose where tool windows open", () => {
   it("swaps two windows whose Open In areas are each other's", () => {
     setOpenIn(true);
     localStorage.setItem(
-      "openidea.layout.v1:/work/b",
+      "gitidea.layout.v1:/work/b",
       JSON.stringify({
         v: 2,
         visible: { left: "terminal", bottom: "project" },

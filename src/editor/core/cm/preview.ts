@@ -10,8 +10,8 @@ import { embeddedEditorFocus } from "@/editor/api";
 import type { EditorSettings } from "@/platform/ipc";
 import type { DocBackend } from "../backend";
 import { embeddedEditorKeys } from "./baseKeymap";
-import { openideaHighlightStyle } from "./highlight";
-import { openideaTheme } from "./theme";
+import { gitideaHighlightStyle } from "./highlight";
+import { gitideaTheme } from "./theme";
 import { languageDescriptionFor, loadSupport, loadedSupport } from "./languages";
 import { fontExtension } from "./setup";
 import { fileTabSizeExtension } from "../fileTabSize";
@@ -28,11 +28,11 @@ export async function previewExtensions(
   const support = desc ? (loadedSupport(desc) ?? (await loadSupport(desc))) : null;
   return [
     fontExtension(settings),
-    openideaTheme,
+    gitideaTheme,
     fileTabSizeExtension(path),
     lineNumbers(),
     highlightSpecialChars(),
-    syntaxHighlighting(openideaHighlightStyle),
+    syntaxHighlighting(gitideaHighlightStyle),
     EditorState.readOnly.of(!editable),
     EditorView.editable.of(editable),
     embeddedEditorFocus,

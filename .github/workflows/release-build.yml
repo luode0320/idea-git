@@ -23,7 +23,7 @@ jobs:
     name: Build (${{ matrix.name }})
     environment: release
     env:
-      OPENIDEA_BUILD: ${{ github.sha }}
+      GITIDEA_BUILD: ${{ github.sha }}
     # A platform whose hosted runner is never acquired (GitHub's macOS arm64 pool is
     # regularly at capacity) fails the job before any step runs, and that must not block the
     # release. The job-level flag is a static value on purpose: `matrix` is not available here,
@@ -166,7 +166,7 @@ jobs:
           $version = $env:TAG -replace '^v', ''
           $asset = "GitIDEA_${version}_windows_${arch}_portable.zip"
           $dir = "target/$target/release"
-          $files = @("$dir/openidea.exe")
+          $files = @("$dir/gitidea.exe")
           if (Test-Path "$dir/WebView2Loader.dll") {
             $files += "$dir/WebView2Loader.dll"
           }

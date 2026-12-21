@@ -5,9 +5,9 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.example</groupId>
-  <artifactId>openidea-fixture-spring</artifactId>
+  <artifactId>gitidea-fixture-spring</artifactId>
   <version>0.1.0</version>
-  <description>OpenIDEA QA fixture: Spring beans, injection points, Spring AOP advice and event navigation</description>
+  <description>GitIDEA QA fixture: Spring beans, injection points, Spring AOP advice and event navigation</description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>

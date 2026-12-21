@@ -38,7 +38,7 @@ it("opens Git Branches without a mounted toolbar widget", () => {
 });
 
 it("opens Git Branches at the size it was last resized to", () => {
-  localStorage.setItem("openidea.vcs.branchesPopup.size", JSON.stringify({ w: 520, h: 600 }));
+  localStorage.setItem("gitidea.vcs.branchesPopup.size", JSON.stringify({ w: 520, h: 600 }));
   render(<BranchesPopupHost />);
   act(showBranchesPopup);
   const popup = screen.getByRole("dialog", { name: "Git Branches" });
@@ -47,7 +47,7 @@ it("opens Git Branches at the size it was last resized to", () => {
   fireEvent.pointerDown(screen.getByRole("separator", { name: "Resize" }), { button: 0, clientX: 0, clientY: 0 });
   fireEvent.pointerMove(window, { buttons: 1, clientX: 40, clientY: -100 });
   fireEvent.pointerUp(window);
-  expect(JSON.parse(localStorage.getItem("openidea.vcs.branchesPopup.size")!)).toEqual({ w: 560, h: 500 });
+  expect(JSON.parse(localStorage.getItem("gitidea.vcs.branchesPopup.size")!)).toEqual({ w: 560, h: 500 });
 });
 
 it("keeps the groups the user expanded per project across sessions", async () => {
@@ -73,7 +73,7 @@ it("keeps the groups the user expanded per project across sessions", async () =>
   });
   // A previous session expanded Remote, which is collapsed by default.
   localStorage.setItem(
-    "openidea.vcs.branchesPopup.expanded:/work/app",
+    "gitidea.vcs.branchesPopup.expanded:/work/app",
     JSON.stringify({ single: [["group:remote", true]], multi: [] }),
   );
   render(<BranchesPopupHost />);
@@ -84,7 +84,7 @@ it("keeps the groups the user expanded per project across sessions", async () =>
 
   fireEvent.click(screen.getByText("Local"));
   expect(screen.getByText("Local").closest("[aria-expanded]")).toHaveAttribute("aria-expanded", "false");
-  expect(JSON.parse(localStorage.getItem("openidea.vcs.branchesPopup.expanded:/work/app")!)).toEqual({
+  expect(JSON.parse(localStorage.getItem("gitidea.vcs.branchesPopup.expanded:/work/app")!)).toEqual({
     single: [
       ["group:remote", true],
       ["group:local", false],

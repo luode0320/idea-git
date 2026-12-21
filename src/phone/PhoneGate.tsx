@@ -271,7 +271,7 @@ export function PhoneGate({
             {screen.host ? (
               <T>Make sure the host is on. After it restarts, open one of its projects from the computer once.</T>
             ) : (
-              <T>Make sure OpenIDEA is running on the computer and it is online.</T>
+              <T>Make sure GitIDEA is running on the computer and it is online.</T>
             )}
           </p>
           <p className={styles.detail}>{screen.error}</p>
@@ -355,7 +355,7 @@ function PairScreen({
         setScanning(false);
         setFailed(
           e instanceof CameraDenied
-            ? t("OpenIDEA can't use the camera. Allow it in Settings, or paste the pairing code.")
+            ? t("GitIDEA can't use the camera. Allow it in Settings, or paste the pairing code.")
             : phoneError(e),
         );
       });
@@ -387,7 +387,7 @@ function PairScreen({
       </h1>
       <p className={styles.hint}>
         <T>
-          On the computer, open OpenIDEA and run Pair Mobile Device… Then scan its QR code, or paste its pairing code
+          On the computer, open GitIDEA and run Pair Mobile Device… Then scan its QR code, or paste its pairing code
           here.
         </T>
       </p>
@@ -395,7 +395,7 @@ function PairScreen({
         className={styles.code}
         value={code}
         onChange={(e) => setCode(e.target.value)}
-        placeholder="openidea-pair:…"
+        placeholder="gitidea-pair:…"
         aria-label={t("Pairing code")}
         enterKeyHint="go"
         autoCapitalize="off"

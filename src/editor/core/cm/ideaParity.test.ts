@@ -698,7 +698,7 @@ describe("overwrite mode", () => {
   it("replaces the characters after the caret, never the line break", () => {
     const v = make("ab|cd\nx", overwriteField);
     toggleOverwrite(v);
-    expect(v.dom.classList.contains("cm-openidea-blockCaret")).toBe(true);
+    expect(v.dom.classList.contains("cm-gitidea-blockCaret")).toBe(true);
     const type = (text: string) =>
       v.state
         .facet(EditorView.inputHandler)
@@ -741,7 +741,7 @@ describe("smooth caret", () => {
   };
   const measure = (v: EditorView) => (v as unknown as { measure(): void }).measure();
   const glides = (v: EditorView) =>
-    v.scrollDOM.querySelector(".cm-cursorLayer")!.classList.contains("cm-openidea-caretGlide");
+    v.scrollDOM.querySelector(".cm-cursorLayer")!.classList.contains("cm-gitidea-caretGlide");
   const pointer = (v: EditorView) => {
     const win = v.dom.ownerDocument.defaultView!;
     return {
@@ -758,8 +758,8 @@ describe("smooth caret", () => {
       "ab|c",
       caret({ smoothCaretBlinking: true, smoothCaretMovement: true, caretMovementStyle: "gliding" }),
     );
-    expect(v.dom.classList.contains("cm-openidea-smoothCaretBlink")).toBe(true);
-    expect(v.dom.classList.contains("cm-openidea-caretMotion-gliding")).toBe(true);
+    expect(v.dom.classList.contains("cm-gitidea-smoothCaretBlink")).toBe(true);
+    expect(v.dom.classList.contains("cm-gitidea-caretMotion-gliding")).toBe(true);
     const plain = make("ab|c", caret({ smoothCaretBlinking: false, smoothCaretMovement: false }));
     expect(plain.dom.className).not.toMatch(/smoothCaretBlink|caretMotion/);
   });
@@ -829,7 +829,7 @@ describe("smooth caret", () => {
     measure(v);
     expect(glides(v)).toBe(true);
     v.dispatch({ effects: slot.reconfigure([]) });
-    expect(layer.classList.contains("cm-openidea-caretGlide")).toBe(false);
+    expect(layer.classList.contains("cm-gitidea-caretGlide")).toBe(false);
   });
 
   it("keeps the caret in place when a drag starts before the click's measure runs", () => {

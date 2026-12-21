@@ -4,7 +4,7 @@ import { EditorState } from "@codemirror/state";
 import { highlightTree, tags as t, type Tag } from "@lezer/highlight";
 import { toggleComment } from "@codemirror/commands";
 import { findLanguageDescription, loadSupport } from "./languages";
-import { openideaHighlightStyle } from "./highlight";
+import { gitideaHighlightStyle } from "./highlight";
 
 const supports: Record<string, LanguageSupport> = {};
 
@@ -19,7 +19,7 @@ beforeAll(async () => {
 
 function tokens(mode: string, doc: string): { text: string; cls: string }[] {
   const out: { text: string; cls: string }[] = [];
-  highlightTree(supports[mode]!.language.parser.parse(doc), openideaHighlightStyle, (from, to, cls) => {
+  highlightTree(supports[mode]!.language.parser.parse(doc), gitideaHighlightStyle, (from, to, cls) => {
     out.push({ text: doc.slice(from, to), cls });
   });
   return out;
@@ -28,7 +28,7 @@ function tokens(mode: string, doc: string): { text: string; cls: string }[] {
 function expectTokens(mode: string, doc: string, expected: readonly (readonly [string, Tag])[]) {
   const got = tokens(mode, doc);
   for (const [text, tag] of expected) {
-    const cls = openideaHighlightStyle.style([tag]);
+    const cls = gitideaHighlightStyle.style([tag]);
     expect(cls, String(tag)).toBeTruthy();
     expect(got, text).toContainEqual({ text, cls });
   }
@@ -36,7 +36,7 @@ function expectTokens(mode: string, doc: string, expected: readonly (readonly [s
 
 /** No string-coloured token contains `text`: the literal's body is not one string. */
 function expectNotString(mode: string, doc: string, text: string) {
-  const string = openideaHighlightStyle.style([t.string]);
+  const string = gitideaHighlightStyle.style([t.string]);
   expect(tokens(mode, doc).filter((tok) => tok.cls === string && tok.text.includes(text))).toEqual([]);
 }
 
@@ -155,7 +155,7 @@ describe("template literal languages", () => {
 
   it("leaves other template literals strings", () => {
     const doc = "const a = `color: red;`;\nconst b = tag`query Q { a }`;\nconst c = /* note */ `SELECT 1`;";
-    const string = openideaHighlightStyle.style([t.string]);
+    const string = gitideaHighlightStyle.style([t.string]);
     for (const text of ["`color: red;`", "`query Q { a }`", "`SELECT 1`"])
       expect(tokens("JavaScript", doc)).toContainEqual({ text, cls: string });
   });
@@ -198,7 +198,7 @@ describe("template literal languages", () => {
     const parsed = (state: EditorState) => {
       const out: string[] = [];
       const tree = ensureSyntaxTree(state, state.doc.length, 5000)!;
-      highlightTree(tree, openideaHighlightStyle, (from, to, cls) =>
+      highlightTree(tree, gitideaHighlightStyle, (from, to, cls) =>
         out.push(`${from}:${state.sliceDoc(from, to)}:${cls}`),
       );
       return out;
@@ -233,7 +233,7 @@ describe("template literal languages", () => {
   ])("keeps other strings plain: %s", (doc) => {
     expect(tokens("Angular TypeScript", doc)).toContainEqual({
       text: "`.title { color: red; }`",
-      cls: openideaHighlightStyle.style([t.string]),
+      cls: gitideaHighlightStyle.style([t.string]),
     });
   });
 
@@ -247,7 +247,7 @@ describe("template literal languages", () => {
     state = state.update({ changes: { from: at, to: at + from.length, insert: to } }).state;
     const tree = ensureSyntaxTree(state, state.doc.length, 5000)!;
     const parsed: string[] = [];
-    highlightTree(tree, openideaHighlightStyle, (from, to) => parsed.push(state.sliceDoc(from, to)));
+    highlightTree(tree, gitideaHighlightStyle, (from, to) => parsed.push(state.sliceDoc(from, to)));
     expect(parsed).toContain(literal);
   });
 

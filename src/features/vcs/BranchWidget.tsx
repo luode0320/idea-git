@@ -207,7 +207,7 @@ const REPO_ACTIONS: PopupAction[] = [
   { id: "vcs.checkoutRevision", label: "Checkout Tag or Revision…", icon: "branch", group: "branch" },
 ];
 
-const OPTIONS_KEY = "openidea.vcs.branchesPopup.options";
+const OPTIONS_KEY = "gitidea.vcs.branchesPopup.options";
 
 interface PopupOptions {
   groupByPrefix: boolean;
@@ -234,9 +234,9 @@ function loadOptions(): PopupOptions {
 const usePopupOptions = create<PopupOptions>(loadOptions);
 
 /** The size the popup was last resized to, as IDEA keeps it across sessions. */
-const SIZE_KEY = "openidea.vcs.branchesPopup.size";
+const SIZE_KEY = "gitidea.vcs.branchesPopup.size";
 /** The same for a repository's branches opened from the multi-repository popup. */
-const REPO_SIZE_KEY = "openidea.vcs.branchesPopup.repoSize";
+const REPO_SIZE_KEY = "gitidea.vcs.branchesPopup.repoSize";
 
 function loadPopupSize(key = SIZE_KEY): { w: number; h: number } | null {
   try {
@@ -275,7 +275,7 @@ const useExpansion = create<{
   multi: ReadonlyMap<string, boolean>;
 }>(() => ({ root: null, single: new Map(), multi: new Map() }));
 
-const EXPANSION_KEY = "openidea.vcs.branchesPopup.expanded:";
+const EXPANSION_KEY = "gitidea.vcs.branchesPopup.expanded:";
 
 /** Switches to the expansion stored for the project at `root`. */
 function loadExpansion(root: string | null) {

@@ -1,6 +1,6 @@
 import { remoteLocation, useRemote } from "@/platform/remote";
 
-const KEY = "openidea.vcs.recentPushTargets:";
+const KEY = "gitidea.vcs.recentPushTargets:";
 const MAX_ENTRIES = 10;
 
 interface Entry {

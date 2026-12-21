@@ -1,5 +1,5 @@
 /**
- * The editor font's space width, published on the scroller as `--openidea-space`
+ * The editor font's space width, published on the scroller as `--gitidea-space`
  * for anything laid out in columns of indentation (indent guides, code lens rows,
  * rendered doc comments). A space is measured, not `ch`: in a proportional font it
  * is narrower than "0". The probe's text is fixed, so the value only changes with
@@ -10,7 +10,7 @@
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 
 /** One column of indentation, as a CSS length. */
-export const SPACE = "var(--openidea-space, 1ch)";
+export const SPACE = "var(--gitidea-space, 1ch)";
 
 const SAMPLE = 64;
 
@@ -36,7 +36,7 @@ export const spaceWidth = ViewPlugin.fromClass(
           const value = `${+width.toFixed(3)}px`;
           if (width <= 0 || value === this.written) return;
           this.written = value;
-          view.scrollDOM.style.setProperty("--openidea-space", value);
+          view.scrollDOM.style.setProperty("--gitidea-space", value);
         },
       });
     }
@@ -45,7 +45,7 @@ export const spaceWidth = ViewPlugin.fromClass(
     }
     destroy() {
       this.probe.remove();
-      this.view.scrollDOM.style.removeProperty("--openidea-space");
+      this.view.scrollDOM.style.removeProperty("--gitidea-space");
     }
   },
 );

@@ -78,7 +78,7 @@ export function pendingFileRefactorDialog(): FileRefactorRequest | null {
 // ---------------------------------------------------------------------------
 // Remembered options (IDEA keeps the last choice per dialog)
 
-const OPTIONS_KEY = "openidea.projectTree.refactorOptions";
+const OPTIONS_KEY = "gitidea.projectTree.refactorOptions";
 interface StoredOptions {
   openInEditor: boolean;
 }
@@ -377,7 +377,7 @@ function MoveDialog({ request }: { request: Extract<FileRefactorRequest, { kind:
   );
 }
 
-const COPY_OPEN_KEY = "openidea.projectTree.copyOpenInEditor";
+const COPY_OPEN_KEY = "gitidea.projectTree.copyOpenInEditor";
 const READ_DELAY_MS = 100;
 
 /** Names in `dir`; none for a folder still to create. */

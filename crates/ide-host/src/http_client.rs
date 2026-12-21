@@ -63,7 +63,7 @@ fn base_builder() -> IdeResult<reqwest::ClientBuilder> {
         .redirect(reqwest::redirect::Policy::default())
         .resolve_to_addrs("localhost", &loopback)
         .connect_timeout(Duration::from_secs(30))
-        .user_agent(concat!("OpenIDEA-HttpClient/", env!("CARGO_PKG_VERSION"))))
+        .user_agent(concat!("GitIDEA-HttpClient/", env!("CARGO_PKG_VERSION"))))
 }
 
 #[cfg(all(test, target_os = "macos"))]

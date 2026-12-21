@@ -7,7 +7,7 @@ async function openDiff(page: Page, mode: "split" | "unified") {
   await page.evaluate(
     async ({ mode, source, updated }) => {
       localStorage.setItem(
-        "openidea.vcs.diffOptions",
+        "gitidea.vcs.diffOptions",
         JSON.stringify({ mode, collapse: true, alignChanges: true, highlight: "words", syncScroll: true }),
       );
       const path = "/src/platform/actions.ts";

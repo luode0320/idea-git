@@ -5,7 +5,7 @@
  */
 import { PROJECT_COLOR_COUNT, projectColorSlotVars, projectColorVars } from "./projectColor";
 
-const KEY_PREFIX = "openidea.tabColor.v1:";
+const KEY_PREFIX = "gitidea.tabColor.v1:";
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
 
 function valid(value: string | null): string | null {

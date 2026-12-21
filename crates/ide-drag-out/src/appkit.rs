@@ -176,7 +176,7 @@ struct Ivars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OpenIdeaDragOutSource"]
+    #[name = "GitIdeaDragOutSource"]
     #[ivars = Ivars]
     struct DragSource;
 
@@ -214,7 +214,7 @@ struct PromiseDelegateIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = AnyThread]
-    #[name = "OpenIdeaFilePromiseDelegate"]
+    #[name = "GitIdeaFilePromiseDelegate"]
     #[ivars = PromiseDelegateIvars]
     struct PromiseDelegate;
 
@@ -272,7 +272,7 @@ struct PromiseUserInfoIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = AnyThread]
-    #[name = "OpenIdeaFilePromiseUserInfo"]
+    #[name = "GitIdeaFilePromiseUserInfo"]
     #[ivars = PromiseUserInfoIvars]
     struct PromiseUserInfo;
 

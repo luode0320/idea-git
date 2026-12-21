@@ -32,7 +32,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("Bookmarks tool window actions", () => {
   beforeEach(() => {
-    localStorage.removeItem("openidea.bookmarks.previewEnabled.v1");
+    localStorage.removeItem("gitidea.bookmarks.previewEnabled.v1");
     useBookmarks.setState({
       scope: "/p",
       lists: [{ id: "default", name: "Bookmarks" }],
@@ -52,7 +52,7 @@ describe("Bookmarks tool window actions", () => {
     const previewButton = screen.getByRole("button", { name: "Editor Preview" });
     expect(previewButton).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(previewButton);
-    expect(localStorage.getItem("openidea.bookmarks.previewEnabled.v1")).toBe("true");
+    expect(localStorage.getItem("gitidea.bookmarks.previewEnabled.v1")).toBe("true");
     expect(screen.queryByTestId("bookmark-preview")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Expand All" }));
     selectRow(/hello/);
@@ -61,7 +61,7 @@ describe("Bookmarks tool window actions", () => {
     selectRow(/Bookmarks/);
     expect(screen.queryByTestId("bookmark-preview")).not.toBeInTheDocument();
     fireEvent.click(previewButton);
-    expect(localStorage.getItem("openidea.bookmarks.previewEnabled.v1")).toBe("false");
+    expect(localStorage.getItem("gitidea.bookmarks.previewEnabled.v1")).toBe("false");
     expect(screen.queryByTestId("bookmark-preview")).not.toBeInTheDocument();
   });
 
@@ -95,14 +95,14 @@ describe("Bookmarks tool window actions", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Expand All" }));
     localStorage.setItem(
-      "openidea.bookmarks.v1:/other",
+      "gitidea.bookmarks.v1:/other",
       JSON.stringify([{ path: "/other/b.ts", line: 0, text: "another project", created: 4 }]),
     );
     try {
       act(() => loadBookmarks("/other"));
       expect(screen.getByRole("treeitem", { name: /^other/ })).toHaveAttribute("aria-expanded", "false");
     } finally {
-      localStorage.removeItem("openidea.bookmarks.v1:/other");
+      localStorage.removeItem("gitidea.bookmarks.v1:/other");
     }
   });
 

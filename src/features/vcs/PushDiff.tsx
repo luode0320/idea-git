@@ -8,15 +8,15 @@ import styles from "./common.module.css";
 
 const DiffEditor = lazyComponent(() => import("./DiffEditor").then((m) => m.DiffEditor));
 
-const PUSH_DIFF_SPLIT_KEY = "openidea.vcs.push.diffSplit";
-const PUSH_SIDES_SPLIT_KEY = "openidea.vcs.pushSides";
-const PUSH_STACKED_SPLIT_KEY = "openidea.vcs.push.stackedSplit";
+const PUSH_DIFF_SPLIT_KEY = "gitidea.vcs.push.diffSplit";
+const PUSH_SIDES_SPLIT_KEY = "gitidea.vcs.pushSides";
+const PUSH_STACKED_SPLIT_KEY = "gitidea.vcs.push.stackedSplit";
 const SIDE_LAYOUT = { commits: 50, changes: 50 };
 /**
  * Multi-repository rows carry a name, a branch, a remote and a target: give them the larger side,
  * saved apart from the single-repository dialog's split.
  */
-export const MULTI_REPO_SIDES = { layout: { commits: 60, changes: 40 }, storageKey: "openidea.vcs.multiPushSides" };
+export const MULTI_REPO_SIDES = { layout: { commits: 60, changes: 40 }, storageKey: "gitidea.vcs.multiPushSides" };
 const SIDES = { layout: SIDE_LAYOUT, storageKey: PUSH_SIDES_SPLIT_KEY };
 const STACKED_LAYOUT = { commits: 34, changes: 66 };
 

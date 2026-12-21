@@ -429,8 +429,8 @@ describe("editor font size actions", () => {
     const view = new EditorView({ state: EditorState.create({ extensions: [fontExtension(settings), fontZoom] }) });
     views.push(view);
     view.dispatch({ effects: setFontZoom.of(2) });
-    expect(view.dom.style.getPropertyValue("--openidea-editor-base-size")).toBe("13px");
-    expect(view.dom.style.getPropertyValue("--openidea-editor-font-size")).toContain("+ 2px");
+    expect(view.dom.style.getPropertyValue("--gitidea-editor-base-size")).toBe("13px");
+    expect(view.dom.style.getPropertyValue("--gitidea-editor-font-size")).toContain("+ 2px");
   });
 
   it("routes font size actions by focus even when another surface is hovered", async () => {
@@ -457,7 +457,7 @@ describe("editor font size actions", () => {
     });
 
     const releaseFrame = registerFontZoomSurface(iframe, (delta) =>
-      iframe.contentWindow?.postMessage({ tag: "openidea-view", fontZoomDelta: delta }, "*"),
+      iframe.contentWindow?.postMessage({ tag: "gitidea-view", fontZoomDelta: delta }, "*"),
     );
 
     const isolatedHost = document.createElement("div");
@@ -485,24 +485,24 @@ describe("editor font size actions", () => {
       expect(termZooms).toEqual([1, -1, 1]);
       iframe.focus();
       await executeAction("editor.increaseFontSize");
-      expect(posted).toEqual([{ tag: "openidea-view", fontZoomDelta: 1 }]);
+      expect(posted).toEqual([{ tag: "gitidea-view", fontZoomDelta: 1 }]);
       qsa.mockRestore();
 
       // Reset Font Size resets only the focused surface; Reset Font Size in All Editors resets non-isolated surfaces.
       await executeAction("editor.resetFontSize");
       expect(termZooms).toEqual([1, -1, 1]);
       expect(posted).toEqual([
-        { tag: "openidea-view", fontZoomDelta: 1 },
-        { tag: "openidea-view", fontZoomDelta: 0 },
+        { tag: "gitidea-view", fontZoomDelta: 1 },
+        { tag: "gitidea-view", fontZoomDelta: 0 },
       ]);
 
       await executeAction("editor.resetFontSizeAll");
       expect(termZooms).toEqual([1, -1, 1, 0]);
       expect(isolatedZooms).toEqual([]);
       expect(posted).toEqual([
-        { tag: "openidea-view", fontZoomDelta: 1 },
-        { tag: "openidea-view", fontZoomDelta: 0 },
-        { tag: "openidea-view", fontZoomDelta: 0 },
+        { tag: "gitidea-view", fontZoomDelta: 1 },
+        { tag: "gitidea-view", fontZoomDelta: 0 },
+        { tag: "gitidea-view", fontZoomDelta: 0 },
       ]);
 
       // Under wheelZoomScope: "all", Reset Font Size resets all editors and non-isolated surfaces,

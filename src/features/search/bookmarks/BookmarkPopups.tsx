@@ -209,7 +209,7 @@ export function bookmarkRows(
 
 const isSectionRow = (r: Row) => r.kind === "file";
 
-const BOOKMARK_POPUP_SIZE = "openidea.bookmarks.popupSize";
+const BOOKMARK_POPUP_SIZE = "gitidea.bookmarks.popupSize";
 const MIN_WIDTH = 340;
 const MIN_HEIGHT = 260;
 
@@ -317,7 +317,7 @@ function BookmarksPopup() {
       <SplitGroup
         elementRef={layout}
         orientation={stacked ? "vertical" : "horizontal"}
-        storageKey={stacked ? "openidea.bookmarks.popupStacked" : "openidea.bookmarks.popupSplit"}
+        storageKey={stacked ? "gitidea.bookmarks.popupStacked" : "gitidea.bookmarks.popupSplit"}
         className={styles.listBody}
       >
         <SplitPanel

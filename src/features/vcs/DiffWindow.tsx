@@ -43,10 +43,10 @@ import styles from "./common.module.css";
 const DiffEditor = lazyComponent(() => import("./DiffEditor").then((m) => m.DiffEditor));
 
 /** Opens `path` in the project window's editor (DiffEditor's "Jump to Source"). */
-const OPEN_SOURCE = "openidea://diff/open-source";
+const OPEN_SOURCE = "gitidea://diff/open-source";
 /** Opens a diff in an editor tab of the project window (IDEA's "Show Diff in Editor Tab"). */
-const OPEN_DIFF = "openidea://diff/open-diff";
-const LAUNCH_EVENT = "openidea://launch";
+const OPEN_DIFF = "gitidea://diff/open-diff";
+const LAUNCH_EVENT = "gitidea://launch";
 
 const useDiff = create<{
   data: DiffData | null;

@@ -228,7 +228,7 @@ fn restore_deleted_bytes(path: &Path, bytes: &[u8]) -> IdeResult<()> {
     let parent = path.parent().ok_or_else(|| IdeError::invalid("missing parent for deleted file"))?;
     // Publish only a complete file, and never replace a new file at that path.
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".undo.openidea-tmp-");
+    builder.prefix(".undo.gitidea-tmp-");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

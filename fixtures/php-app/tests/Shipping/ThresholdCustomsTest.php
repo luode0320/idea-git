@@ -18,6 +18,6 @@ it('sums the parcels of one store', function (): void {
         ->and($charges->feeCents)->toBe(500);
 });
 
-it('intentionally fails (set OPENIDEA_FAIL=1)', function (): void {
+it('intentionally fails (set GITIDEA_FAIL=1)', function (): void {
     expect(1)->toBe(2);
-})->skip(getenv('OPENIDEA_FAIL') !== '1', 'intentionally fails (set OPENIDEA_FAIL=1)');
+})->skip(getenv('GITIDEA_FAIL') !== '1', 'intentionally fails (set GITIDEA_FAIL=1)');

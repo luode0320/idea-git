@@ -19,8 +19,8 @@ test.describe("checkout", () => {
     });
   });
 
-  test("intentionally fails (set OPENIDEA_FAIL=1)", () => {
-    test.skip(!process.env.OPENIDEA_FAIL, "set OPENIDEA_FAIL=1");
+  test("intentionally fails (set GITIDEA_FAIL=1)", () => {
+    test.skip(!process.env.GITIDEA_FAIL, "set GITIDEA_FAIL=1");
     expect(shipping([lamp])).toBe(0);
   });
 });

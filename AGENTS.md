@@ -112,7 +112,7 @@
 - MCP 桥端口是动态的（9223–9322）。用 `pnpm dev:status` 查询，连接上报的端口，校验 identifier/cwd，并显式传入 `appIdentifier: <port>`。不要假定默认 MCP 会话属于当前 worktree。
 - 各 worktree 的 Cargo 输出目录保持独立；不要把 `CARGO_TARGET_DIR` 或 `target` 软链指向共享目录。
 - 每个 worktree 的首次构建都是冷的（数分钟），`cargo build` 输出约 9 GB；测试、clippy 与增量构建还要更多。避免在同一台机器上同时跑多个重构建。
-- 只停止为当前 worktree/会话启动的进程。绝不使用按进程名的大范围杀进程，如 `pkill openidea`。
+- 只停止为当前 worktree/会话启动的进程。绝不使用按进程名的大范围杀进程，如 `pkill gitidea`。
 - 完成后：停止该 worktree 的应用与 dev 会话，删除其构建产物，然后 `git worktree remove ../<name>`。
 
 ## 适用范围

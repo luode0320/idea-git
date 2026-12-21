@@ -1,5 +1,5 @@
 // Unlit shader that tints a texture and pulses it over time.
-Shader "OpenIDEA/Tint"
+Shader "GitIDEA/Tint"
 {
     Properties
     {

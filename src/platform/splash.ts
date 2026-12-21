@@ -24,7 +24,7 @@ const questions = new Set<Promise<unknown>>();
 
 /**
  * Keeps the splash up, past its time limit, until the user answers `question` in a dialog
- * shown over it: a window launched for an untrusted project (`openidea <path>`) asks
+ * shown over it: a window launched for an untrusted project (`gitidea <path>`) asks
  * before anything of the window shows, never over its Welcome screen.
  */
 export function askOverSplash(question: Promise<unknown>): void {
@@ -32,12 +32,12 @@ export function askOverSplash(question: Promise<unknown>): void {
   if (!el || el.classList.contains("splash-out")) return;
   el.classList.add("splash-under-dialogs");
   // The startup timeout (boot.js) doesn't count while the user takes their time to answer.
-  window.dispatchEvent(new Event("openidea:boot-question"));
+  window.dispatchEvent(new Event("gitidea:boot-question"));
   const answered: Promise<unknown> = question
     .catch(() => {})
     .finally(() => {
       questions.delete(answered);
-      window.dispatchEvent(new Event("openidea:boot-answer"));
+      window.dispatchEvent(new Event("gitidea:boot-answer"));
     });
   questions.add(answered);
 }
@@ -65,7 +65,7 @@ export function hideSplash(): void {
             setTimeout(() => {
               if (document.documentElement.dataset.boot === "failed") return;
               el.remove();
-              window.dispatchEvent(new Event("openidea:boot-ready"));
+              window.dispatchEvent(new Event("gitidea:boot-ready"));
             }, 200);
           },
           completeBar(el) ? FILL_MS : 0,

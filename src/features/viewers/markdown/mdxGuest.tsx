@@ -995,7 +995,7 @@ function applyGuestTheme(theme: { dark: boolean; vars: Record<string, string> },
   root.style.colorScheme = theme.dark ? "dark" : "light";
   const pairs: string[] = [];
   for (const [k, v] of Object.entries(theme.vars)) {
-    if (k.startsWith("--openidea-")) {
+    if (k.startsWith("--gitidea-")) {
       root.style.setProperty(k, v);
       pairs.push(`${k}=${v}`);
     }
@@ -1014,9 +1014,9 @@ function applyGuestTheme(theme: { dark: boolean; vars: Record<string, string> },
 function startSandboxGuest(): void {
   const mountEl = document.getElementById("mdx-mount");
   if (!mountEl) return;
-  const win = window as unknown as { __OPENIDEA_MDX_NONCE__?: unknown };
-  const initNonce = typeof win.__OPENIDEA_MDX_NONCE__ === "string" ? win.__OPENIDEA_MDX_NONCE__ : "";
-  delete win.__OPENIDEA_MDX_NONCE__;
+  const win = window as unknown as { __GITIDEA_MDX_NONCE__?: unknown };
+  const initNonce = typeof win.__GITIDEA_MDX_NONCE__ === "string" ? win.__GITIDEA_MDX_NONCE__ : "";
+  delete win.__GITIDEA_MDX_NONCE__;
 
   // Capture native APIs before any untrusted MDX module runs in this realm, so guest code cannot
   // patch them to forge link clicks or to reach the private MessagePort through an event object.
@@ -1250,7 +1250,7 @@ function startSandboxGuest(): void {
 
 if (
   typeof window !== "undefined" &&
-  (window as unknown as { __OPENIDEA_MDX_SANDBOX__?: boolean }).__OPENIDEA_MDX_SANDBOX__ === true
+  (window as unknown as { __GITIDEA_MDX_SANDBOX__?: boolean }).__GITIDEA_MDX_SANDBOX__ === true
 ) {
   startSandboxGuest();
 }

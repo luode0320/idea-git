@@ -98,7 +98,7 @@ describe("file nesting in the Project view", () => {
 
   it("persists the switch and rules across sessions", () => {
     setFileNestingConfig({ enabled: true, rules: DEFAULT_FILE_NESTING_RULES });
-    const stored = JSON.parse(localStorage.getItem("openidea.projectTree.fileNesting")!);
+    const stored = JSON.parse(localStorage.getItem("gitidea.projectTree.fileNesting")!);
     expect(stored).toEqual({ enabled: true, rules: DEFAULT_FILE_NESTING_RULES });
   });
 });

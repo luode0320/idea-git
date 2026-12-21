@@ -128,7 +128,7 @@ mod tests {
 
     fn request(args: &[&str]) -> Result<Request, String> {
         parse(
-            &std::iter::once("openidea").chain(args.iter().copied()).map(str::to_owned).collect::<Vec<_>>(),
+            &std::iter::once("gitidea").chain(args.iter().copied()).map(str::to_owned).collect::<Vec<_>>(),
             Path::new("/work"),
         )
     }
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn diff_paths_keep_flags_out_and_honor_end_of_options() {
         let args = |tail: &[&str]| {
-            std::iter::once("openidea").chain(tail.iter().copied()).map(str::to_owned).collect::<Vec<_>>()
+            std::iter::once("gitidea").chain(tail.iter().copied()).map(str::to_owned).collect::<Vec<_>>()
         };
         let cwd = Path::new("/work");
         assert_eq!(
@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn only_explicit_standalone_new_window_launches_request_a_new_window() {
         let requests_new_window_for = |tail: &[&str]| {
-            let args: Vec<_> = std::iter::once("openidea").chain(tail.iter().copied()).map(str::to_owned).collect();
+            let args: Vec<_> = std::iter::once("gitidea").chain(tail.iter().copied()).map(str::to_owned).collect();
             requests_new_window(&args)
         };
         assert!(requests_new_window_for(&["--new-window"]));
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn project_relative_file_is_independent_of_invocation_directory() {
         let project = std::env::temp_dir();
-        let args = vec!["openidea".into(), project.to_string_lossy().into_owned(), "--file=Assets/A.cs".into()];
+        let args = vec!["gitidea".into(), project.to_string_lossy().into_owned(), "--file=Assets/A.cs".into()];
         let r = parse(&args, Path::new("/unrelated")).unwrap();
         assert_eq!(r.path, Some(project.clone()));
         assert_eq!(r.file, Some(project.join("Assets/A.cs")));

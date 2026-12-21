@@ -120,7 +120,7 @@ describe("extractInlineTags", () => {
     const img = root.querySelector("img")!;
     expect(img.getAttribute("alt")).toBe("Foo");
     expect(img.hasAttribute("onerror")).toBe(false);
-    expect(root.querySelectorAll("code.cm-openidea-docLink")).toHaveLength(1);
+    expect(root.querySelectorAll("code.cm-gitidea-docLink")).toHaveLength(1);
     expect(root.querySelector("code")?.textContent).toBe("Bar");
   });
 

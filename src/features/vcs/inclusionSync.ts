@@ -13,8 +13,8 @@ import { useChangelists, withListDefaults } from "./changelists";
 import { useCommit, type CommitState, type ExcludedHunkLines } from "./commitStore";
 import { useVcs } from "./store";
 
-export const INCLUSION_EVENT = "openidea://vcs/inclusion";
-export const INCLUSION_REQUEST = "openidea://vcs/inclusion-request";
+export const INCLUSION_EVENT = "gitidea://vcs/inclusion";
+export const INCLUSION_REQUEST = "gitidea://vcs/inclusion-request";
 
 /** One file's inclusion; `null` fields are cleared (the default applies). */
 export interface InclusionEntry {

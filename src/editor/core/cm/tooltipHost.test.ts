@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { openideaTheme } from "./theme";
+import { gitideaTheme } from "./theme";
 
 let view: EditorView | null = null;
 afterEach(() => {
@@ -11,7 +11,7 @@ afterEach(() => {
 
 it("shrinks hover tooltip sections near the window edge instead of spilling past the popup", () => {
   view = new EditorView({
-    state: EditorState.create({ extensions: [openideaTheme] }),
+    state: EditorState.create({ extensions: [gitideaTheme] }),
     parent: document.body,
   });
   // The DOM CodeMirror builds: the hover host wraps one section per tooltip.

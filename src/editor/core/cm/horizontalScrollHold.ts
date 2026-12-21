@@ -17,7 +17,7 @@ export const horizontalScrollHold = [
 
       constructor(readonly view: EditorView) {
         this.spacer = document.createElement("div");
-        this.spacer.className = "cm-openidea-scrollHold";
+        this.spacer.className = "cm-gitidea-scrollHold";
         this.spacer.setAttribute("aria-hidden", "true");
         view.scrollDOM.appendChild(this.spacer);
         view.scrollDOM.addEventListener("scroll", this.onScroll, { passive: true });
@@ -53,7 +53,7 @@ export const horizontalScrollHold = [
     },
   ),
   EditorView.baseTheme({
-    ".cm-openidea-scrollHold": {
+    ".cm-gitidea-scrollHold": {
       position: "absolute",
       top: "0",
       width: "1px",

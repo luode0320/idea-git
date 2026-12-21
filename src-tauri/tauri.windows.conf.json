@@ -20,7 +20,7 @@
     "windows": {
       "wix": {
         "fragmentPaths": ["windows/update-relaunch.wxs"],
-        "componentGroupRefs": ["OpenIdeaUpdateRelaunch"]
+        "componentGroupRefs": ["GitIdeaUpdateRelaunch"]
       },
       "nsis": {
         "installMode": "both",

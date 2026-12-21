@@ -309,6 +309,6 @@ export function thymeleafSupport(): LanguageSupport {
   const base = html({ nestedAttributes: attributes, nestedLanguages: HTML_SCRIPT_TYPES });
   return new LanguageSupport(base.language, [
     base.support,
-    base.language.data.of({ openideaCompletion: thymeleafAttributeCompletion }),
+    base.language.data.of({ gitideaCompletion: thymeleafAttributeCompletion }),
   ]);
 }

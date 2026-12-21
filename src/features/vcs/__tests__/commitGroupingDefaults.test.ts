@@ -14,9 +14,9 @@ describe("Commit tool window grouping defaults", () => {
   });
 
   it("keeps a Directory choice the user already stored", async () => {
-    localStorage.setItem("openidea.vcs.groupByDir", "false");
+    localStorage.setItem("gitidea.vcs.groupByDir", "false");
     expect((await freshCommitStore()).groupByDir).toBe(false);
-    localStorage.setItem("openidea.vcs.groupByDir", "true");
+    localStorage.setItem("gitidea.vcs.groupByDir", "true");
     expect((await freshCommitStore()).groupByDir).toBe(true);
   });
 });

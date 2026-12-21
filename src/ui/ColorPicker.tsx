@@ -8,7 +8,7 @@ import { T } from "./T";
 import { fromHex, fromOpaqueHex, toHex6, toHex8, type Rgba } from "./colorPickerValues";
 import styles from "./ColorPicker.module.css";
 
-const RECENT_KEY = "openidea.colorPicker.recent.v1";
+const RECENT_KEY = "gitidea.colorPicker.recent.v1";
 const MAX_RECENT = 20;
 
 function readRecent(): string[] {

@@ -18,7 +18,7 @@ const tooltipSurface = {
 };
 
 const completionInsets = { edge: 4, padding: 6, icon: 16, gap: 6 };
-const lookupRowHeight = "max(var(--h-list-row), calc(var(--openidea-editor-font-size, var(--fs-code)) * 1.7))";
+const lookupRowHeight = "max(var(--h-list-row), calc(var(--gitidea-editor-font-size, var(--fs-code)) * 1.7))";
 
 const completionRowMetrics = {
   // Rows grow with the editor font size (lookup text uses the editor font, as typed text does).
@@ -52,13 +52,13 @@ const markdown = {
   ".cm-lsp-markdown a": { color: "var(--link)", textDecoration: "none", cursor: "pointer" },
   ".cm-lsp-markdown a:hover": { color: "var(--link-hover)", textDecoration: "underline" },
   ".cm-lsp-markdown code": {
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontWeight: "var(--fw-code, 400)",
     fontSize: "calc(var(--fs-small) + var(--documentation-font-zoom, 0px))",
     color: "var(--fg-emphasis)",
   },
   ".cm-lsp-markdown pre, .cm-lsp-code": {
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontWeight: "var(--fw-code, 400)",
     fontSize: "calc(var(--fs-ui) + var(--documentation-font-zoom, 0px))",
     lineHeight: "1.5",
@@ -93,7 +93,7 @@ function semanticAttributes(token: string, fallback: string) {
     color: `var(--syn-${token}, var(--syn-${fallback}))`,
     fontWeight: `var(--syn-${token}-bold, inherit)`,
     fontStyle: `var(--syn-${token}-italic, inherit)`,
-    "--openidea-token-bg": `var(--syn-${token}-bg, initial)`,
+    "--gitidea-token-bg": `var(--syn-${token}-bg, initial)`,
     textDecoration: `var(--syn-${token}-effect, none)`,
     WebkitTextDecoration: `var(--syn-${token}-effect, none)`,
     textDecorationThickness: `var(--syn-${token}-effect-thickness, auto)`,
@@ -112,7 +112,7 @@ function inheritedStyle(token: string, parent: string) {
     color: v("", "inherit"),
     fontWeight: v("-bold", "inherit"),
     fontStyle: v("-italic", "inherit"),
-    "--openidea-token-bg": v("-bg", "initial"),
+    "--gitidea-token-bg": v("-bg", "initial"),
     ...inlineTokenBackground,
     textDecoration: v("-effect", "none"),
     WebkitTextDecoration: v("-effect", "none"),
@@ -128,7 +128,7 @@ function fallbackStyle(token: string, parents: string[]) {
     color: v("", "inherit"),
     fontWeight: v("-bold", "inherit"),
     fontStyle: v("-italic", "inherit"),
-    "--openidea-token-bg": v("-bg", "initial"),
+    "--gitidea-token-bg": v("-bg", "initial"),
     ...inlineTokenBackground,
     textDecoration: v("-effect", "none"),
     WebkitTextDecoration: v("-effect", "none"),
@@ -157,7 +157,7 @@ function staticFieldStyle(tokens: string[]) {
     color: v([...chain, "property"], "", "inherit"),
     fontWeight: v([...chain, "property"], "-bold", "inherit"),
     fontStyle: v([...chain, "static"], "-italic", "italic"),
-    "--openidea-token-bg": v(chain, "-bg", "initial"),
+    "--gitidea-token-bg": v(chain, "-bg", "initial"),
     textDecoration: v(chain, "-effect", "none"),
     WebkitTextDecoration: v(chain, "-effect", "none"),
     textDecorationThickness: v(chain, "-effect-thickness", "auto"),
@@ -169,9 +169,9 @@ export const lspTheme = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete.cm-lsp-completion": {
     ...tooltipSurface,
     ...completionRowMetrics,
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontWeight: "var(--fw-code, 400)",
-    fontSize: "var(--openidea-editor-font-size, var(--fs-code))",
+    fontSize: "var(--gitidea-editor-font-size, var(--fs-code))",
     display: "flex",
     flexDirection: "column",
     width: "max-content",
@@ -180,7 +180,7 @@ export const lspTheme = EditorView.theme({
     // positions it outside it (see `positionCompletionInfo`). The footer rounds itself.
   },
   ".cm-tooltip.cm-tooltip-autocomplete.cm-lsp-completion > ul": {
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
     fontWeight: "var(--fw-code, 400)",
     minWidth: "0",
     maxWidth: "100%",
@@ -535,8 +535,8 @@ export const lspTheme = EditorView.theme({
     width: "max-content",
     maxWidth: "min(480px, 100vw)",
     overflow: "hidden",
-    fontFamily: "var(--openidea-editor-font, var(--font-mono))",
-    fontSize: "var(--openidea-editor-font-size, var(--fs-code))",
+    fontFamily: "var(--gitidea-editor-font, var(--font-mono))",
+    fontSize: "var(--gitidea-editor-font-size, var(--fs-code))",
     fontWeight: "var(--fw-code, 400)",
   },
   ".cm-lsp-inplace-suggestions": {
@@ -589,9 +589,9 @@ export const lspTheme = EditorView.theme({
   },
   // Above the sticky gutters (z-index 200).
   ".cm-lsp-bulb-gutter": { zIndex: "201", backgroundColor: "var(--bg-editor-gutter, var(--bg-editor))" },
-  ".cm-lsp-bulb .cm-openidea-icon": { display: "inline-flex", borderRadius: "var(--radius-small)", padding: "1px" },
-  ".cm-lsp-bulb:hover .cm-openidea-icon": { backgroundColor: "var(--bg-toolbar-hover)" },
-  ".cm-lsp-bulb .cm-lsp-bulb-fix-icon, .cm-lsp-bulb-fix .cm-openidea-icon:first-child": { display: "none" },
+  ".cm-lsp-bulb .cm-gitidea-icon": { display: "inline-flex", borderRadius: "var(--radius-small)", padding: "1px" },
+  ".cm-lsp-bulb:hover .cm-gitidea-icon": { backgroundColor: "var(--bg-toolbar-hover)" },
+  ".cm-lsp-bulb .cm-lsp-bulb-fix-icon, .cm-lsp-bulb-fix .cm-gitidea-icon:first-child": { display: "none" },
   ".cm-lsp-bulb-fix .cm-lsp-bulb-fix-icon": { display: "inline-flex" },
 
   // --- inlay hints (rounded grey chips) -------------------------------------
@@ -733,7 +733,7 @@ export const lspTheme = EditorView.theme({
     color: "var(--syn-static-property, var(--syn-property))",
     fontStyle: "var(--syn-static-property-italic, var(--syn-static-italic, italic))",
     fontWeight: "var(--syn-static-property-bold, var(--syn-property-bold, inherit))",
-    "--openidea-token-bg": "var(--syn-static-property-bg, initial)",
+    "--gitidea-token-bg": "var(--syn-static-property-bg, initial)",
     textDecoration: "var(--syn-static-property-effect, none)",
     WebkitTextDecoration: "var(--syn-static-property-effect, none)",
     textDecorationThickness: "var(--syn-static-property-effect-thickness, auto)",

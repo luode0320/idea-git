@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { contrastRatio, isColorValue, readTokens } from "../theme/contrast";
+import { contrastRatio, isColorValue, parseHex, readTokens } from "../theme/contrast";
 import { BUILTIN_THEMES } from "@/platform/themes";
 
 const css = readFileSync(`${process.cwd()}/src/styles/tokens.css`, "utf8");
@@ -109,6 +109,28 @@ describe("theme tokens", () => {
     );
     expect(failures(hc, ["--fg-subtle", "--fg-faint", ...SYNTAX, ...STATUS, ...VCS_TEXT], SURFACES, 4.5)).toEqual([]);
     expect(contrastRatio(hc["--fg-on-accent"]!, hc["--accent"]!)).toBeGreaterThanOrEqual(7);
+  });
+
+  it("unversioned files share the added green, ignored entries are grey and deleted stays red", () => {
+    for (const tokens of [dark, light, hc]) {
+      expect(tokens["--vcs-untracked"]).toBe(tokens["--vcs-added"]);
+      const rgb = parseHex(tokens["--vcs-ignored"] ?? "");
+      expect(rgb, "--vcs-ignored must be a hex colour").not.toBeNull();
+      const [r, g, b] = rgb!;
+      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(24);
+      const deleted = parseHex(tokens["--vcs-deleted"] ?? "");
+      expect(deleted, "--vcs-deleted must be a hex colour").not.toBeNull();
+      expect(tokens["--vcs-deleted"]).not.toBe(tokens["--vcs-ignored"]);
+      expect(Math.max(...deleted!) - Math.min(...deleted!)).toBeGreaterThan(24);
+    }
+    const shared = readTokens(css, ":root[data-color-theme]");
+    expect(shared["--vcs-untracked"]).toBe(shared["--vcs-added"]);
+    expect(shared["--vcs-ignored"]).toBe("var(--palette-muted)");
+    expect(shared["--vcs-deleted"]).toBe("var(--palette-orange)");
+    for (const selector of [":root[data-red-green]", ':root[data-theme="light"][data-red-green]']) {
+      const rg = readTokens(css, selector);
+      expect(rg["--vcs-untracked"]).toBe(rg["--vcs-added"]);
+    }
   });
 
   it("parses rules with selector lists", () => {

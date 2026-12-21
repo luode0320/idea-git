@@ -110,12 +110,12 @@ html[data-os="windows"] {
   --db-connected-ring: #1d6b1d;
   --info: #548af7;
 
-  /* vcs (FILESTATUS_* / gutter *_LINES_COLOR) */
+  /* vcs (FILESTATUS_* / gutter *_LINES_COLOR); ignored entries are neutral grey, unversioned files share added's green, deleted is red so it never reads as ignored */
   --vcs-modified: #70aeff;
   --vcs-added: #73bd79;
-  --vcs-deleted: #6f737a;
-  --vcs-untracked: #e88f89;
-  --vcs-ignored: #d69a6b;
+  --vcs-deleted: #f57e84;
+  --vcs-untracked: #73bd79;
+  --vcs-ignored: #73767c;
   --vcs-conflict: #de6a66;
   --gutter-modified: #375fad;
   --gutter-added: #549159;
@@ -674,9 +674,9 @@ html[data-os="windows"] {
   /* vcs */
   --vcs-modified: #0033b3;
   --vcs-added: #067d17;
-  --vcs-deleted: #6c707e;
-  --vcs-untracked: #b23247;
-  --vcs-ignored: #8c4f00;
+  --vcs-deleted: #b83a44;
+  --vcs-untracked: #067d17;
+  --vcs-ignored: #6c707e;
   --vcs-conflict: #de1b2e;
   --gutter-modified: #88adf7;
   --gutter-added: #7fc784;
@@ -1008,9 +1008,9 @@ html[data-os="windows"] {
 
   --vcs-modified: #92c3ff;
   --vcs-added: #8ed694;
-  --vcs-deleted: #a5a8ae;
-  --vcs-untracked: #ffaaa5;
-  --vcs-ignored: #e5b48c;
+  --vcs-deleted: #ff9b9f;
+  --vcs-untracked: #8ed694;
+  --vcs-ignored: #9fa2a9;
   --vcs-conflict: #ff8f8a;
   /* Repository colours: IDEA's high contrast theme is dark, so it keeps the dark values. */
   --repo-color-1: #865762;
@@ -1391,7 +1391,7 @@ html[data-os="windows"] {
   --syn-link: var(--palette-blue);
   --link-hover: var(--palette-cyan);
   --danger: var(--palette-red);
-  --vcs-untracked: var(--palette-red);
+  --vcs-untracked: var(--palette-green);
   --vcs-conflict: var(--palette-red);
   --gutter-deleted: var(--palette-red);
   --wave-error: var(--palette-red);
@@ -1401,14 +1401,14 @@ html[data-os="windows"] {
   --warning: var(--palette-yellow);
   --wave-warning: var(--palette-yellow);
   --fg-bulb: var(--palette-yellow);
-  --vcs-ignored: var(--palette-yellow);
+  --vcs-ignored: var(--palette-muted);
   --success: var(--palette-green);
   --vcs-added: var(--palette-green);
   --gutter-added: var(--palette-green);
   --db-connected: var(--palette-green);
   --bg-toggle-on: var(--palette-green);
   --db-connected-ring: var(--palette-green);
-  --vcs-deleted: var(--palette-muted);
+  --vcs-deleted: var(--palette-orange);
   --bg-search-match: color-mix(in srgb, var(--palette-yellow) 22%, var(--palette-bg));
   --bg-text-search-result: color-mix(in srgb, var(--palette-yellow) 22%, var(--palette-bg));
   --bg-search-match-current: color-mix(in srgb, var(--palette-yellow) 36%, var(--palette-bg));
@@ -1753,6 +1753,7 @@ html[data-os="windows"] {
 /* Red-green vision deficiency: additions in blue, modifications in amber instead of green / blue. */
 :root[data-red-green] {
   --vcs-added: #5ea4f2;
+  --vcs-untracked: #5ea4f2;
   --vcs-modified: #d6a24a;
   --gutter-added: #3f7fd0;
   --gutter-modified: #a37a2c;
@@ -1762,6 +1763,7 @@ html[data-os="windows"] {
 }
 :root[data-theme="light"][data-red-green] {
   --vcs-added: #0a5bd1;
+  --vcs-untracked: #0a5bd1;
   --vcs-modified: #8c5a00;
   --gutter-added: #7aaaf2;
   --gutter-modified: #e0b45a;

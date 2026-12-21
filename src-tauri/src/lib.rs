@@ -29,6 +29,8 @@ mod relaunch;
 mod system_notifications;
 
 mod state;
+#[cfg(any(windows, test))]
+mod taskbar_pins;
 mod theme_frame;
 #[cfg(target_os = "macos")]
 mod titlebar;
@@ -111,6 +113,8 @@ pub fn run() {
     // Before the first window: one taskbar identity for every launch path.
     jump_list::set_app_id(&context.config().identifier);
     logging::init(&context.config().identifier);
+    #[cfg(windows)]
+    taskbar_pins::migrate_legacy_pins(&context.config().identifier);
     ide_core::process::raise_open_file_limit();
     #[cfg(target_os = "linux")]
     linux_webkit::configure();

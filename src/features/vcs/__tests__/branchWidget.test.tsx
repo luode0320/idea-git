@@ -85,7 +85,7 @@ afterEach(() => {
 describe("Git toolbar repository", () => {
   it("uses the active file's counts and ranges even if both repositories share HEAD", async () => {
     editor.path = `${service}/diagram.png`;
-    render(<BranchWidget />);
+    render(<BranchWidget place="status" />);
     expect(await screen.findByLabelText("2 incoming commits")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("2 outgoing commits"));
     expect(useSyncCommits.getState().source).toMatchObject({
@@ -110,6 +110,8 @@ describe("Git toolbar repository", () => {
     const button = container.querySelector("[data-branches-widget]")!;
     await vi.waitFor(() => expect(button.textContent).toContain("feature/a-very-long-branch"));
     expect(button.textContent).not.toContain("service");
+    // 标题栏分支控件不再渲染内嵌同步标记，计数只留在 tooltip 和外部快捷图标上。
+    expect(button.querySelector("[data-sync-direction]")).toBeNull();
     expect(button.getAttribute("data-tooltip") ?? button.getAttribute("title") ?? "").toContain("Repository: service");
   });
 
@@ -117,15 +119,17 @@ describe("Git toolbar repository", () => {
     useVcs.setState({ branchRoot: null });
     const reply = deferred<ReturnType<typeof result>>();
     ipc.branchInfo.mockReturnValueOnce(reply.promise);
-    render(<BranchWidget />);
+    const { container } = render(<BranchWidget />);
+    const button = container.querySelector("[data-branches-widget]")!;
+    const tooltip = () => button.getAttribute("data-tooltip") ?? "";
     activateFile(`${service}/diagram.png`);
-    expect(await screen.findByLabelText("2 outgoing commits")).toBeInTheDocument();
+    await vi.waitFor(() => expect(ipc.branchInfo.mock.calls).toContainEqual([service]));
     await act(async () => reply.resolve(result(main)));
-    expect(screen.queryByLabelText("3 outgoing commits")).not.toBeInTheDocument();
+    expect(tooltip()).not.toContain("3 outgoing commits");
 
     ipc.branchInfo.mockResolvedValueOnce(result({ ...secondary, behind: 4 }));
     act(() => emitLocalIdeEvent({ type: "vcsChanged", root: primary }));
-    expect(await screen.findByLabelText("4 incoming commits")).toBeInTheDocument();
+    await vi.waitFor(() => expect(tooltip()).toContain("4 incoming"));
     expect(ipc.branchInfo.mock.calls).toEqual([[primary], [service], [service]]);
   });
 

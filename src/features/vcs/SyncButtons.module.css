@@ -1,0 +1,8 @@
+/* 标题栏同步快捷入口：与标题栏 .tool 同为 30px 方形、6px 圆角，静息无底，和分支控件同一套工具栏语言。
+   图标配色由 vcs-incoming（蓝）/ vcs-outgoing（绿）自带，与分支同步标记一致。 */
+.tool {
+  width: var(--titlebar-tool-button);
+  height: var(--titlebar-tool-button);
+  border-radius: var(--radius-toolbar-button);
+  color: var(--fg-secondary);
+}

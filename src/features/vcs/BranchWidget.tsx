@@ -173,8 +173,8 @@ export function BranchWidget({ place = "toolbar" }: { place?: BranchWidgetPlace 
         {branch.operation && !inProgress(branch.operation) && (
           <span className={styles.operation}>{branch.operation}</span>
         )}
-        {/* Like IDEA's widget: icons only; counts are in the tooltip. */}
-        <BranchSync behind={branch.behind} ahead={ahead} unfetched={!!pending} showCounts={false} onSelect={openSync} />
+        {/* 标题栏分支控件不再内嵌同步标记，由外部的更新项目 / 推送快捷入口承担；状态栏与弹窗保留标记。 */}
+        {!toolbar && <BranchSync behind={branch.behind} ahead={ahead} unfetched={!!pending} onSelect={openSync} />}
         {toolbar && <Icon name="chevron-down" size={16} className={styles.widgetChevron} />}
       </BarButton>
     </>

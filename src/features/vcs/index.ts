@@ -53,6 +53,7 @@ import {
   useBranchesPopup,
 } from "./BranchWidget";
 import { SyncCommitsPopupHost } from "./SyncCommitsPopup";
+import { PushButton, UpdateProjectButton } from "./SyncButtons";
 import { clearUnstashConflictNotices, showConflictsDialog } from "./conflictsUi";
 import { registerCompareActions } from "./compare";
 import { activateDiffViewer } from "./diffViewer";
@@ -143,6 +144,22 @@ function trackTitleItem(): () => void {
           align: "left",
           priority: 10,
           component: BranchWidget,
+        }),
+        registerTitleItem({
+          id: "vcs.updateButton",
+          title: "Update Project",
+          icon: "git-pull",
+          align: "left",
+          priority: 12,
+          component: UpdateProjectButton,
+        }),
+        registerTitleItem({
+          id: "vcs.pushButton",
+          title: "Push",
+          icon: "git-push",
+          align: "left",
+          priority: 13,
+          component: PushButton,
         }),
         registerStatusItem({ ...STATUS_BRANCH_WIDGET, align: "right", priority: 60, component: StatusBranchWidget }),
       ];

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "GitIDEA",
-  "version": "0.1.70",
+  "version": "0.1.71",
   "identifier": "ai.l0ng.gitidea",
   "build": {
     "beforeDevCommand": "pnpm dev",

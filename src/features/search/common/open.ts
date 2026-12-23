@@ -1,5 +1,5 @@
 import { maybeEditorService, notifications, type OpenOptions } from "@/workbench/contributions";
-import { basename, dirname, relativePath, useProject } from "@/platform/project";
+import { basename, relativePath, useProject } from "@/platform/project";
 
 export interface Position {
   line: number;
@@ -58,7 +58,7 @@ export function relDir(rel: string): string {
   return i < 0 ? "" : rel.slice(0, i);
 }
 
-export { basename, dirname };
+export { basename };
 
 export function loadJson<T>(key: string, fallback: T): T {
   try {

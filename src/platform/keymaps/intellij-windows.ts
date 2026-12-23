@@ -307,7 +307,6 @@ export const intellijWindows: Record<string, string[]> = {
 
   // Tool windows
   "toolwindow.project": ["Alt+1"],
-  "toolwindow.bookmarks": ["Alt+2"],
   "toolwindow.find": ["Alt+3"],
   "toolwindow.structure": ["Alt+7"],
   "toolwindow.git": ["Alt+9"],

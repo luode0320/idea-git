@@ -1,14 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildBookmarkTree } from "../bookmarks/BookmarksView";
 import {
   DEFAULT_LIST_ID,
   createList,
-  deleteList,
   loadBookmarks,
-  moveBookmarks,
   renameList,
   renamePathBookmarks,
-  setDefaultList,
   toggleBookmark,
   togglePathBookmarks,
   updateBookmarkData,
@@ -38,30 +34,6 @@ describe("bookmark lists", () => {
     expect(renameList(d, id, "Later").lists[1]!.name).toBe("Later");
   });
 
-  it("moves bookmarks between lists and changes the default", () => {
-    const { data: d0, id } = createList(data(), "Two");
-    let d = togglePathBookmarks(d0, [{ path: "/p/src", dir: true }], 5);
-    d = moveBookmarks(d, [{ path: "/p/a.ts", line: 1 }, { path: "/p/src" }], id);
-    expect(d.items[0]!.list).toBe(id);
-    expect(d.paths[0]!.list).toBe(id);
-    // Unknown target lists are ignored.
-    expect(moveBookmarks(d, [{ path: "/p/src" }], "nope")).toBe(d);
-    d = setDefaultList(d, id);
-    expect(d.defaultList).toBe(id);
-    d = togglePathBookmarks(d, [{ path: "/p/b.ts", dir: false }], 6);
-    expect(d.paths.find((p) => p.path === "/p/b.ts")!.list).toBe(id);
-  });
-
-  it("deletes a list with its bookmarks, keeping a default", () => {
-    const { data: d0, id } = createList(data(), "Two");
-    const d = deleteList(setDefaultList(moveBookmarks(d0, [{ path: "/p/a.ts", line: 1 }], id), id), id, "p");
-    expect(d.items).toEqual([]);
-    expect(d.lists.map((l) => l.id)).toEqual([DEFAULT_LIST_ID]);
-    expect(d.defaultList).toBe(DEFAULT_LIST_ID);
-    const last = deleteList(d, DEFAULT_LIST_ID, "fresh");
-    expect(last.lists).toEqual([{ id: DEFAULT_LIST_ID, name: "fresh" }]);
-  });
-
   it("toggles file / folder bookmarks together and follows removals", () => {
     let d = togglePathBookmarks(data(), [{ path: "/p/x.ts", dir: false }], 1);
     d = togglePathBookmarks(
@@ -81,22 +53,6 @@ describe("bookmark lists", () => {
     const paths = togglePathBookmarks(data(), [{ path: "/p/dir/f.ts", dir: false }]).paths;
     expect(renamePathBookmarks(paths, "/p/dir", "/p/new").map((p) => p.path)).toEqual(["/p/new/f.ts"]);
     expect(renamePathBookmarks(paths, "/p/dir", null)).toEqual([]);
-  });
-
-  it("groups a list's folders, bookmarked files and line bookmarks", () => {
-    const d = togglePathBookmarks(
-      data(),
-      [
-        { path: "/p/a.ts", dir: false },
-        { path: "/p/lib", dir: true },
-      ],
-      1,
-    );
-    const [list] = buildBookmarkTree(d);
-    expect(list).toMatchObject({ kind: "list", isDefault: true, count: 3 });
-    const children = list!.kind === "list" ? list!.children : [];
-    expect(children.map((n) => n.kind)).toEqual(["folder", "file"]);
-    expect(children[1]).toMatchObject({ kind: "file", bookmarked: true });
   });
 });
 
@@ -120,7 +76,7 @@ describe("bookmark list persistence", () => {
     updateBookmarkData((d) => {
       const made = createList(d, "Two");
       id = made.id;
-      return togglePathBookmarks(setDefaultList(made.data, made.id), [{ path: "/q/f", dir: false }]);
+      return togglePathBookmarks({ ...made.data, defaultList: made.id }, [{ path: "/q/f", dir: false }]);
     });
     updateBookmarks((l) => toggleBookmark(l, "/q/a", 0, "x"));
     loadBookmarks("/other");

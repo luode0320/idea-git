@@ -431,13 +431,7 @@ function ListNameDialog() {
     if (error) return;
     close();
     if (current) return updateBookmarkData((d) => renameList(d, current.id, name));
-    let id = "";
-    updateBookmarkData((d) => {
-      const made = createList(d, name);
-      id = made.id;
-      return made.data;
-    });
-    naming.then?.(id);
+    updateBookmarkData((d) => createList(d, name).data);
   };
   const buttons: DialogButton[] = [
     { label: "Cancel", role: "cancel" },

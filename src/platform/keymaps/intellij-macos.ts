@@ -306,7 +306,6 @@ export const intellijMacos: Record<string, string[]> = {
 
   // Tool windows
   "toolwindow.project": ["Meta+1"],
-  "toolwindow.bookmarks": ["Meta+2"],
   "toolwindow.find": ["Meta+3"],
   "toolwindow.structure": ["Meta+7"],
   "toolwindow.git": ["Meta+9"],

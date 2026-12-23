@@ -44,7 +44,6 @@ export function isMnemonic(c: unknown): c is string {
 const KEY_PREFIX = "gitidea.bookmarks.v1:";
 /** Lists and file / folder bookmarks; line bookmarks stay under `KEY_PREFIX` (readable by older versions). */
 const LISTS_PREFIX = "gitidea.bookmarkLists.v1:";
-export const BOOKMARK_PREVIEW_KEY = "gitidea.bookmarks.previewEnabled.v1";
 export const DEFAULT_LIST_ID = "default";
 
 // --- pure helpers -----------------------------------------------------------
@@ -254,37 +253,6 @@ export function renameList(data: BookmarkData, id: string, name: string): Bookma
   return { ...data, lists: data.lists.map((l) => (l.id === id ? { ...l, name: name.trim() } : l)) };
 }
 
-export function setDefaultList(data: BookmarkData, id: string): BookmarkData {
-  return data.lists.some((l) => l.id === id) ? { ...data, defaultList: id } : data;
-}
-
-/** Deletes a list with its bookmarks; the default moves to the first remaining list (a fresh one when none). */
-export function deleteList(data: BookmarkData, id: string, fallbackName: string): BookmarkData {
-  const lists = data.lists.filter((l) => l.id !== id);
-  const next: BookmarkData = {
-    items: data.items.filter((b) => b.list !== id),
-    paths: data.paths.filter((b) => b.list !== id),
-    lists: lists.length ? lists : [{ id: DEFAULT_LIST_ID, name: fallbackName }],
-    defaultList: data.defaultList,
-  };
-  if (!next.lists.some((l) => l.id === next.defaultList)) next.defaultList = next.lists[0]!.id;
-  return next;
-}
-
-/** Identifies a bookmark for moving: a line (`path` + `line`) or a file / folder (`path`). */
-export type BookmarkRef = { path: string; line?: number };
-
-export function moveBookmarks(data: BookmarkData, refs: readonly BookmarkRef[], to: string): BookmarkData {
-  if (!data.lists.some((l) => l.id === to)) return data;
-  const lines = new Set(refs.filter((r) => r.line !== undefined).map((r) => `${r.path}\u0000${r.line}`));
-  const paths = new Set(refs.filter((r) => r.line === undefined).map((r) => r.path));
-  return {
-    ...data,
-    items: data.items.map((b) => (lines.has(`${b.path}\u0000${b.line}`) ? { ...b, list: to } : b)),
-    paths: data.paths.map((b) => (paths.has(b.path) ? { ...b, list: to } : b)),
-  };
-}
-
 export function renamePathBookmarks(list: readonly PathBookmark[], from: string, to: string | null): PathBookmark[] {
   const out: PathBookmark[] = [];
   for (const b of list) {
@@ -341,52 +309,6 @@ const EMPTY: BookmarkData = {
 
 export const useBookmarks = create<BookmarksState>(() => ({ scope: null, ...EMPTY }));
 
-/** The tree's selection and expansion, shared with the toolbar; Editor Preview is remembered. */
-export const useBookmarkTreeState = create<{
-  selected: ReadonlySet<string>;
-  expanded: ReadonlySet<string>;
-  showPreview: boolean;
-}>(() => ({
-  selected: new Set(),
-  expanded: new Set(),
-  showPreview: loadJson(BOOKMARK_PREVIEW_KEY, false),
-}));
-
-useBookmarks.subscribe((s, prev) => {
-  if (s.scope !== prev.scope) {
-    useBookmarkTreeState.setState({ selected: new Set(), expanded: new Set() });
-    return;
-  }
-  const keys: string[] = [];
-  if (s.items !== prev.items)
-    for (const b of addedBookmarks(prev.items, s.items, (b) => `${b.path}:${b.line}`))
-      keys.push(`l:${b.list}`, `f:${b.list}:${b.path}`);
-  if (s.paths !== prev.paths)
-    for (const p of addedBookmarks(prev.paths, s.paths, (b) => b.path)) keys.push(`l:${p.list}`);
-  if (!keys.length) return;
-  const { expanded } = useBookmarkTreeState.getState();
-  if (keys.every((k) => expanded.has(k))) return;
-  useBookmarkTreeState.setState({ expanded: new Set([...expanded, ...keys]) });
-});
-
-function addedBookmarks<T extends { created: number }>(previous: T[], current: T[], key: (b: T) => string): T[] {
-  const previousAt = new Map(previous.map((b) => [key(b), b.created]));
-  const currentAt = new Map(current.map((b) => [key(b), b.created]));
-  // A rename or line edit preserves the creation time. Match unchanged locations first since two bookmarks can
-  // share a timestamp.
-  const relocated = new Map<number, number>();
-  for (const b of previous) {
-    if (currentAt.get(key(b)) !== b.created) relocated.set(b.created, (relocated.get(b.created) ?? 0) + 1);
-  }
-  return current.filter((b) => {
-    if (previousAt.get(key(b)) === b.created) return false;
-    const remaining = relocated.get(b.created) ?? 0;
-    if (remaining === 0) return true;
-    relocated.set(b.created, remaining - 1);
-    return false;
-  });
-}
-
 export function loadBookmarks(scope: string | null) {
   if (!scope) return useBookmarks.setState({ scope, ...EMPTY });
   const items = sanitize(loadJson<unknown>(KEY_PREFIX + scope, []));
@@ -437,8 +359,8 @@ interface BookmarkPopupsState {
   list: boolean;
   /** Edit Description dialog (F2 in the Bookmarks view / popup). */
   editing: { path: string; line: number } | null;
-  /** New / rename bookmark list dialog; `then` receives the new list's id. */
-  naming: { listId?: string; then?: (id: string) => void } | null;
+  /** New / rename bookmark list dialog. */
+  naming: { listId?: string } | null;
 }
 
 export const useBookmarkPopups = create<BookmarkPopupsState>(() => ({

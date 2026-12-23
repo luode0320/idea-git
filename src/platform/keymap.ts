@@ -910,7 +910,6 @@ export const FORWARDABLE_ACTIONS: ReadonlySet<string> = new Set([
   "toolwindow.project",
   "toolwindow.structure",
   "toolwindow.find",
-  "toolwindow.bookmarks",
   "toolwindow.git",
   "toolwindow.commit",
   "toolwindow.hideActive",

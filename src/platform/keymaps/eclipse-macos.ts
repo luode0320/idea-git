@@ -134,7 +134,6 @@ export const eclipseMacos: Record<string, string[]> = {
   "navigate.findAction": ["Meta+3"],
   "vcs.rollback": ["Ctrl+Shift+Alt+Z"],
   "toolwindow.project": [],
-  "toolwindow.bookmarks": [],
   "toolwindow.find": ["Alt+Meta+Q S"],
   "code.foldSelection": [],
   "code.collapseBlock": [],

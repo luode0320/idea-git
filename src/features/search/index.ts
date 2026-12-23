@@ -2,7 +2,7 @@
  * Search & navigation: Recent Files / Recent Locations and bookmarks.
  */
 import { EditorView } from "@codemirror/view";
-import { lazyComponent, lazyWhen } from "@/ui";
+import { lazyWhen } from "@/ui";
 import { activeEditor, focusedCellEditor, registerEditorContribution } from "@/editor/api";
 import { executeAction, registerActions } from "@/platform/actions";
 import { onFilesMoved, pendingFileMoves } from "@/platform/fileOps";
@@ -11,7 +11,7 @@ import { shortcutLabel } from "@/platform/keymap";
 import { isSameOrInside } from "@/platform/paths";
 import { useProject } from "@/platform/project";
 import { isVirtualUri } from "@/platform/virtualDocs";
-import { maybeEditorService, registerMenuGroup, registerOverlay, registerToolWindow } from "@/workbench/contributions";
+import { maybeEditorService, registerMenuGroup, registerOverlay } from "@/workbench/contributions";
 import { BookmarkPopupsOverlay } from "./bookmarks/BookmarkPopups";
 import { bookmarkGutter } from "./bookmarks/gutter";
 import {
@@ -158,20 +158,6 @@ export function activate(): void | (() => void) {
       }),
     }),
     registerOverlay({ id: "search.bookmarks", component: BookmarkPopupsOverlay }),
-
-    registerToolWindow({
-      id: "bookmarks",
-      title: "Bookmarks",
-      icon: "toolwindow-bookmarks",
-      // Left Bottom (split), as in IDEA.
-      anchor: "left",
-      secondary: true,
-      order: 30,
-      stripe: "onUse",
-      component: lazyComponent(() => import("./bookmarks/BookmarksView").then((m) => m.BookmarksView)),
-      headerActions: lazyComponent(() => import("./bookmarks/BookmarksView").then((m) => m.BookmarksActions)),
-      useBadge: () => null,
-    }),
 
     registerEditorContribution({
       id: "search.bookmarks",
@@ -359,7 +345,7 @@ export function activate(): void | (() => void) {
         },
       ]),
       {
-        // ⌘F3 opens the Bookmarks popup, as IDEA; the tool window stays on its own shortcut.
+        // ⌘F3 opens the Bookmarks popup, as in IDEA.
         id: "navigate.showBookmarks",
         title: "Show Bookmarks",
         category: "Bookmarks",

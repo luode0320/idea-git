@@ -337,7 +337,6 @@ export const vscodeMacos: Record<string, string[]> = {
 
   // Views / panels
   "toolwindow.project": ["Meta+Shift+E"],
-  "toolwindow.bookmarks": [],
   "toolwindow.find": [],
   "toolwindow.structure": [],
   "toolwindow.git": ["Ctrl+Shift+G"],

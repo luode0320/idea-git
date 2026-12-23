@@ -14,12 +14,10 @@ interface StripeSize {
   names?: boolean;
 }
 
-interface Stripes extends Record<StripeSide, StripeSize> {
-  moreSide: StripeSide;
-}
+type Stripes = Record<StripeSide, StripeSize>;
 
 function readStripes(): Stripes {
-  const out: Stripes = { left: { width: STRIPE_DEFAULT }, right: { width: STRIPE_DEFAULT }, moreSide: "left" };
+  const out: Stripes = { left: { width: STRIPE_DEFAULT }, right: { width: STRIPE_DEFAULT } };
   try {
     const raw = JSON.parse(localStorage.getItem(STRIPE_KEY) ?? "null");
     for (const side of ["left", "right"] as const) {
@@ -27,7 +25,6 @@ function readStripes(): Stripes {
       if (typeof v?.width === "number") out[side].width = Math.min(STRIPE_MAX, Math.max(STRIPE_MIN, v.width));
       if (typeof v?.names === "boolean") out[side].names = v.names;
     }
-    if (raw?.moreSide === "right") out.moreSide = "right";
   } catch {
     /* storage unavailable */
   }
@@ -54,8 +51,4 @@ export function resetStripeNames() {
   const s = useStripes.getState();
   if (s.left.names === undefined && s.right.names === undefined) return;
   saveStripes({ left: { width: s.left.width }, right: { width: s.right.width } });
-}
-
-export function toggleMoreToolWindowsSide() {
-  saveStripes({ moreSide: useStripes.getState().moreSide === "left" ? "right" : "left" });
 }

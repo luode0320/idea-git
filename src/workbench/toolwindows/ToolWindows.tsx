@@ -15,7 +15,6 @@ import {
 } from "react";
 import clsx from "clsx";
 import { create } from "zustand";
-import { toolWindowApplies, useToolWindowAvailability } from "./availability";
 import { call, commands } from "@/platform/ipc";
 import { shortcutLabel } from "@/platform/keymap";
 import { useProject } from "@/platform/project";
@@ -57,7 +56,6 @@ import {
   removeFromStripe,
   setToolWindowSize,
   setToolWindowSplit,
-  showToolWindow,
   SLOTS,
   slotAnchor,
   slotOf,
@@ -501,63 +499,6 @@ function StripeButton({
   );
 }
 
-/** Stripe "…": tool windows without a stripe button; opening one adds its button (IDEA). */
-function StripeMore({ side, windows }: { side: StripeSide; windows: ToolWindowContribution[] }) {
-  const iconSize = useChromeIconSize();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLButtonElement>(null);
-  const items = useMemo<MenuItem[]>(
-    () =>
-      [...windows]
-        .sort((a, b) => a.title.localeCompare(b.title))
-        .map((w) => ({
-          id: w.id,
-          label: w.title,
-          verbatim: w.verbatim,
-          icon: w.icon,
-          shortcut: shortcutLabel(`toolwindow.${w.id}`),
-          run: () => showToolWindow(w.id, true),
-        })),
-    [windows],
-  );
-  return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        className={clsx(styles.stripeButton, styles.stripeMore)}
-        aria-label={tx("More Tool Windows")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setOpen(false);
-          showContextMenu(e, [
-            {
-              kind: "action",
-              action: "toolwindow.moveMore",
-              label: side === "left" ? "Move to Right" : "Move to Left",
-            },
-          ]);
-        }}
-        data-tooltip-stripe={side}
-        {...tooltipAttrs("More Tool Windows")}
-      >
-        <Icon name="more-horizontal" size={iconSize} />
-      </button>
-      <Menu
-        open={open}
-        onClose={() => setOpen(false)}
-        anchor={ref}
-        items={items}
-        placement={side === "left" ? "right-start" : "left-start"}
-        aria-label="Tool windows"
-      />
-    </>
-  );
-}
-
 function onStripeKeyDown(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
   const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
@@ -591,10 +532,6 @@ export function ToolWindowStripe({
   const primary = inSlot(side);
   const split = inSlot(`${side}-split`);
   const lower = inSlot(lowerSlot(side));
-  const moreSide = useStripes((s) => s.moreSide);
-  const unavailable = useToolWindowAvailability((s) => s.unavailable);
-  // Windows the project doesn't use (.NET elsewhere) aren't offered; a button the user kept stays.
-  const moreWindows = windows.filter((w) => !onStripe.includes(w) && toolWindowApplies(w, unavailable));
   const focused = useToolWindowLayout((s) => s.focused);
   const drop = useStripeDrag((s) => s.drop);
   // Show the separator between primary and split windows whenever both have buttons, and while dragging as a drop target.
@@ -634,7 +571,6 @@ export function ToolWindowStripe({
       {renderGroup(side, primary)}
       {showSeparator && <div className={styles.stripeSeparator} data-stripe-separator="" role="separator" />}
       {(split.length > 0 || dragging) && renderGroup(`${side}-split`, split)}
-      {side === moreSide && <StripeMore side={side} windows={moreWindows} />}
       {side === "left" && <ProjectWindowRail showNames={showNames} />}
       <div className={styles.stripeSpacer} data-stripe-spacer="" />
       {renderGroup(lowerSlot(side), lower)}
@@ -1355,12 +1291,11 @@ export function ToolWindowLayout({ editor }: { editor: ReactNode }) {
   );
   const sizes = useToolWindowLayout((s) => s.sizes);
   const stripeButtons = useToolWindowLayout((s) => s.stripeButtons);
-  // Keep the overflow button reachable and show empty stripes as drop targets while dragging.
+  // Show empty stripes as drop targets while dragging.
   const dragging = useStripeDrag((s) => !!s.id);
   const showStripe = (side: StripeSide) =>
     bars &&
-    (stripes.moreSide === side ||
-      dragging ||
+    (dragging ||
       windows.some((w) => {
         const slot = slotOf(w);
         return (

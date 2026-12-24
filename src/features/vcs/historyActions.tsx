@@ -1,5 +1,6 @@
 import { writeClipboardText } from "@/platform/clipboard";
 import { gateByVcsKind } from "./vcsKind";
+import { restoreSavedChanges } from "./savedChanges";
 import { useBookmarkPopups } from "@/features/search/bookmarks/store";
 import { commitBookmarkPath, parseCommitBookmark } from "./logBookmarks";
 import { canApplyCommits, commitKey, commitRepo } from "./multiRoot";
@@ -377,6 +378,17 @@ export function registerHistoryActions(): () => void {
       when: VCS,
       keywords: ["git reset"],
       run: () => showResetDialog(),
+    },
+
+    {
+      id: "vcs.restoreSavedChanges",
+      title: "Restore Saved Local Changes",
+      category: "Git",
+      when: VCS,
+      run: ({ arg }) => {
+        const target = arg as { repo?: string | null } | undefined;
+        void restoreSavedChanges(target?.repo ?? null);
+      },
     },
 
     // --- Git Log toolbar ---

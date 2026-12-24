@@ -1515,13 +1515,81 @@ fn affected_tree_files(r: &Repo, base: &str, target: &str, include_staged: bool)
         if include_staged && !entry.starts_with(' ') {
             return Some(path.to_owned());
         }
-        let prefix = format!("{path}/");
-        let incoming = changed.contains(path)
-            || path.match_indices('/').any(|(i, _)| changed.contains(&path[..i]))
-            || changed.range(prefix.as_str()..).next().is_some_and(|changed| changed.starts_with(&prefix));
-        incoming.then(|| path.to_owned())
+        overlaps(&changed, path).then(|| path.to_owned())
     });
     Ok(affected.collect())
+}
+
+/// Whether any changed path is `path`, one of its ancestors, or inside it.
+fn overlaps<S: std::borrow::Borrow<str> + Ord>(changed: &BTreeSet<S>, path: &str) -> bool {
+    let prefix = format!("{path}/");
+    changed.contains(path)
+        || path.match_indices('/').any(|(i, _)| changed.contains(&path[..i]))
+        || changed.iter().any(|changed| std::borrow::Borrow::<str>::borrow(changed).starts_with(&prefix))
+}
+
+/// What blocks a cherry-pick of `commits`: every staged change, plus unstaged changes on
+/// paths those commits touch. `conflicts` is the overlapping subset.
+pub(crate) fn cherry_pick_local_changes(
+    r: &Repo,
+    commits: &[String],
+    record_origin_for: &[String],
+) -> IdeResult<Option<crate::CherryPickLocalChanges>> {
+    if r.operation()?.is_some() {
+        return Err(IdeError::invalid("Another Git operation is in progress."));
+    }
+    if !unmerged_paths(r)?.is_empty() {
+        return Err(IdeError::invalid("Resolve the unmerged paths before cherry-picking."));
+    }
+    if r.git_dir.join(crate::preserve::MARKER).exists() {
+        return Err(IdeError::invalid(
+            "Local changes from an unfinished Git operation are still put aside. Finish or abort it first.",
+        ));
+    }
+    let ids = crate::ops::checked_apply_commits(r, commits, "cherry-pick")?;
+    if !record_origin_for.is_empty() {
+        let selected: HashSet<_> = commits.iter().collect();
+        if !record_origin_for.iter().all(|origin| selected.contains(origin)) {
+            return Err(IdeError::invalid("Cherry-pick origins must be among the selected commits"));
+        }
+    }
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    for id in &ids {
+        let out = run(
+            r.root(),
+            &["diff-tree", "--root", "--no-commit-id", "--no-renames", "--name-only", "-r", "-z", id, "--"],
+            None,
+        )?;
+        changed.extend(out.stdout_str().split_terminator('\0').filter(|path| !path.is_empty()).map(str::to_owned));
+    }
+    let dirty = run(
+        r.root(),
+        &["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=no", "--no-renames"],
+        None,
+    )?;
+    let dirty = dirty.stdout_str();
+    let mut files = BTreeSet::new();
+    let mut conflicts = BTreeSet::new();
+    for entry in dirty.split_terminator('\0') {
+        let Some(path) = entry.get(3..) else { continue };
+        let bytes = entry.as_bytes();
+        let staged = bytes.first().is_some_and(|b| *b != b' ');
+        let unstaged = bytes.get(1).is_some_and(|b| *b != b' ');
+        let hit = overlaps(&changed, path);
+        if staged || (unstaged && hit) {
+            files.insert(path.to_owned());
+        }
+        if hit && (staged || unstaged) {
+            conflicts.insert(path.to_owned());
+        }
+    }
+    if files.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(crate::CherryPickLocalChanges {
+        files: files.into_iter().collect(),
+        conflicts: conflicts.into_iter().collect(),
+    }))
 }
 
 /// Files git refuses to overwrite with local changes, from its error message.

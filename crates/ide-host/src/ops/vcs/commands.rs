@@ -246,6 +246,10 @@ pub struct VcsRoot {
     /// Conflicts staged during the current operation that can be reopened.
     #[serde(default)]
     pub resolved_conflicts: Vec<ide_core::IpcPath>,
+    /// 尚未恢复的已保存本地改动（有进行中的操作时为空）。
+    #[serde(default)]
+    #[specta(optional)]
+    pub saved_changes: Option<SavedChanges>,
     /// The repository's worktree or git directory is missing or on an unmounted volume.
     #[serde(default)]
     #[specta(optional)]
@@ -474,6 +478,9 @@ pub enum GitOperation {
         record_origin: bool,
         #[serde(default, rename = "recordOriginFor")]
         record_origin_for: Vec<String>,
+        /// 本地改动存在时先保存、拣选后恢复；缺省为 false 以兼容旧前端。
+        #[serde(default)]
+        smart: bool,
     },
     /// Commits newest first.
     Revert {
@@ -517,6 +524,14 @@ pub enum GitOperationResult {
         #[serde(rename = "emptyCherryPicks")]
         empty_cherry_picks: u32,
         action: EmptyCherryPickAction,
+    },
+    LocalChanges {
+        #[serde(rename = "localChanges")]
+        local_changes: CherryPickLocalChanges,
+    },
+    RestoreConflicts {
+        #[serde(rename = "restoreConflicts")]
+        restore_conflicts: CherryPickRestoreConflict,
     },
 }
 
@@ -679,6 +694,7 @@ fn unavailable_vcs_root(root: &Path) -> VcsRoot {
         uninitialized_submodules: Vec::new(),
         has_remotes: None,
         resolved_conflicts: Vec::new(),
+        saved_changes: None,
         unavailable: true,
     }
 }
@@ -733,6 +749,7 @@ pub async fn vcs_roots(host: &Host, window: &str) -> IdeResult<Vec<VcsRoot>> {
                 if r.is_stale() {
                     return unavailable_vcs_root(r.root());
                 }
+                let saved_changes = r.saved_changes().ok().flatten();
                 VcsRoot {
                     root: r.root().into(),
                     branch_root: branch_root.copied().unwrap_or_else(|| r.root()).into(),
@@ -751,6 +768,7 @@ pub async fn vcs_roots(host: &Host, window: &str) -> IdeResult<Vec<VcsRoot>> {
                         .collect(),
                     has_remotes,
                     resolved_conflicts,
+                    saved_changes,
                     unavailable: false,
                 }
             })
@@ -1885,6 +1903,17 @@ pub async fn vcs_finish_shelf_batch(
     .await
 }
 
+/// 恢复 Git 操作前保存、尚未恢复的本地改动；返回是否有改动被恢复。
+#[command(trust = trusted)]
+pub async fn vcs_restore_saved_changes(host: &Host, window: &str, repo: Option<PathBuf>) -> IdeResult<bool> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    blocking(move || {
+        project.with_repo_recorded(repo.as_deref(), Some("Restore local changes"), Repo::restore_saved_changes)
+    })
+    .await
+}
+
 #[command(trust = trusted)]
 pub async fn vcs_stash_push(
     host: &Host,
@@ -2625,6 +2654,14 @@ pub async fn vcs_operation(
             _ => None,
         };
         with_shelf_batch(&project, shelf_batch, || {
+            // 预检必须在 with_repo_recorded 之前：被本地改动拦下或预检失败时不该写 Local History 标签与快照。
+            if let GitOperation::CherryPick { commits, record_origin_for, smart, .. } = &op {
+                let local = project
+                    .with_repo_at(repo.as_deref(), |r| r.cherry_pick_local_changes(commits, record_origin_for))?;
+                if !*smart && let Some(local_changes) = local {
+                    return Ok(Some(GitOperationResult::LocalChanges { local_changes }));
+                }
+            }
             project.with_repo_recorded(repo.as_deref(), recorded, |r| {
                 let result = match op {
                     GitOperation::Continue | GitOperation::StageAndContinue => {
@@ -2644,10 +2681,24 @@ pub async fn vcs_operation(
                         r.abort_expected_operation(expected.as_deref(), &cancel, &out)
                     }
                     GitOperation::Skip => return r.skip_operation_with(empty_action, &cancel, &out).map(empty_result),
-                    GitOperation::CherryPick { commits, record_origin, record_origin_for } => {
+                    GitOperation::CherryPick { commits, record_origin, record_origin_for, smart } => {
                         let options =
                             CherryPickOptions { record_origin, record_origin_for: &record_origin_for, empty_action };
-                        return r.cherry_pick_with_options(&commits, options, &cancel, &out).map(empty_result);
+                        return match r.cherry_pick_outcome(&commits, options, smart, &cancel, &out)? {
+                            CherryPickOutcome::Done { empty } => Ok(empty_result(empty)),
+                            CherryPickOutcome::LocalChanges(local_changes) => {
+                                Ok(Some(GitOperationResult::LocalChanges { local_changes }))
+                            }
+                            CherryPickOutcome::RestoreConflicts { files, empty } => {
+                                Ok(Some(GitOperationResult::RestoreConflicts {
+                                    restore_conflicts: CherryPickRestoreConflict {
+                                        files,
+                                        empty_cherry_picks: empty,
+                                        action: empty_action,
+                                    },
+                                }))
+                            }
+                        };
                     }
                     GitOperation::Revert { commits } => r.revert(&commits, &cancel, &out),
                     GitOperation::Reset { commit, mode } => r.reset(&commit, mode, &cancel, &out),
@@ -3779,6 +3830,7 @@ ide_command::domain!(
     vcs_diff_text,
     vcs_diff_with_worktree,
     vcs_finish_shelf_batch,
+    vcs_restore_saved_changes,
     vcs_discard,
     vcs_edit_remote,
     vcs_file_at,

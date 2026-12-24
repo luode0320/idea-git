@@ -478,6 +478,12 @@ fn read_info(dir: &Path) -> Option<Info> {
     serde_json::from_slice(&std::fs::read(dir.join(INFO)).ok()?).ok()
 }
 
+/// 条目保存时的名称（自动保存时即操作说明）。
+pub(crate) fn entry_name(shelf: &Path, id: &str) -> Option<String> {
+    let dir = entry_dir(shelf, id).ok()?;
+    read_info(&dir).map(|info| info.name)
+}
+
 fn changed_files(patch: &str) -> Vec<ChangedFile> {
     crate::patch::parse_patch(patch)
         .into_iter()

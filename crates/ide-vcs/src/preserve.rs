@@ -9,12 +9,13 @@ use crate::write::{drop_restored_stash, selected_stash_index, unmerged_paths};
 use crate::{Repo, Stash};
 use ide_core::{IdeError, IdeResult};
 use serde::{Deserialize, Serialize};
+use specta::Type;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 /// `.git/<MARKER>` holds the saved entry to restore. Older versions stored only a stash commit id.
-const MARKER: &str = "gitidea-saved-changes";
+pub(crate) const MARKER: &str = "gitidea-saved-changes";
 /// `.git/<DELETED>` lists the [`deleted_files`] of the saved entry and, ending in `/`, the
 /// folders above them that existed, NUL-separated.
 const DELETED: &str = "gitidea-saved-deletions";
@@ -25,6 +26,54 @@ enum Saved {
     Shelves(SavedShelves),
     Shelf { directory: PathBuf, entry: String, snapshot: String },
     Stash(Stash),
+}
+
+/// 保存本地改动时进行的 Git 操作，供界面说明改动来自哪里。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SavedChangeReason {
+    CherryPick,
+    Checkout,
+    Merge,
+    Rebase,
+    Update,
+    Undo,
+    Reset,
+    Other,
+}
+
+/// 已暂存但尚未恢复的本地改动。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedChanges {
+    /// 改动保存前进行的操作；无法确定时为 `Other`。
+    pub reason: SavedChangeReason,
+}
+
+/// 由保存说明得出操作来源。
+fn saved_reason(message: Option<&str>) -> SavedChangeReason {
+    let raw = message.unwrap_or_default();
+    // Git 在储藏说明前加 `On <branch>: ` 前缀，剥掉后再比对。
+    let message = raw.strip_prefix("On ").and_then(|rest| rest.split_once(": ")).map_or(raw, |(_, text)| text);
+    if message.starts_with("Local changes saved before cherry-pick") {
+        SavedChangeReason::CherryPick
+    } else if message.starts_with("Local changes saved before checkout")
+        || message.starts_with("Uncommitted changes before checkout")
+    {
+        SavedChangeReason::Checkout
+    } else if message.starts_with("Local changes saved before merge") {
+        SavedChangeReason::Merge
+    } else if message.starts_with("Local changes saved before rebase") {
+        SavedChangeReason::Rebase
+    } else if message.starts_with("Local changes saved before update") {
+        SavedChangeReason::Update
+    } else if message.starts_with("Local changes saved before undo") {
+        SavedChangeReason::Undo
+    } else if message.starts_with("Local changes saved before reset") {
+        SavedChangeReason::Reset
+    } else {
+        SavedChangeReason::Other
+    }
 }
 
 /// Saves the local changes of tracked files, if any.
@@ -485,18 +534,70 @@ fn restore_locked(r: &Repo, batch: Option<&str>) -> IdeResult<()> {
         return Ok(());
     }
     let _stash_lock = crate::write::lock_stashes(r)?;
-    restore_saved(r, batch)
+    restore_saved(r, batch).map(|_| ())
 }
 
-fn restore_saved(r: &Repo, batch: Option<&str>) -> IdeResult<()> {
-    let marker = r.git_dir.join(MARKER);
-    let saved = match std::fs::read_to_string(&marker) {
+/// 尚未恢复的已保存本地改动；有进行中的操作、未合并路径或跨仓库保存批次时为空。
+pub(crate) fn pending(r: &Repo) -> IdeResult<Option<SavedChanges>> {
+    let saved = match std::fs::read_to_string(r.git_dir.join(MARKER)) {
         Ok(saved) => saved,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
     if r.operation()?.is_some() || !unmerged_paths(r)?.is_empty() {
-        return Ok(());
+        return Ok(None);
+    }
+    let saved = saved.trim();
+    let reason = if saved.starts_with('{') {
+        match serde_json::from_str::<Saved>(saved).map_err(|e| IdeError::internal(e.to_string()))? {
+            Saved::Stash(stash) => saved_reason(Some(&stash.message)),
+            Saved::Shelf { directory, entry, .. } => {
+                saved_reason(crate::shelf::entry_name(&directory, &entry).as_deref())
+            }
+            Saved::Shelves(shelves) => {
+                if shelves.batch.as_deref().is_some_and(crate::shelf::is_active_batch) {
+                    return Ok(None);
+                }
+                let name =
+                    shelves.entries.first().and_then(|entry| crate::shelf::entry_name(&shelves.directory, entry));
+                saved_reason(name.as_deref())
+            }
+        }
+    } else {
+        let message = r.stashes()?.into_iter().find(|stash| stash.id == saved).map(|stash| stash.message);
+        saved_reason(message.as_deref())
+    };
+    Ok(Some(SavedChanges { reason }))
+}
+
+/// 用户请求恢复已保存的本地改动；进行中的操作或未合并路径会明确报错。
+pub(crate) fn restore_manual(r: &Repo) -> IdeResult<bool> {
+    if !r.git_dir.join(MARKER).exists() {
+        return Ok(false);
+    }
+    if r.operation()?.is_some() {
+        return Err(IdeError::invalid(
+            "Finish or abort the Git operation in progress first. Saved local changes are restored automatically when it ends.",
+        ));
+    }
+    if !unmerged_paths(r)?.is_empty() {
+        return Err(IdeError::invalid(
+            "Resolve the unmerged paths first. Saved local changes are restored after that.",
+        ));
+    }
+    let _stash_lock = crate::write::lock_stashes(r)?;
+    restore_saved(r, None)
+}
+
+fn restore_saved(r: &Repo, batch: Option<&str>) -> IdeResult<bool> {
+    let marker = r.git_dir.join(MARKER);
+    let saved = match std::fs::read_to_string(&marker) {
+        Ok(saved) => saved,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error.into()),
+    };
+    if r.operation()?.is_some() || !unmerged_paths(r)?.is_empty() {
+        return Ok(false);
     }
     let saved = saved.trim();
     let parsed = if saved.starts_with('{') {
@@ -513,7 +614,7 @@ fn restore_saved(r: &Repo, batch: Option<&str>) -> IdeResult<()> {
         None => !saved_batch.is_some_and(crate::shelf::is_active_batch),
     };
     if !restore {
-        return Ok(());
+        return Ok(false);
     }
     let saved = match parsed {
         Some(Saved::Stash(stash)) => selected_stash_index(r, &stash)?.map(|_| Saved::Stash(stash)),
@@ -529,7 +630,7 @@ fn restore_saved(r: &Repo, batch: Option<&str>) -> IdeResult<()> {
     };
     let Some(saved) = saved else {
         std::fs::remove_file(marker)?;
-        return Ok(());
+        return Ok(false);
     };
     let message = match &saved {
         Saved::Stash(_) => "local changes were restored with conflicts; resolve them (a copy stays in the stash)",
@@ -540,7 +641,7 @@ fn restore_saved(r: &Repo, batch: Option<&str>) -> IdeResult<()> {
     if !restore_entry(r, saved, true)?.is_empty() {
         return Err(IdeError::invalid(message));
     }
-    Ok(())
+    Ok(true)
 }
 
 /// Runs `op` with the local changes put aside, and brings them back if it finished.

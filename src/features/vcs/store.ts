@@ -10,7 +10,16 @@
  */
 import { onWorkflowSettingsChange, workflowSettings } from "@/platform/workflowSettings";
 import { create } from "zustand";
-import type { Branch, BranchInfo, FileStatus, Stash, TrackedTip, UnfetchedBranch, VcsKind } from "@/bindings";
+import type {
+  Branch,
+  BranchInfo,
+  FileStatus,
+  SavedChanges,
+  Stash,
+  TrackedTip,
+  UnfetchedBranch,
+  VcsKind,
+} from "@/bindings";
 import { call, commands, isTauri, onIdeEvent } from "@/platform/ipc";
 import { setContext } from "@/platform/context";
 import { setOtherVcsRoots } from "@/platform/gitEnabled";
@@ -52,6 +61,8 @@ export interface VcsState {
   branchRoots: Record<string, string>;
   /** Root → merge / rebase / cherry-pick / revert in progress there. */
   operations: Record<string, string>;
+  /** Root → 操作前保存、尚未恢复的本地改动。 */
+  savedChanges: Record<string, SavedChanges>;
   /** Root → its current branch (`head` null when detached) and HEAD commit. */
   heads: Record<string, RepoHead>;
   /** Root → the version control system holding it (Git unless a non-Git backend found it). */
@@ -91,6 +102,7 @@ const initial: VcsState = {
   unfetched: new Map(),
   branchRoots: {},
   operations: {},
+  savedChanges: {},
   heads: {},
   kinds: {},
   repo: null,
@@ -524,6 +536,7 @@ function refreshStatus(checkRefs: boolean, scopedRepos?: readonly string[]): Pro
           repo: null,
           hasRemotes: null,
           operations: Object.keys(s.operations).length ? {} : s.operations,
+          savedChanges: Object.keys(s.savedChanges).length ? {} : s.savedChanges,
           heads: Object.keys(s.heads).length ? {} : s.heads,
           resolvedConflicts: s.resolvedConflicts.size ? new Set() : s.resolvedConflicts,
           branchRoots: Object.keys(s.branchRoots).length ? {} : s.branchRoots,
@@ -589,6 +602,10 @@ function refreshStatus(checkRefs: boolean, scopedRepos?: readonly string[]): Pro
       }
       const [branch, branches, stashes] = selected.values;
       const operations = Object.fromEntries(activeRoots.filter((r) => r.operation).map((r) => [r.root, r.operation!]));
+      const savedChanges = Object.fromEntries(
+        activeRoots.filter((r) => r.savedChanges).map((r) => [r.root, r.savedChanges!]),
+      );
+      const sameSavedChanges = JSON.stringify(savedChanges) === JSON.stringify(s.savedChanges);
       // `null` (before the first refresh) is the primary repository, listed first.
       const shown = s.repo && roots.includes(s.repo) ? s.repo : (roots[0] ?? null);
       const repo = attentionRepo(shown, s.operations, operations) ?? shown;
@@ -609,6 +626,7 @@ function refreshStatus(checkRefs: boolean, scopedRepos?: readonly string[]): Pro
       useVcs.setState({
         ...ownership,
         operations,
+        savedChanges: sameSavedChanges ? s.savedChanges : savedChanges,
         heads,
         resolvedConflicts,
       });

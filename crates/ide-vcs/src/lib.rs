@@ -5,6 +5,7 @@
 use ide_core::ignored::IgnoredNames;
 use ide_core::workflow_settings::{EmptyCherryPickAction, FetchTagsMode, GitAnnotateSettings};
 use ide_core::{CancellationToken, IdeError, IdeResult};
+pub use preserve::{SavedChangeReason, SavedChanges};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::{Path, PathBuf};
@@ -1089,7 +1090,7 @@ mod text_encoding;
 mod write;
 
 pub use backend::{Backend, BackendProvider, ExternalUpdate, UpdateSummary, UpdatedItem};
-pub use cherry_pick_plan::CherryPickOptions;
+pub use cherry_pick_plan::{CherryPickLocalChanges, CherryPickOptions, CherryPickOutcome, CherryPickRestoreConflict};
 pub use cli::{
     GitCommandObserver, askpass_env, detected_git_executable, filter_overrides_from, git_version, restrict,
     set_askpass_env, set_default_git_executable, set_git_command_observer,
@@ -1241,6 +1242,18 @@ impl Repo {
     pub fn finish_shelf_batch(&self, batch: &str) -> IdeResult<()> {
         let _scope = self.execution_scope();
         preserve::finish_batch(self, batch)
+    }
+
+    /// 尚未恢复的已保存本地改动；有进行中操作或未合并路径时为 `None`。
+    pub fn saved_changes(&self) -> IdeResult<Option<SavedChanges>> {
+        let _scope = self.execution_scope();
+        preserve::pending(self)
+    }
+
+    /// 恢复 Git 操作前保存、尚未恢复的本地改动；返回是否有改动被恢复。
+    pub fn restore_saved_changes(&self) -> IdeResult<bool> {
+        let _scope = self.execution_scope();
+        preserve::restore_manual(self)
     }
 
     /// Discovers the repository containing `path`; `Ok(None)` when not under git. The
@@ -2567,6 +2580,27 @@ impl Repo {
     ) -> IdeResult<u32> {
         let _scope = self.execution_scope();
         cherry_pick_plan::start(self, commits, options, cancel, on_output)
+    }
+    /// Cherry-picks with local-change protection: reports blocked local changes or restore conflicts.
+    pub fn cherry_pick_outcome(
+        &self,
+        commits: &[String],
+        options: CherryPickOptions<'_>,
+        smart: bool,
+        cancel: &CancellationToken,
+        on_output: &dyn Fn(String),
+    ) -> IdeResult<CherryPickOutcome> {
+        let _scope = self.execution_scope();
+        cherry_pick_plan::outcome(self, commits, options, smart, cancel, on_output)
+    }
+    /// Read-only check: the tracked local changes a plain cherry-pick of `commits` is blocked by.
+    pub fn cherry_pick_local_changes(
+        &self,
+        commits: &[String],
+        record_origin_for: &[String],
+    ) -> IdeResult<Option<CherryPickLocalChanges>> {
+        let _scope = self.execution_scope();
+        write::cherry_pick_local_changes(self, commits, record_origin_for)
     }
     /// Reverts `commits` in order (newest first) with git's default messages.
     pub fn revert(&self, commits: &[String], cancel: &CancellationToken, on_output: &dyn Fn(String)) -> IdeResult<()> {

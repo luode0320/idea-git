@@ -57,6 +57,7 @@ const GIT_ONLY = new Set([
   "vcs.revert.abort",
   "vcs.revertResolved",
   "vcs.newTag",
+  "vcs.restoreSavedChanges",
   "vcs.deleteTag",
   "vcs.checkoutRevision",
   "vcs.resetHead",

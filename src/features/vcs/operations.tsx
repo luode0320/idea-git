@@ -562,6 +562,25 @@ async function cherryPickOrigins(repo: string | null, commits: readonly RepoComm
   return origins.flat();
 }
 
+/** 拣选完成但恢复本地改动冲突时提示；独立 key 不覆盖冲突或多仓库提示。 */
+function notifyRestoreConflicts(repo: string | null, files: readonly string[]) {
+  notifications().notify({
+    group: "vcs",
+    key: `vcs.restoreConflicts:${repo ?? ""}`,
+    userInitiated: true,
+    level: "warning",
+    sticky: true,
+    title: tx("Cherry-pick completed, but restoring local changes conflicted"),
+    body: [
+      tx(
+        "Resolve the conflicts in these files yourself. A copy of your local changes stays saved until you resolve them.",
+      ),
+      files.join("\n"),
+    ].join("\n\n"),
+    actions: [{ label: "Resolve…", run: () => void conflictsInstead(repo) }],
+  });
+}
+
 async function applyCommitSelection(commits: Commit[], kind: "cherryPick" | "revert") {
   if (!commits.length) return;
   const pick = kind === "cherryPick";
@@ -648,23 +667,45 @@ async function applyCommitSelection(commits: Commit[], kind: "cherryPick" | "rev
           const revisions = (pick ? group.reverse() : group).map((commit) => commit.id);
           // oxlint-disable-next-line no-await-in-loop -- each repository runs in order under one shared request and cancellation state
           const origins = addOrigin ? await cherryPickOrigins(repo, group) : [];
-          const op: GitOperation = pick
-            ? {
-                op: kind,
-                commits: revisions,
-                recordOrigin: origins.length === revisions.length,
-                ...(origins.length > 0 && origins.length < revisions.length ? { recordOriginFor: origins } : {}),
-              }
-            : { op: kind, commits: revisions };
-          if (cancelRequested()) throw new IpcError({ kind: "cancelled", message: "cancelled" });
           const name = repo ? repoName(repo) : "";
-          logConsole("cmd", `git ${describeOperation(op, repo)}${multiple && name ? ` (${name})` : ""}`);
-          // oxlint-disable-next-line no-await-in-loop -- the git command consumes the shared request/channel and cancellation is checked between targets
-          const result = await call(commands.vcsOperation(repo, request, op, output()));
-          if (result && "emptyCherryPicks" in result && result.emptyCherryPicks !== undefined) {
-            empty[result.action] += result.emptyCherryPicks;
+          let smart = false;
+          for (;;) {
+            const op: GitOperation = pick
+              ? {
+                  op: kind,
+                  commits: revisions,
+                  recordOrigin: origins.length === revisions.length,
+                  ...(origins.length > 0 && origins.length < revisions.length ? { recordOriginFor: origins } : {}),
+                  ...(smart ? { smart: true } : {}),
+                }
+              : { op: kind, commits: revisions };
+            if (cancelRequested()) throw new IpcError({ kind: "cancelled", message: "cancelled" });
+            logConsole("cmd", `git ${describeOperation(op, repo)}${multiple && name ? ` (${name})` : ""}`);
+            // oxlint-disable-next-line no-await-in-loop -- the git command consumes the shared request/channel and cancellation is checked between targets
+            const result = await call(commands.vcsOperation(repo, request, op, output()));
+            if (pick && result && "localChanges" in result && result.localChanges) {
+              if (cancelRequested()) throw new IpcError({ kind: "cancelled", message: "cancelled" });
+              const local = result.localChanges;
+              // oxlint-disable-next-line no-await-in-loop -- 确认框决定当前仓库是否以智能拣选重试
+              const { reviewLocalChanges } = await import("./LocalChangesReviewDialog");
+              // oxlint-disable-next-line no-await-in-loop -- 用户选择决定重试方式，取消时静默结束
+              const decision = await reviewLocalChanges("cherryPick", [[repo, local.files]], multiple, [
+                [repo, local.conflicts],
+              ]);
+              if (!decision) throw new IpcError({ kind: "cancelled", message: "cancelled" });
+              smart = decision.mode === "smart";
+              continue;
+            }
+            if (pick && result && "restoreConflicts" in result && result.restoreConflicts) {
+              const restore = result.restoreConflicts;
+              if (restore.emptyCherryPicks > 0) empty[restore.action] += restore.emptyCherryPicks;
+              notifyRestoreConflicts(repo, restore.files);
+            } else if (result && "emptyCherryPicks" in result && result.emptyCherryPicks !== undefined) {
+              empty[result.action] += result.emptyCherryPicks;
+            }
+            if (name) completed.push(name);
+            break;
           }
-          if (name) completed.push(name);
         }
       } catch (error) {
         cancelled = isCancelled(error);

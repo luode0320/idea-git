@@ -74,3 +74,29 @@
 .hint {
   color: var(--fg-subtle);
 }
+
+.warning {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border-feedback-warning);
+  border-radius: var(--radius-small);
+  background: var(--bg-feedback-warning);
+  color: var(--fg-secondary);
+  font-size: var(--fs-small);
+}
+
+.warning p {
+  margin: 0;
+}
+
+.warningFiles {
+  display: grid;
+  gap: var(--space-0-5);
+  max-height: calc(var(--h-row) * 3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

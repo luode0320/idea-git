@@ -420,7 +420,8 @@
   color: var(--fg-subtle);
 }
 .commitText {
-  --log-subject-min: min(10ch, 30%);
+  /* Expanded refs keep their full names first; a competing subject keeps a short minimum. */
+  --log-subject-min: min(4ch, 30%);
   flex: 1;
   min-width: 0;
   display: flex;

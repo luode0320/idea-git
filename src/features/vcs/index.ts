@@ -55,6 +55,8 @@ import {
 import { SyncCommitsPopupHost } from "./SyncCommitsPopup";
 import { PushButton, UpdateProjectButton } from "./SyncButtons";
 import { clearUnstashConflictNotices, showConflictsDialog } from "./conflictsUi";
+import { savedChangesBody } from "./savedChanges";
+import type { SavedChanges } from "@/bindings";
 import { registerCompareActions } from "./compare";
 import { activateDiffViewer } from "./diffViewer";
 import { installDiffEditorHost } from "./DiffWindow";
@@ -379,6 +381,48 @@ export function installUnavailableReposNotice(): () => void {
   };
 }
 
+/** Warns while a repository still holds local changes saved before a Git operation that were never restored. */
+export function installSavedChangesNotice(): () => void {
+  const notified = new Set<string>();
+  const sync = (savedChanges: Record<string, SavedChanges>) => {
+    const current = new Set(Object.keys(savedChanges));
+    for (const root of [...notified]) {
+      if (current.has(root)) continue;
+      notifications().expire?.(`vcs.savedChanges:${root}`);
+      notified.delete(root);
+    }
+    for (const [root, changes] of Object.entries(savedChanges)) {
+      if (notified.has(root)) continue;
+      notified.add(root);
+      const name = repoName(root);
+      const multiple = useVcs.getState().roots.length > 1;
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        key: `vcs.savedChanges:${root}`,
+        title: multiple ? tx`Local changes of ${name} are still saved` : tx("Local changes are still saved"),
+        body: savedChangesBody(changes.reason),
+        sticky: true,
+        actions: [
+          {
+            label: tx("Restore Local Changes"),
+            run: () => void executeAction("vcs.restoreSavedChanges", { repo: root }),
+          },
+        ],
+      });
+    }
+  };
+  sync(useVcs.getState().savedChanges);
+  const unsub = useVcs.subscribe((s, prev) => {
+    if (s.savedChanges !== prev.savedChanges) sync(s.savedChanges);
+  });
+  return () => {
+    unsub();
+    for (const root of notified) notifications().expire?.(`vcs.savedChanges:${root}`);
+    notified.clear();
+  };
+}
+
 export function activate(): () => void {
   let resolvedNoticeRepo: string | null = null;
   onConflictsChanged((files) => {
@@ -427,6 +471,7 @@ export function activate(): () => void {
     installLfsNotice(),
     installSubmoduleNotice(),
     installUnavailableReposNotice(),
+    installSavedChangesNotice(),
     clearUnstashConflictNotices,
     installOperationNoticeExpiry(() => resolvedNoticeRepo),
     installRootSync(),

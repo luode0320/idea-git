@@ -216,6 +216,15 @@ describe("log controls", () => {
     expect(screen.queryByRole("separator", { name: "Resize Author column" })).toBeNull();
   });
 
+  it("shows each commit's hash prefix after the subject by default", async () => {
+    render(<LogView />);
+    const list = await screen.findByRole("listbox", { name: "Commits" });
+    const row = within(list).getAllByRole("option")[0]!;
+    // Subject cell first, then the Hash column holding the commit's short id.
+    expect(row.children[0]).toHaveTextContent("tip");
+    expect(row.children[1]).toHaveTextContent("tip");
+  });
+
   it("resizes and reorders columns using the keyboard", async () => {
     useLogOptions.setState({ showColumnHeaders: true });
     render(<LogView />);
@@ -223,7 +232,7 @@ describe("log controls", () => {
     fireEvent.keyDown(author, { key: "ArrowLeft" });
     expect(useLogOptions.getState().columnWidths.author).toBe(140);
     fireEvent.keyDown(author, { key: "ArrowRight", altKey: true });
-    expect(useLogOptions.getState().columnOrder).toEqual(["subject", "date", "author", "hash"]);
+    expect(useLogOptions.getState().columnOrder).toEqual(["subject", "hash", "date", "author"]);
   });
 
   it.each([{ order: [] }, { order: ["date"] }, { order: ["unknown", "date", "author", "date"] }])(
@@ -232,7 +241,9 @@ describe("log controls", () => {
       useLogOptions.setState({ showColumnHeaders: true, columnOrder: order });
       render(<LogView />);
       await screen.findByRole("separator", { name: "Resize Author column" });
-      const expected = order.includes("date") ? ["subject", "date", "author"] : ["subject", "author", "date"];
+      const expected = order.includes("date")
+        ? ["subject", "date", "author", "hash"]
+        : ["subject", "author", "date", "hash"];
       expect(
         [...document.querySelectorAll<HTMLElement>("[data-log-column]")].map((el) => el.dataset.logColumn),
       ).toEqual(expected);
@@ -496,7 +507,10 @@ describe("log controls", () => {
     render(<LogView />);
     await screen.findByRole("separator", { name: "Resize Author column" });
     const rows = within(screen.getByRole("listbox", { name: "Commits" })).getAllByRole("option");
-    const rowStrip = rows[0]!.querySelector<HTMLElement>('[class*="columnResize"]')!;
+    // Author is the second cell: after the Hash column now shown by default.
+    const rowStrip = rows[0]!
+      .querySelectorAll<HTMLElement>('[class*="columnCell"]')[1]!
+      .querySelector<HTMLElement>('[class*="columnResize"]')!;
     const release = vi.fn();
     rowStrip.setPointerCapture = vi.fn();
     rowStrip.hasPointerCapture = () => true;
@@ -614,8 +628,7 @@ describe("log controls", () => {
     );
     const row = within(list).getAllByRole("option")[0]!;
     expect(row.lastElementChild).toContainElement(within(row).getByLabelText("Commit graph"));
-    expect(row.firstElementChild).toHaveTextContent("Author");
-    act(() => useLogOptions.setState({ showHash: true }));
+    expect(row.firstElementChild).toHaveTextContent("tip");
     expect([...document.querySelectorAll<HTMLElement>("[data-log-column]")].map((el) => el.dataset.logColumn)).toEqual([
       "hash",
       "author",

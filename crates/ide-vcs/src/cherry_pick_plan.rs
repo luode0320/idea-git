@@ -5,11 +5,39 @@ use crate::{ApplyCommitOptions, Repo, cli, ops};
 use ide_core::workflow_settings::EmptyCherryPickAction;
 use ide_core::{CancellationToken, IdeError, IdeResult};
 use serde::{Deserialize, Serialize};
+use specta::Type;
 use std::collections::HashSet;
 use std::fs;
 use std::time::SystemTime;
 
 const PLAN: &str = "gitidea-cherry-pick.json";
+
+/// Tracked local changes that block a plain cherry-pick.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CherryPickLocalChanges {
+    /// Every staged change and every unstaged change on a path the selected commits touch.
+    pub files: Vec<String>,
+    /// The subset of `files` whose paths the selected commits change.
+    pub conflicts: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum CherryPickOutcome {
+    Done { empty: u32 },
+    LocalChanges(CherryPickLocalChanges),
+    RestoreConflicts { files: Vec<String>, empty: u32 },
+}
+
+/// A restore conflict after a smart cherry-pick, with the empty-pick count and policy to accumulate.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CherryPickRestoreConflict {
+    pub files: Vec<String>,
+    pub empty_cherry_picks: u32,
+    pub action: EmptyCherryPickAction,
+}
 
 #[derive(Clone, Copy, Default)]
 pub struct CherryPickOptions<'a> {
@@ -37,17 +65,15 @@ struct Pending {
     remaining: Vec<Pick>,
 }
 
-pub(crate) fn start(
-    repo: &Repo,
-    commits: &[String],
-    options: CherryPickOptions<'_>,
-    cancel: &CancellationToken,
-    out: &dyn Fn(String),
-) -> IdeResult<u32> {
+enum Plan {
+    Single { ids: Vec<String>, record_origin: bool },
+    Queue(Vec<Pick>),
+}
+
+fn prepare(repo: &Repo, commits: &[String], options: CherryPickOptions<'_>) -> IdeResult<Plan> {
     let ids = ops::checked_apply_commits(repo, commits, "cherry-pick")?;
-    let action = options.empty_action;
     if options.record_origin_for.is_empty() {
-        return ops::apply_cherry_pick(repo, &ids, options.record_origin, action, cancel, out);
+        return Ok(Plan::Single { ids, record_origin: options.record_origin });
     }
     let selected: HashSet<_> = commits.iter().collect();
     let origins: HashSet<_> = options.record_origin_for.iter().collect();
@@ -55,14 +81,107 @@ pub(crate) fn start(
         return Err(IdeError::invalid("Cherry-pick origins must be among the selected commits"));
     }
     if selected.len() == origins.len() {
-        return ops::apply_cherry_pick(repo, &ids, true, action, cancel, out);
+        return Ok(Plan::Single { ids, record_origin: true });
     }
-    let picks: Vec<_> = commits
+    let picks = commits
         .iter()
         .zip(ids)
         .map(|(original, commit)| Pick { commit, record_origin: origins.contains(original) })
         .collect();
-    apply(repo, &picks, action, cancel, out)
+    Ok(Plan::Queue(picks))
+}
+
+fn execute(
+    repo: &Repo,
+    plan: Plan,
+    action: EmptyCherryPickAction,
+    cancel: &CancellationToken,
+    out: &dyn Fn(String),
+) -> IdeResult<u32> {
+    match plan {
+        Plan::Single { ids, record_origin } => ops::apply_cherry_pick(repo, &ids, record_origin, action, cancel, out),
+        Plan::Queue(picks) => apply(repo, &picks, action, cancel, out),
+    }
+}
+
+pub(crate) fn start(
+    repo: &Repo,
+    commits: &[String],
+    options: CherryPickOptions<'_>,
+    cancel: &CancellationToken,
+    out: &dyn Fn(String),
+) -> IdeResult<u32> {
+    let plan = prepare(repo, commits, options)?;
+    execute(repo, plan, options.empty_action, cancel, out)
+}
+
+/// 预检本地改动；smart 时保存、执行并无条件恢复，恢复冲突时返回结构化结果。
+pub(crate) fn outcome(
+    repo: &Repo,
+    commits: &[String],
+    options: CherryPickOptions<'_>,
+    smart: bool,
+    cancel: &CancellationToken,
+    out: &dyn Fn(String),
+) -> IdeResult<CherryPickOutcome> {
+    let local = crate::write::cherry_pick_local_changes(repo, commits, options.record_origin_for)?;
+    let action = options.empty_action;
+    if !smart {
+        if let Some(local) = local {
+            return Ok(CherryPickOutcome::LocalChanges(local));
+        }
+        let plan = prepare(repo, commits, options)?;
+        let empty = execute(repo, plan, action, cancel, out)?;
+        return Ok(CherryPickOutcome::Done { empty });
+    }
+    let plan = prepare(repo, commits, options)?;
+    // 预检已覆盖以下状态；保存前再核对，避免并发变化下误用保存流程。
+    if repo.operation()?.is_some() {
+        return Err(IdeError::invalid("Another Git operation is in progress."));
+    }
+    if !crate::write::unmerged_paths(repo)?.is_empty() {
+        return Err(IdeError::invalid("Resolve the unmerged paths before cherry-picking."));
+    }
+    if repo.git_dir.join(crate::preserve::MARKER).exists() {
+        return Err(IdeError::invalid(
+            "Local changes from an unfinished Git operation are still put aside. Finish or abort it first.",
+        ));
+    }
+    crate::preserve::save(repo, "Local changes saved before cherry-pick")?;
+    let applied = execute(repo, plan, action, cancel, out);
+    let restored = crate::preserve::restore(repo);
+    match applied {
+        Ok(empty) => match restored {
+            Ok(()) => {
+                let unmerged = crate::write::unmerged_paths(repo)?;
+                if !unmerged.is_empty() {
+                    return Ok(CherryPickOutcome::RestoreConflicts { files: unmerged, empty });
+                }
+                if repo.operation()?.is_some() {
+                    return Err(IdeError::invalid("Another Git operation is in progress."));
+                }
+                if repo.git_dir.join(crate::preserve::MARKER).exists() {
+                    return Err(IdeError::invalid(
+                        "Local changes from an unfinished Git operation are still put aside. Finish or abort it first.",
+                    ));
+                }
+                Ok(CherryPickOutcome::Done { empty })
+            }
+            Err(restore_error) => {
+                let unmerged = crate::write::unmerged_paths(repo)?;
+                if !unmerged.is_empty() {
+                    return Ok(CherryPickOutcome::RestoreConflicts { files: unmerged, empty });
+                }
+                Err(restore_error)
+            }
+        },
+        Err(apply_error) => {
+            if let Err(restore_error) = restored {
+                return Err(IdeError::invalid(format!("{}\n{}", apply_error.message, restore_error.message)));
+            }
+            Err(apply_error)
+        }
+    }
 }
 
 pub(crate) fn resume(

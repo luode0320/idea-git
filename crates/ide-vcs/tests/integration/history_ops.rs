@@ -1450,3 +1450,652 @@ fn revert_of_a_commit_already_reverted_is_skipped() {
     assert_eq!(repo.branch_info().unwrap().operation, None);
     assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "3", "no empty revert commit");
 }
+
+/// 允许失败的 git 调用（如会产生冲突的 stash apply）。
+fn git_ok(fx: &Fixture, args: &[&str]) -> bool {
+    Command::new("git")
+        .current_dir(&fx.dir)
+        .args(["-c", "init.defaultBranch=main", "-c", "core.quotepath=off"])
+        .args(args)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .expect("git runs")
+        .status
+        .success()
+}
+
+/// 预检只读断言用：HEAD、工作区状态、stash 列表与 marker 内容。
+fn state(fx: &Fixture) -> (String, String, String, Option<String>) {
+    let head = fx.git(&["rev-parse", "HEAD"]);
+    let status = fx.git(&["status", "--porcelain"]);
+    let stash = fx.git(&["stash", "list"]);
+    let marker = std::fs::read_to_string(fx.path(".git/gitidea-saved-changes")).ok();
+    (head, status, stash, marker)
+}
+
+#[test]
+fn cherry_pick_local_changes_classifies_staged_and_overlapping_unstaged() {
+    let fx = Fixture::new();
+    fx.write("base.txt", "base\n");
+    fx.write(".gitignore", "ignored.txt\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("shared.txt", "topic\n");
+    fx.write("both.txt", "topic\n");
+    fx.commit_all("topic change");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("shared.txt", "main\n");
+    fx.write("both.txt", "main\n");
+    fx.write("staged.txt", "main\n");
+    fx.commit_all("main change");
+    // 本地改动：暂存但不重叠、未暂存且重叠、同时暂存与未暂存且重叠、未暂存不重叠、未跟踪与忽略文件。
+    fx.write("staged.txt", "local staged\n");
+    fx.git(&["add", "staged.txt"]);
+    fx.write("shared.txt", "local unstaged\n");
+    fx.write("both.txt", "local staged\n");
+    fx.git(&["add", "both.txt"]);
+    fx.write("both.txt", "local unstaged too\n");
+    fx.write("base.txt", "local untouched\n");
+    fx.write("untracked.txt", "untracked\n");
+    fx.write("ignored.txt", "ignored\n");
+    let before = state(&fx);
+    let repo = fx.repo();
+    let topic = fx.git(&["rev-parse", "topic"]);
+    let result = repo.cherry_pick_local_changes(&[topic], &[]).unwrap().expect("local changes reported");
+    assert_eq!(result.files, vec!["both.txt", "shared.txt", "staged.txt"]);
+    assert_eq!(result.conflicts, vec!["both.txt", "shared.txt"]);
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_ignores_unstaged_changes_on_untouched_paths() {
+    let fx = Fixture::new();
+    fx.write("base.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("other.txt", "topic\n");
+    fx.commit_all("topic change");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("base.txt", "local edit\n");
+    let before = state(&fx);
+    let repo = fx.repo();
+    let topic = fx.git(&["rev-parse", "topic"]);
+    assert_eq!(repo.cherry_pick_local_changes(&[topic], &[]).unwrap(), None);
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_unions_commits_and_keeps_special_paths() {
+    let fx = Fixture::new();
+    fx.write("del.txt", "delete me\n");
+    fx.write("dir with space/文件 名.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.git(&["rm", "-q", "del.txt"]);
+    let deleted = fx.commit_all("delete del");
+    fx.write("dir with space/文件 名.txt", "topic\n");
+    let first = fx.commit_all("special path");
+    fx.write("only-second.txt", "second\n");
+    let second = fx.commit_all("second commit");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("del.txt", "local edit\n");
+    fx.write("dir with space/文件 名.txt", "local\n");
+    let before = state(&fx);
+    let repo = fx.repo();
+    let result = repo
+        .cherry_pick_local_changes(&[deleted, first.clone(), second, first], &[])
+        .unwrap()
+        .expect("local changes reported");
+    assert_eq!(result.files, vec!["del.txt", "dir with space/文件 名.txt"]);
+    assert_eq!(result.conflicts, vec!["del.txt", "dir with space/文件 名.txt"]);
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_matches_files_and_directories_both_ways() {
+    // 目录换成文件。
+    let fx = Fixture::new();
+    fx.write("entry/inner.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.git(&["rm", "-q", "-r", "entry"]);
+    fx.write("entry", "now a file\n");
+    fx.commit_all("dir to file");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("entry/inner.txt", "local\n");
+    let repo = fx.repo();
+    let topic = fx.git(&["rev-parse", "topic"]);
+    let result = repo.cherry_pick_local_changes(&[topic], &[]).unwrap().expect("local changes reported");
+    assert_eq!(result.files, vec!["entry/inner.txt"]);
+    assert_eq!(result.conflicts, vec!["entry/inner.txt"]);
+
+    // 文件换成目录。
+    let fx = Fixture::new();
+    fx.write("entry", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.git(&["rm", "-q", "entry"]);
+    fx.write("entry/inner.txt", "now a directory\n");
+    fx.commit_all("file to dir");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("entry", "local\n");
+    let repo = fx.repo();
+    let topic = fx.git(&["rev-parse", "topic"]);
+    let result = repo.cherry_pick_local_changes(&[topic], &[]).unwrap().expect("local changes reported");
+    assert_eq!(result.files, vec!["entry"]);
+    assert_eq!(result.conflicts, vec!["entry"]);
+}
+
+#[test]
+fn cherry_pick_local_changes_rejects_operation_in_progress_without_writing() {
+    let fx = diverged();
+    let repo = fx.repo();
+    let (cancel, out) = quiet();
+    let main = fx.git(&["rev-parse", "main"]);
+    assert!(repo.cherry_pick(&[main], &cancel, &out).is_err());
+    assert_eq!(repo.operation().unwrap().as_deref(), Some("cherry-pick"));
+    let before = state(&fx);
+    let topic = fx.git(&["rev-parse", "topic"]);
+    let err = repo.cherry_pick_local_changes(&[topic], &[]).unwrap_err();
+    assert_eq!(err.message, "Another Git operation is in progress.");
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_rejects_unmerged_paths_without_writing() {
+    let fx = Fixture::new();
+    fx.write("f.txt", "base\n");
+    fx.commit_all("base");
+    fx.write("f.txt", "local\n");
+    fx.git(&["stash", "push", "-q", "-m", "wip"]);
+    fx.write("f.txt", "main\n");
+    fx.commit_all("main");
+    // 上游也改了同一行：stash apply 留下 unmerged 路径但不启动 Git operation。
+    assert!(!git_ok(&fx, &["stash", "apply", "-q"]));
+    let before = state(&fx);
+    let repo = fx.repo();
+    let head = fx.git(&["rev-parse", "HEAD"]);
+    let err = repo.cherry_pick_local_changes(&[head], &[]).unwrap_err();
+    assert_eq!(err.message, "Resolve the unmerged paths before cherry-picking.");
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_rejects_stale_marker_without_writing() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("a.txt", "topic\n");
+    fx.commit_all("topic");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("a.txt", "local\n");
+    fx.write(".git/gitidea-saved-changes", "saved-by-another-operation");
+    let before = state(&fx);
+    let repo = fx.repo();
+    let topic = fx.git(&["rev-parse", "topic"]);
+    let err = repo.cherry_pick_local_changes(&[topic], &[]).unwrap_err();
+    assert_eq!(
+        err.message,
+        "Local changes from an unfinished Git operation are still put aside. Finish or abort it first."
+    );
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn cherry_pick_local_changes_validates_commits_and_origins() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "side"]);
+    fx.write("side.txt", "side\n");
+    fx.commit_all("side");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("main.txt", "main\n");
+    fx.commit_all("main");
+    fx.git(&["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
+    let merge = fx.git(&["rev-parse", "HEAD"]);
+    fx.write("a.txt", "local\n");
+    let before = state(&fx);
+    let repo = fx.repo();
+
+    assert_eq!(repo.cherry_pick_local_changes(&[], &[]).unwrap_err().message, "no commits selected");
+    assert_eq!(repo.cherry_pick_local_changes(&["-bad".to_string()], &[]).unwrap_err().message, "invalid revision");
+    assert_eq!(
+        repo.cherry_pick_local_changes(std::slice::from_ref(&merge), &[]).unwrap_err().message,
+        format!("cannot cherry-pick merge commit {}", &merge[..8])
+    );
+    let side = fx.git(&["rev-parse", "side"]);
+    assert_eq!(
+        repo.cherry_pick_local_changes(std::slice::from_ref(&side), std::slice::from_ref(&merge)).unwrap_err().message,
+        "Cherry-pick origins must be among the selected commits"
+    );
+    assert_eq!(state(&fx), before);
+
+    // 合法来源子集不报错；a.txt 是未暂存且与 side 提交的改动路径不重叠，返回 None。
+    assert_eq!(repo.cherry_pick_local_changes(std::slice::from_ref(&side), std::slice::from_ref(&side)).unwrap(), None);
+    assert_eq!(state(&fx), before);
+}
+
+#[test]
+fn smart_cherry_pick_restores_staged_and_unstaged_changes_for_both_policies() {
+    for automatic_shelf in [false, true] {
+        let fx = Fixture::new();
+        fx.write("base.txt", "base\n");
+        fx.write("staged.txt", "base\n");
+        fx.commit_all("base");
+        fx.git(&["checkout", "-q", "-b", "topic"]);
+        fx.write("topic.txt", "topic\n");
+        let topic = fx.commit_all("topic change");
+        fx.git(&["checkout", "-q", "main"]);
+        fx.write("staged.txt", "staged edit\n");
+        fx.git(&["add", "staged.txt"]);
+        fx.write("base.txt", "base edit\n");
+        fx.write("untracked.txt", "untracked\n");
+        let repo = fx.repo();
+        let shelf = fx.path("shelf");
+        if automatic_shelf {
+            repo.set_automatic_shelf(Some(shelf.clone()), None);
+        }
+        let (cancel, out) = quiet();
+        let options = CherryPickOptions { record_origin: true, ..Default::default() };
+        let result = repo.cherry_pick_outcome(std::slice::from_ref(&topic), options, true, &cancel, &out).unwrap();
+        assert_eq!(result, CherryPickOutcome::Done { empty: 0 });
+        assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "topic change");
+        assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD"]), format!("(cherry picked from commit {topic})"));
+        assert_eq!(fx.git(&["diff", "--cached", "--name-only"]), "staged.txt");
+        assert_eq!(fx.git(&["diff", "--name-only"]), "base.txt");
+        assert_eq!(fx.git(&["show", ":staged.txt"]), "staged edit");
+        assert_eq!(fx.git(&["show", ":base.txt"]), "base");
+        assert_eq!(fx.read("base.txt"), "base edit\n");
+        assert_eq!(fx.read("untracked.txt"), "untracked\n");
+        assert_eq!(repo.operation().unwrap(), None);
+        assert!(!fx.path(".git/gitidea-saved-changes").exists());
+        assert!(repo.stashes().unwrap().is_empty());
+        assert!(shelf::list(&shelf).unwrap().is_empty());
+    }
+}
+
+#[test]
+fn smart_cherry_pick_conflict_pause_keeps_marker_and_restores_after_continue_skip_abort() {
+    for control in ["continue", "skip", "abort"] {
+        let fx = diverged();
+        fx.write("local.txt", "staged\n");
+        fx.git(&["add", "local.txt"]);
+        fx.write("t.txt", "unstaged\n");
+        let repo = fx.repo();
+        let main = fx.git(&["rev-parse", "main"]);
+        let (cancel, out) = quiet();
+        let err = repo.cherry_pick_outcome(&[main], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+        assert_ne!(err.kind, ide_core::error::ErrorKind::Cancelled, "{control}");
+        assert_eq!(repo.operation().unwrap().as_deref(), Some("cherry-pick"), "{control}");
+        assert!(fx.path(".git/gitidea-saved-changes").exists(), "{control}: marker kept");
+        assert_eq!(fx.git(&["diff", "--name-only", "--diff-filter=U"]), "f.txt", "{control}");
+        assert_eq!(fx.read("t.txt"), "t\n", "{control}: local change stays aside");
+        assert!(!fx.path("local.txt").exists(), "{control}");
+        assert_eq!(repo.stashes().unwrap().len(), 1, "{control}");
+        match control {
+            "continue" => {
+                fx.write("f.txt", "resolved\n");
+                fx.git(&["add", "f.txt"]);
+                repo.continue_operation(&cancel, &out).unwrap();
+            }
+            "skip" => repo.skip_operation(&cancel, &out).unwrap(),
+            _ => repo.abort_operation(&cancel, &out).unwrap(),
+        }
+        assert_eq!(repo.operation().unwrap(), None, "{control}");
+        assert!(!fx.path(".git/gitidea-saved-changes").exists(), "{control}: marker restored");
+        assert_eq!(fx.git(&["show", ":local.txt"]), "staged", "{control}");
+        assert_eq!(fx.read("t.txt"), "unstaged\n", "{control}");
+        assert!(repo.stashes().unwrap().is_empty(), "{control}");
+    }
+}
+
+#[test]
+fn saved_changes_reports_residual_cherry_pick_changes_and_restores_them() {
+    for automatic_shelf in [false, true] {
+        let fx = diverged();
+        fx.write("local.txt", "staged\n");
+        fx.git(&["add", "local.txt"]);
+        fx.write("t.txt", "unstaged\n");
+        let repo = fx.repo();
+        let shelf = fx.path("shelf");
+        if automatic_shelf {
+            repo.set_automatic_shelf(Some(shelf.clone()), None);
+        }
+        let main = fx.git(&["rev-parse", "main"]);
+        let (cancel, out) = quiet();
+        repo.cherry_pick_outcome(&[main], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+        assert_eq!(repo.operation().unwrap().as_deref(), Some("cherry-pick"), "automatic shelf: {automatic_shelf}");
+        // 冲突暂停时的保存由继续/中止恢复，不算残留；独立入口给出明确原因。
+        assert_eq!(repo.saved_changes().unwrap(), None, "automatic shelf: {automatic_shelf}");
+        let error = repo.restore_saved_changes().unwrap_err();
+        assert!(error.message.contains("Finish or abort the Git operation in progress first"), "{}", error.message);
+
+        // 操作在 IDE 外结束后，保存的本地改动仍留在磁盘上。
+        fx.git(&["cherry-pick", "--abort"]);
+        assert_eq!(repo.operation().unwrap(), None, "automatic shelf: {automatic_shelf}");
+        assert!(fx.path(".git/gitidea-saved-changes").exists(), "automatic shelf: {automatic_shelf}");
+        assert_eq!(
+            repo.saved_changes().unwrap(),
+            Some(SavedChanges { reason: SavedChangeReason::CherryPick }),
+            "automatic shelf: {automatic_shelf}"
+        );
+
+        assert!(repo.restore_saved_changes().unwrap(), "automatic shelf: {automatic_shelf}");
+        assert_eq!(repo.saved_changes().unwrap(), None, "automatic shelf: {automatic_shelf}");
+        assert!(!fx.path(".git/gitidea-saved-changes").exists(), "automatic shelf: {automatic_shelf}");
+        assert_eq!(fx.git(&["show", ":local.txt"]), "staged", "automatic shelf: {automatic_shelf}");
+        assert_eq!(fx.read("t.txt"), "unstaged\n", "automatic shelf: {automatic_shelf}");
+        assert!(!repo.restore_saved_changes().unwrap(), "automatic shelf: {automatic_shelf}");
+    }
+}
+
+#[test]
+fn saved_changes_is_empty_without_a_marker() {
+    let fx = diverged();
+    let repo = fx.repo();
+    assert_eq!(repo.saved_changes().unwrap(), None);
+    assert!(!repo.restore_saved_changes().unwrap());
+}
+
+#[test]
+fn smart_cherry_pick_restore_conflict_returns_structured_result_and_keeps_copy() {
+    for automatic_shelf in [false, true] {
+        let fx = Fixture::new();
+        fx.write("f.txt", "base\n");
+        fx.write("local.txt", "base\n");
+        fx.commit_all("base");
+        fx.git(&["checkout", "-q", "-b", "topic"]);
+        fx.write("f.txt", "topic\n");
+        let topic = fx.commit_all("topic change");
+        fx.git(&["checkout", "-q", "main"]);
+        fx.write("f.txt", "main\n");
+        fx.write("local.txt", "staged edit\n");
+        fx.git(&["add", "local.txt"]);
+        let repo = fx.repo();
+        let shelf = fx.path("shelf");
+        if automatic_shelf {
+            repo.set_automatic_shelf(Some(shelf.clone()), None);
+        }
+        let (cancel, out) = quiet();
+        let result = repo.cherry_pick_outcome(&[topic], CherryPickOptions::default(), true, &cancel, &out).unwrap();
+        assert_eq!(result, CherryPickOutcome::RestoreConflicts { files: vec!["f.txt".to_string()], empty: 0 });
+        assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "topic change");
+        assert_eq!(fx.git(&["diff", "--name-only", "--diff-filter=U"]), "f.txt");
+        assert!(fx.read("f.txt").contains("<<<<<<<"));
+        assert_eq!(fx.git(&["show", ":local.txt"]), "staged edit");
+        assert_eq!(repo.operation().unwrap(), None);
+        assert!(!fx.path(".git/gitidea-saved-changes").exists());
+        if automatic_shelf {
+            assert!(repo.stashes().unwrap().is_empty());
+            assert_eq!(shelf::list(&shelf).unwrap().len(), 1);
+        } else {
+            assert_eq!(repo.stashes().unwrap().len(), 1);
+        }
+    }
+}
+
+#[test]
+fn smart_cherry_pick_keeps_empty_origin_and_queue_semantics() {
+    for action in [EmptyCherryPickAction::CreateEmpty, EmptyCherryPickAction::Skip] {
+        let fx = Fixture::new();
+        fx.write("a.txt", "base\n");
+        fx.commit_all("base");
+        fx.git(&["checkout", "-q", "-b", "topic"]);
+        fx.write("a.txt", "change\n");
+        let redundant = fx.commit_all("redundant change");
+        fx.git(&["commit", "-q", "--allow-empty", "-m", "originally empty"]);
+        let empty = fx.git(&["rev-parse", "HEAD"]);
+        fx.write("b.txt", "b\n");
+        let added = fx.commit_all("added change");
+        fx.git(&["checkout", "-q", "main"]);
+        fx.write("a.txt", "change\n");
+        let before = fx.commit_all("same change on main");
+        fx.write("local.txt", "local\n");
+        fx.git(&["add", "local.txt"]);
+        let repo = fx.repo();
+        let (cancel, out) = quiet();
+        let origins: Vec<String> = match action {
+            EmptyCherryPickAction::CreateEmpty => vec![empty.clone(), added.clone()],
+            EmptyCherryPickAction::Skip => vec![added.clone()],
+        };
+        let options = CherryPickOptions { record_origin_for: &origins, empty_action: action, ..Default::default() };
+        let commits = vec![redundant.clone(), empty.clone(), added.clone()];
+        let result = repo.cherry_pick_outcome(&commits, options, true, &cancel, &out).unwrap();
+        assert_eq!(result, CherryPickOutcome::Done { empty: 2 });
+        assert_eq!(fx.git(&["show", ":local.txt"]), "local");
+        assert_eq!(repo.operation().unwrap(), None);
+        assert!(!fx.path(".git/gitidea-saved-changes").exists());
+        assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
+        assert!(repo.stashes().unwrap().is_empty());
+        match action {
+            EmptyCherryPickAction::CreateEmpty => {
+                assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "5");
+                assert_eq!(fx.git(&["rev-parse", "HEAD~3"]), before);
+                assert_eq!(fx.git(&["show", "-s", "--format=%s", "HEAD~2"]), "redundant change");
+                assert!(!fx.git(&["show", "-s", "--format=%B", "HEAD~2"]).contains("cherry picked from commit"));
+                assert_eq!(
+                    fx.git(&["show", "-s", "--format=%b", "HEAD~1"]),
+                    format!("(cherry picked from commit {empty})")
+                );
+                assert_eq!(
+                    fx.git(&["show", "-s", "--format=%b", "HEAD"]),
+                    format!("(cherry picked from commit {added})")
+                );
+            }
+            EmptyCherryPickAction::Skip => {
+                assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "3");
+                assert_eq!(fx.git(&["rev-parse", "HEAD~1"]), before);
+                assert_eq!(fx.git(&["log", "--format=%s", "-2"]), "added change\nsame change on main");
+                assert_eq!(
+                    fx.git(&["show", "-s", "--format=%b", "HEAD"]),
+                    format!("(cherry picked from commit {added})")
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn smart_cherry_pick_rejects_stale_marker_without_touching_it() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("a.txt", "topic\n");
+    let topic = fx.commit_all("topic change");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("a.txt", "local\n");
+    fx.write(".git/gitidea-saved-changes", "saved-by-another-operation");
+    let before = state(&fx);
+    let repo = fx.repo();
+    let shelf = fx.path("shelf");
+    repo.set_automatic_shelf(Some(shelf.clone()), None);
+    let (cancel, out) = quiet();
+    let err = repo.cherry_pick_outcome(&[topic], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+    assert_eq!(
+        err.message,
+        "Local changes from an unfinished Git operation are still put aside. Finish or abort it first."
+    );
+    assert_eq!(state(&fx), before);
+    assert!(repo.stashes().unwrap().is_empty());
+    assert!(shelf::list(&shelf).unwrap().is_empty());
+}
+
+#[test]
+fn smart_cherry_pick_save_failure_does_not_apply_or_restore() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("topic.txt", "topic\n");
+    let topic = fx.commit_all("topic change");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    let lock = fx.path(".git/index.lock");
+    std::fs::write(&lock, "").unwrap();
+    let before = state(&fx);
+    let repo = fx.repo();
+    let (cancel, out) = quiet();
+    let err = repo.cherry_pick_outcome(&[topic], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+    assert!(!err.message.is_empty());
+    assert_eq!(state(&fx), before);
+    assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "1");
+    assert!(!fx.path("topic.txt").exists());
+    assert!(repo.stashes().unwrap().is_empty());
+    std::fs::remove_file(&lock).unwrap();
+}
+
+#[test]
+fn smart_cherry_pick_untracked_conflict_fails_and_restores_local_changes() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("new.txt", "from topic\n");
+    let topic = fx.commit_all("add new");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    fx.write("new.txt", "mine\n");
+    let repo = fx.repo();
+    let (cancel, out) = quiet();
+    let err = repo.cherry_pick_outcome(&[topic], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+    assert!(err.message.contains("new.txt"), "{}", err.message);
+    assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "base");
+    assert_eq!(fx.read("new.txt"), "mine\n");
+    assert_eq!(fx.git(&["show", ":local.txt"]), "local");
+    assert_eq!(fx.git(&["status", "--porcelain"]), "A  local.txt\n?? new.txt");
+    assert_eq!(repo.operation().unwrap(), None);
+    assert!(!fx.path(".git/gitidea-saved-changes").exists());
+    assert!(repo.stashes().unwrap().is_empty());
+}
+
+#[test]
+fn smart_cherry_pick_multi_commit_failure_keeps_earlier_commits_and_restores() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("first.txt", "first\n");
+    let first = fx.commit_all("first");
+    fx.write("second.txt", "second\n");
+    let second = fx.commit_all("second");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    fx.write("second.txt", "untracked blocker\n");
+    let repo = fx.repo();
+    let (cancel, out) = quiet();
+    let origins = [first.clone()];
+    let options = CherryPickOptions { record_origin_for: &origins, ..Default::default() };
+    let err = repo.cherry_pick_outcome(&[first.clone(), second], options, true, &cancel, &out).unwrap_err();
+    assert!(err.message.contains("second.txt"), "{}", err.message);
+    assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "first");
+    assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "2");
+    assert_eq!(fx.git(&["show", "-s", "--format=%b", "HEAD"]), format!("(cherry picked from commit {first})"));
+    assert_eq!(fx.read("first.txt"), "first\n");
+    assert_eq!(fx.read("second.txt"), "untracked blocker\n");
+    assert_eq!(fx.git(&["show", ":local.txt"]), "local");
+    assert_eq!(fx.git(&["status", "--porcelain"]), "A  local.txt\n?? second.txt");
+    assert_eq!(repo.operation().unwrap(), None);
+    assert!(!fx.path(".git/gitidea-saved-changes").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
+    assert!(repo.stashes().unwrap().is_empty());
+}
+
+#[test]
+fn smart_cherry_pick_cancelled_before_start_restores_local_changes() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("first.txt", "first\n");
+    let first = fx.commit_all("first");
+    fx.write("second.txt", "second\n");
+    let second = fx.commit_all("second");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    let head = fx.git(&["rev-parse", "HEAD"]);
+    let repo = fx.repo();
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    let out = |_line: String| {};
+    let origins = [first.clone()];
+    let options = CherryPickOptions { record_origin_for: &origins, ..Default::default() };
+    let err = repo.cherry_pick_outcome(&[first.clone(), second], options, true, &cancel, &out).unwrap_err();
+    assert_eq!(err.kind, ide_core::error::ErrorKind::Cancelled);
+    assert_eq!(fx.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(fx.git(&["show", ":local.txt"]), "local");
+    assert_eq!(fx.git(&["diff", "--cached", "--name-only"]), "local.txt");
+    assert_eq!(repo.operation().unwrap(), None);
+    assert!(!fx.path(".git/gitidea-saved-changes").exists());
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
+    assert!(repo.stashes().unwrap().is_empty());
+}
+
+#[test]
+fn smart_cherry_pick_mid_queue_cancel_keeps_applied_commit_and_queue_file_absent() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("first.txt", "first\n");
+    let first = fx.commit_all("first");
+    fx.write("second.txt", "second\n");
+    let second = fx.commit_all("second");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    let repo = fx.repo();
+    let cancel = CancellationToken::new();
+    let trigger = cancel.clone();
+    let out = move |line: String| {
+        if line.contains("first") {
+            trigger.cancel();
+        }
+    };
+    let origins = [first.clone()];
+    let options = CherryPickOptions { record_origin_for: &origins, ..Default::default() };
+    let err = repo.cherry_pick_outcome(&[first.clone(), second], options, true, &cancel, &out).unwrap_err();
+    assert_eq!(err.kind, ide_core::error::ErrorKind::Cancelled);
+    assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "first");
+    assert_eq!(fx.git(&["rev-list", "--count", "HEAD"]), "2");
+    assert!(!fx.path(".git/gitidea-cherry-pick.json").exists());
+    if repo.operation().unwrap().is_some() {
+        assert!(fx.path(".git/gitidea-saved-changes").exists());
+        assert_eq!(repo.stashes().unwrap().len(), 1);
+        assert!(!fx.path("local.txt").exists());
+    } else {
+        assert!(!fx.path(".git/gitidea-saved-changes").exists());
+        assert_eq!(fx.git(&["show", ":local.txt"]), "local");
+        assert!(repo.stashes().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn smart_cherry_pick_restore_failure_without_unmerged_returns_error() {
+    let fx = Fixture::new();
+    fx.write("a.txt", "base\n");
+    fx.commit_all("base");
+    fx.git(&["checkout", "-q", "-b", "topic"]);
+    fx.write("topic.txt", "topic\n");
+    let topic = fx.commit_all("topic change");
+    fx.git(&["checkout", "-q", "main"]);
+    fx.write("local.txt", "local\n");
+    fx.git(&["add", "local.txt"]);
+    fx.write(".git/hooks/post-commit", "#!/bin/sh\nprintf '{broken' > .git/gitidea-saved-changes\n");
+    let repo = fx.repo();
+    let (cancel, out) = quiet();
+    let err = repo.cherry_pick_outcome(&[topic], CherryPickOptions::default(), true, &cancel, &out).unwrap_err();
+    assert_ne!(err.kind, ide_core::error::ErrorKind::Cancelled);
+    assert_eq!(fx.git(&["log", "-1", "--format=%s"]), "topic change");
+    assert_eq!(repo.operation().unwrap(), None);
+    assert!(fx.git(&["diff", "--name-only", "--diff-filter=U"]).is_empty());
+    assert_eq!(fx.read(".git/gitidea-saved-changes"), "{broken");
+    assert!(!fx.path("local.txt").exists());
+    assert_eq!(repo.stashes().unwrap().len(), 1);
+}

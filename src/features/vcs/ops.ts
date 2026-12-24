@@ -101,8 +101,8 @@ export function notify(n: Omit<Parameters<NotificationService["notify"]>[0], "gr
 // Local operations
 
 export interface OpOptions<T> {
-  /** Success balloon text. */
-  success?: string | ((value: T) => string);
+  /** Success balloon text; return undefined for no balloon. */
+  success?: string | ((value: T) => string | undefined);
   /** Refresh status afterwards (default true). */
   refresh?: boolean;
   /** Extra actions on the error balloon. */

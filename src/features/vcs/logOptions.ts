@@ -69,7 +69,7 @@ export const DEFAULT_LOG_OPTIONS: LogOptions = {
   refsOnLeft: false,
   showAuthor: true,
   showDate: true,
-  showHash: false,
+  showHash: true,
   showSignature: false,
   showGitHubChecks: false,
   showColumnHeaders: false,
@@ -89,7 +89,7 @@ export const DEFAULT_LOG_OPTIONS: LogOptions = {
   changesFromParents: false,
   diffLocation: "editor",
   historyDiffLocation: "right",
-  columnOrder: ["author", "date", "hash"],
+  columnOrder: ["hash", "author", "date"],
   columnWidths: {},
   linearizeMerges: false,
 };

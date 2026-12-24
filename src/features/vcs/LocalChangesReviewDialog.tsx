@@ -17,7 +17,7 @@ import { useWorkflowSettings } from "@/platform/workflowSettings";
 import styles from "./LocalChangesReviewDialog.module.css";
 
 export type AffectedFiles = readonly [repo: string | null, files: readonly string[]];
-type ReviewMode = "checkout" | "merge" | "blockedMerge" | "svnMerge";
+type ReviewMode = "checkout" | "merge" | "blockedMerge" | "svnMerge" | "cherryPick";
 type ReviewDecision = { mode: CheckoutOptions["mode"]; files: AffectedFiles[] };
 
 const operationText = {
@@ -52,7 +52,21 @@ const operationText = {
     shelve: "",
     stash: "",
   },
+  cherryPick: {
+    title: "Git Cherry-Pick Problem",
+    wouldOverwrite:
+      "Cherry-pick is blocked by the local changes in these files. Smart Cherry-Pick saves them and restores them afterwards.",
+    cleared: "The listed local changes are gone. You can retry cherry-pick.",
+    regular: "Cherry-Pick",
+    smart: "Smart Cherry-Pick",
+    cancel: "Don't Cherry-Pick",
+    shelve: "Smart Cherry-Pick shelves your changes and restores them after cherry-picking.",
+    stash: "Smart Cherry-Pick stashes your changes and restores them after cherry-picking.",
+  },
 };
+
+const RESTORE_WARNING =
+  "Restoring your local changes after cherry-pick may conflict in these files. You will need to resolve the conflicts yourself.";
 
 interface ReviewFile {
   key: string;
@@ -75,6 +89,7 @@ export async function reviewLocalChanges(
   operation: ReviewMode,
   affected: readonly AffectedFiles[],
   showRepositories: boolean,
+  conflicts: readonly AffectedFiles[] = [],
 ): Promise<ReviewDecision | null> {
   await refreshNow();
   return new Promise((resolve) => {
@@ -83,6 +98,7 @@ export async function reviewLocalChanges(
         operation={operation}
         affected={affected}
         showRepositories={showRepositories}
+        conflicts={conflicts}
         onDone={(decision) => {
           close();
           resolve(decision);
@@ -96,11 +112,13 @@ function LocalChangesReviewDialog({
   operation,
   affected,
   showRepositories,
+  conflicts,
   onDone,
 }: {
   operation: ReviewMode;
   affected: readonly AffectedFiles[];
   showRepositories: boolean;
+  conflicts: readonly AffectedFiles[];
   onDone: (decision: ReviewDecision | null) => void;
 }) {
   const content = useRef<HTMLDivElement>(null);
@@ -129,6 +147,18 @@ function LocalChangesReviewDialog({
       nodes.push({ key: `repo:${repo}`, name: repoName(repo), file: null, children, count: children.length });
     } else for (const child of children) nodes.push(child);
   }
+  const conflictPaths = useMemo(
+    () => new Set(conflicts.flatMap(([repo, paths]) => paths.map((relative) => repositoryPath(repo, relative)))),
+    [conflicts],
+  );
+  const warningFiles = visible.flatMap(([repo, paths]) =>
+    paths
+      .map((relative) => ({
+        path: repositoryPath(repo, relative),
+        label: showRepositories && repo ? `${repoName(repo)}/${relative}` : relative,
+      }))
+      .filter((file) => conflictPaths.has(file.path)),
+  );
   const files = filesUnder(nodes);
   const picked = filesUnder(nodes, keys);
   const selected = picked.length || !files[0] ? keys : new Set([files[0].key]);
@@ -179,7 +209,7 @@ function LocalChangesReviewDialog({
   useDiffSource(content, rollingBack ? null : { diff: () => reviewDiff(chosen), show: () => showDiff(chosen) });
 
   const blocked = files.length > 0;
-  const text = operationText[operation === "checkout" ? "checkout" : operation === "svnMerge" ? "svnMerge" : "merge"];
+  const text = operationText[operation === "blockedMerge" ? "merge" : operation];
   const reviewOnly = operation === "blockedMerge";
   const buttons: DialogButton[] = reviewOnly
     ? [{ label: "Close", role: "cancel", disabled: rollingBack }]
@@ -227,6 +257,20 @@ function LocalChangesReviewDialog({
             </p>
           )}
         </div>
+        {warningFiles.length > 0 && (
+          <div className={styles.warning} role="alert">
+            <p>
+              <T>{RESTORE_WARNING}</T>
+            </p>
+            <ul className={styles.warningFiles} aria-label="Files that may conflict">
+              {warningFiles.map((file) => (
+                <li key={file.path} title={file.path}>
+                  {file.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className={styles.review}>
           <div className={styles.toolbar}>
             <IconButton

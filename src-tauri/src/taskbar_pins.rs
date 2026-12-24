@@ -5,7 +5,9 @@
 //! document icon. Rewrite those legacy pins once at startup so they open and
 //! group with the renamed build again.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(windows)]
+use std::path::PathBuf;
 
 /// AppUserModelID of the renamed production build; dev worktrees use another id.
 #[cfg(any(windows, test))]
@@ -17,7 +19,7 @@ const LEGACY_APP_ID: &str = "ai.l0ng.openidea";
 #[cfg(any(windows, test))]
 const LEGACY_BINARY: &str = "openidea.exe";
 
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 fn pinned_taskbar_dir() -> Option<PathBuf> {
     let appdata = std::env::var_os("APPDATA")?;
     Some(

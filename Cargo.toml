@@ -15,6 +15,7 @@ authors = ["GitIDEA contributors"]
 ide-core = { path = "crates/ide-core" }
 ide-vfs = { path = "crates/ide-vfs" }
 ide-text = { path = "crates/ide-text" }
+ide-search = { path = "crates/ide-search" }
 ide-lsp = { path = "crates/ide-lsp" }
 ide-vcs = { path = "crates/ide-vcs" }
 ide-workspace = { path = "crates/ide-workspace" }
@@ -45,6 +46,12 @@ rayon = "1"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# search
+memchr = "2"
+grep-searcher = "0.1"
+grep-regex = "0.1"
+grep-matcher = "0.1"
 
 # text & fs
 encoding_rs = "0.8"
@@ -82,6 +89,7 @@ quote = "1"
 syn = { version = "2", features = ["full"] }
 
 # testing
+insta = { version = "1", features = ["yaml"] }
 proptest = "1"
 tempfile = "3"
 

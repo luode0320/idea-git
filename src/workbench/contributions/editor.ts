@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { PaneShownProvider, usePaneShown } from "@/ui/paneShown";
 import type { DragData } from "@/ui/pointerDrag";
 import { create } from "zustand";
@@ -645,6 +645,21 @@ const undoHandlers = new Set<UndoHandler>();
 export function registerUndoHandler(handler: UndoHandler): () => void {
   undoHandlers.add(handler);
   return () => void undoHandlers.delete(handler);
+}
+
+/** Registers `nav` (the latest render's) for `toolWindow` (none when `null`) while the calling view is mounted. */
+export function useOccurrenceNavigator(toolWindow: string | null, nav: OccurrenceNavigator["go"]) {
+  const latest = useRef(nav);
+  useEffect(() => {
+    latest.current = nav;
+  });
+  useEffect(
+    () =>
+      toolWindow
+        ? registerOccurrenceNavigator(toolWindow, { go: (dir, focus) => latest.current(dir, focus) })
+        : undefined,
+    [toolWindow],
+  );
 }
 
 /** Offers Undo / Redo to the registered views, latest first. */

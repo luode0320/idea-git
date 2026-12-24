@@ -367,11 +367,36 @@ export const commands = {
 	remoteIdleTimeoutMinutes: () => typedError<number, IdeError>(__TAURI_INVOKE("remote_idle_timeout_minutes")),
 	removeRecentProject: (path: string) => typedError<null, IdeError>(__TAURI_INVOKE("remove_recent_project", { path })),
 	/**
+	 *  Replace in Files. Runs off the command thread; progress streams through
+	 *  `on_event` and ends with `Done`. Cancel with `cancel_request(request)`.
+	 *
+	 *  Edits go through the document layer as one patch per file, so open editors
+	 *  update live and undo the whole file's replacements in one step. Unsaved
+	 *  editor buffers are replaced in place and left unsaved; other open documents
+	 *  are saved unless the file changed on disk meanwhile (then the replacement stays
+	 *  unsaved, as autosave does), and files that were not open are opened
+	 *  transiently, saved and closed.
+	 *
+	 *  With `all_in_scope` (Replace All after the search hit its match limit) the
+	 *  scope is searched again without the limit and every match in it is replaced,
+	 *  as IDEA does: `targets` then only carry the `skip` positions of their files.
+	 */
+	replaceInFiles: (request: RequestId, query: SearchQuery, replacement: string, preserveCase: boolean, targets: ReplaceTarget[], allInScope: boolean, onEvent: Channel<ReplaceEvent>) => typedError<null, IdeError>(__TAURI_INVOKE("replace_in_files", { request, query, replacement, preserveCase, targets, allInScope, onEvent })),
+	/**  Before / after text of `path` for Replace › Preview (unsaved buffer included). */
+	replacePreview: (query: SearchQuery, replacement: string, preserveCase: boolean, path: string, only: Pos[] | null) => typedError<ReplacePreview, IdeError>(__TAURI_INVOKE("replace_preview", { query, replacement, preserveCase, path, only })),
+	/**
 	 *  `text`, the reStructuredText file `path` as edited, as the HTML body of its preview, with
 	 *  docutils' problems inline. Runs the project's Python interpreter, so needs a trusted project.
 	 *  Cancelling `request` (the text changed again) stops the interpreter.
 	 */
 	rstPreview: (request: RequestId, path: string, text: string) => typedError<string, IdeError>(__TAURI_INVOKE("rst_preview", { request, path, text })),
+	/**
+	 *  Find in Files. Results stream through `on_event`; ends with `Done`.
+	 *  Cancel with `cancel_request(request)`.
+	 */
+	searchStart: (request: RequestId, query: SearchQuery, onEvent: Channel<SearchEvent>) => typedError<null, IdeError>(__TAURI_INVOKE("search_start", { request, query, onEvent })),
+	/**  Validates a query (e.g. regex syntax), and what Replace would insert, while the user types. */
+	searchValidate: (query: SearchQuery, replacement: string | null) => typedError<null, IdeError>(__TAURI_INVOKE("search_validate", { query, replacement })),
 	/**
 	 *  Replaces the project groups; returns them as saved (names trimmed and unique, each
 	 *  project in one group, only recent projects).
@@ -3765,6 +3790,13 @@ export type FileLineStats = {
 	removed: number,
 };
 
+/**  All matches in one file; streamed to the UI as they are found. */
+export type FileMatches = {
+	path: IpcPath,
+	relPath: string,
+	matches: LineMatch[],
+};
+
 /**  One file or folder move. */
 export type FileMove = {
 	from: IpcPath,
@@ -5187,6 +5219,20 @@ export type LineHunk = {
 	oldText: string,
 };
 
+export type LineMatch = {
+	/**  0-based line. */
+	line: number,
+	/**
+	 *  Line text, truncated around the matches for very long lines: such a line comes as one
+	 *  `LineMatch` per window, so the same `line` can repeat.
+	 */
+	text: string,
+	/**  UTF-16 column ranges within `text`. */
+	ranges: ([number, number])[],
+	/**  Column offset of `text` in the real line (non-zero when truncated). */
+	textOffset: number,
+};
+
 /**  What a symbolic link in a revision points to, resolved inside that revision's tree. */
 export type LinkTarget = "dir" | "file" |
 /**  Dangling, outside the repository (absolute or above its root), or a link loop. */
@@ -6096,6 +6142,14 @@ export type ProjectDiscovery = {
 	truncated: boolean,
 };
 
+export type ProjectFileSet =
+/**  "Project Files": everything not excluded. */
+"all" |
+/**  "Project Production Files": not under a test root and not a test file. */
+"production" |
+/**  "Project Test Files". */
+"test";
+
 export type ProjectInfo = ProjectInfo_Serialize | ProjectInfo_Deserialize;
 
 export type ProjectInfo_Deserialize = {
@@ -6574,6 +6628,47 @@ export type RemoteRecent = {
 	openedAtMs: number | null,
 };
 
+export type ReplaceEvent =
+/**  A file was changed (`replacements` > 0) or had nothing left to replace. */
+{ type: "file"; path: IpcPath; replacements: number; done: number; total: number } | { type: "failed"; path: IpcPath; message: string; done: number; total: number } | { type: "done"; summary: ReplaceSummary };
+
+/**  Before / after text of one file for the Replace preview. */
+export type ReplacePreview = {
+	before: string,
+	after: string,
+	edits: TextEdit[],
+};
+
+export type ReplaceSummary = {
+	/**  Files actually changed. */
+	files: number,
+	replacements: number,
+	failed: number,
+	/**
+	 *  Files changed in the editor but not saved because the file changed on disk first;
+	 *  counted in `files` too.
+	 */
+	unsaved: number,
+	cancelled: boolean,
+	elapsedMs: number,
+};
+
+/**  One file to replace in. */
+export type ReplaceTarget = {
+	path: IpcPath,
+	/**
+	 *  Start positions (0-based line, UTF-16 column) of the matches to replace,
+	 *  as reported by the search; `None` replaces every match in the file.
+	 *  Positions where no match starts any more are skipped.
+	 */
+	only?: Pos[] | null,
+	/**
+	 *  Start positions of matches to leave as they are (excluded or already
+	 *  replaced usages) when every other match in the file is replaced.
+	 */
+	skip?: Pos[] | null,
+};
+
 export type RepositoryComparison = {
 	root: IpcPath,
 	/**  Resolved commit, so opening a diff later uses the same left side as the listing. */
@@ -6732,6 +6827,62 @@ export type SbtSettings = {
 	linkedProjects?: string[] | null,
 	/**  sbt home (or its `sbt` executable); empty = the build's `sbt` script, else `sbt` on `PATH`. */
 	home?: string,
+};
+
+/**
+ *  IDEA's search context: matches anywhere, only in, or outside comments and
+ *  string literals. Files whose language has no syntax tree contain neither.
+ */
+export type SearchContext = "any" | "inComments" | "inStringLiterals" | "exceptComments" | "exceptStringLiterals" | "exceptCommentsAndStringLiterals";
+
+export type SearchEvent = { type: "file"; file: FileMatches } | { type: "done"; summary: SearchSummary };
+
+export type SearchQuery = {
+	pattern: string,
+	isRegex: boolean,
+	caseSensitive: boolean,
+	wholeWord: boolean,
+	/**
+	 *  File masks, e.g. `*.kt`, `src/**\/*.ts`; an entry may also be a
+	 *  comma-separated list where `!mask` excludes. Empty = all files.
+	 */
+	include: string[],
+	exclude: string[],
+	scope: SearchScope,
+	/**  Stop after this many matches overall (0 = 10 000). */
+	maxMatches: number,
+	/**  Where in the code a match may lie (IDEA's search context filter). */
+	context?: SearchContext,
+	/**
+	 *  Also search what `.gitignore` / `.ignore` / `info/exclude` leave out (the caller then
+	 *  adds none of the project's exclusions either).
+	 */
+	includeExcluded?: boolean,
+	/**
+	 *  Leave out files over [`MAX_CODE_INSIGHT_FILE_BYTES`], as IDEA's TODO and word indexes do:
+	 *  a background scan never reads a log or a database dump.
+	 */
+	skipLargeFiles?: boolean,
+};
+
+export type SearchScope = { kind: "project" } | { kind: "directory"; path: IpcPath } | { kind: "files"; paths: IpcPath[] } |
+/**
+ *  IDEA's named scopes over the project's roots ("Project Production Files" …).
+ *  Walks the project like `Project`; the caller passes the matching [`PathFilter`].
+ */
+{ kind: "fileSet"; set: ProjectFileSet } |
+/**
+ *  A custom scope: the project's files matching a [`ScopePattern`]
+ *  (`file:src//*.ts&&!file:*test*`).
+ */
+{ kind: "pattern"; pattern: string };
+
+export type SearchSummary = {
+	files: number,
+	matches: number,
+	limitHit: boolean,
+	cancelled: boolean,
+	elapsedMs: number,
 };
 
 /**  The key that sends a message; the other one starts a new line. */

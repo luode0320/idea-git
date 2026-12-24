@@ -2,7 +2,7 @@
  * Search & navigation: Recent Files / Recent Locations and bookmarks.
  */
 import { EditorView } from "@codemirror/view";
-import { lazyWhen } from "@/ui";
+import { lazyComponent, lazyWhen } from "@/ui";
 import { activeEditor, focusedCellEditor, registerEditorContribution } from "@/editor/api";
 import { executeAction, registerActions } from "@/platform/actions";
 import { onFilesMoved, pendingFileMoves } from "@/platform/fileOps";
@@ -10,8 +10,15 @@ import { call, commands, IpcError, isTauri, onIdeEvent } from "@/platform/ipc";
 import { shortcutLabel } from "@/platform/keymap";
 import { isSameOrInside } from "@/platform/paths";
 import { useProject } from "@/platform/project";
+import { EDIT_SCOPES_ACTION } from "@/platform/search";
 import { isVirtualUri } from "@/platform/virtualDocs";
-import { maybeEditorService, registerMenuGroup, registerOverlay } from "@/workbench/contributions";
+import {
+  maybeEditorService,
+  provideFindResults,
+  registerMenuGroup,
+  registerOverlay,
+  registerToolWindow,
+} from "@/workbench/contributions";
 import { BookmarkPopupsOverlay } from "./bookmarks/BookmarkPopups";
 import { bookmarkGutter } from "./bookmarks/gutter";
 import {
@@ -31,6 +38,17 @@ import {
 } from "./bookmarks/store";
 import { openLocation } from "./common/open";
 import { installTracking, resetTracking } from "./common/tracking";
+import { canExportFind, exportFindToTextFile } from "./find/findExport";
+import { ScopesDialogOverlay, showScopesDialog } from "./find/ScopesDialog";
+import { hideFindPopup, parseFindArg, runFindPopupCommand, showFindPopup, useFindPopup } from "./find/store";
+import {
+  disposeFindWindow,
+  openEditorResults,
+  rerunActiveFindTab,
+  rerunFindTab,
+  useFindHeaderMenu,
+  useFindWindow,
+} from "./find/windowStore";
 import { cycleSwitcher, hideRecentPopup, loadRecentFiles, showRecentPopup, useRecentPopup } from "./recent/store";
 import { tx } from "@/platform/i18n";
 
@@ -110,11 +128,12 @@ function selectionDescription(): string | null {
   return text || null;
 }
 
-type PopupKind = "recent" | "bookmarks";
+type PopupKind = "recent" | "find" | "bookmarks";
 
 function closeAllPopups(except?: PopupKind) {
   if (except !== "bookmarks") useBookmarkPopups.setState({ chooser: null, list: false });
   if (except !== "recent") hideRecentPopup();
+  if (except !== "find") hideFindPopup();
 }
 
 function lineText(path: string, line: number): string {
@@ -146,10 +165,12 @@ function jumpBookmark(dir: 1 | -1) {
 }
 
 const useRecentOpen = () => useRecentPopup((s) => s.open !== null);
+const useFindOpen = () => useFindPopup((s) => s.open);
 
 export function activate(): void | (() => void) {
   const disposers: Array<() => void> = [
     installTracking(),
+    provideFindResults(openEditorResults),
 
     registerOverlay({
       id: "search.recent",
@@ -157,7 +178,27 @@ export function activate(): void | (() => void) {
         prefetch: true,
       }),
     }),
+    registerOverlay({
+      id: "search.findInFiles",
+      component: lazyWhen(useFindOpen, () => import("./find/FindInFiles").then((m) => m.FindInFilesOverlay), {
+        prefetch: true,
+      }),
+    }),
+    registerOverlay({ id: "search.scopes", component: ScopesDialogOverlay }),
     registerOverlay({ id: "search.bookmarks", component: BookmarkPopupsOverlay }),
+
+    registerToolWindow({
+      id: "find",
+      title: "Find",
+      icon: "toolwindow-find",
+      anchor: "bottom",
+      stripe: "onUse",
+      sessionContent: true,
+      order: 5,
+      component: lazyComponent(() => import("./find/FindToolWindow").then((m) => m.FindToolWindow)),
+      headerContent: lazyComponent(() => import("./find/FindToolWindow").then((m) => m.FindTabs)),
+      headerMenu: useFindHeaderMenu,
+    }),
 
     registerEditorContribution({
       id: "search.bookmarks",
@@ -258,6 +299,74 @@ export function activate(): void | (() => void) {
           showRecentPopup("locations");
         },
       },
+      {
+        id: "find.inPath",
+        title: "Find in Files…",
+        category: "Find",
+        icon: "search",
+        keywords: ["grep", "search in path"],
+        when: "projectOpen",
+        run: ({ arg, ctx }) => {
+          closeAllPopups("find");
+          showFindPopup(false, { ...parseFindArg(arg, ctx), selection: editorSelectionText() });
+        },
+      },
+      {
+        // Rerun the selected search; ⌘R in the Find tool window, as in IDEA.
+        id: "find.rerun",
+        title: "Rerun Search",
+        category: "Find",
+        icon: "refresh",
+        when: "projectOpen && activeToolWindow == 'find'",
+        run: rerunActiveFindTab,
+      },
+      {
+        // IDEA's ExportToTextFile in the Find tool window (Alt+O in the results' context menu).
+        id: "find.exportToTextFile",
+        title: "Export to Text File…",
+        description: "Save the Find results as a text file",
+        category: "Find",
+        icon: "export",
+        when: "projectOpen && activeToolWindow == 'find'",
+        keywords: ["find", "results", "save", "report", "txt"],
+        enabled: () => canExportFind(),
+        run: () => exportFindToTextFile(),
+      },
+      {
+        id: EDIT_SCOPES_ACTION,
+        title: "Edit Scopes…",
+        category: "Find",
+        keywords: ["custom scope", "file pattern"],
+        when: "projectOpen",
+        run: ({ arg }) => showScopesDialog(arg),
+      },
+      {
+        id: "find.replaceInPath",
+        title: "Replace in Files…",
+        category: "Find",
+        icon: "replace",
+        when: "projectOpen",
+        run: ({ arg, ctx }) => {
+          closeAllPopups("find");
+          showFindPopup(true, { ...parseFindArg(arg, ctx), selection: editorSelectionText() });
+        },
+      },
+      // Keys of the Find in Files popup that are global shortcuts elsewhere (bound after them).
+      ...(
+        [
+          ["find.popup.nextResult", "Next Result", "nextResult"],
+          ["find.popup.previousResult", "Previous Result", "previousResult"],
+          ["find.popup.openResult", "Open Result", "openResult"],
+          ["find.popup.recentSearches", "Recent Searches", "recentSearches"],
+        ] as const
+      ).map(([id, title, command]) => ({
+        id,
+        title,
+        category: "Find",
+        hidden: true,
+        when: "findPopupOpen",
+        run: () => void runFindPopupCommand(command),
+      })),
       {
         id: "navigate.toggleBookmark",
         title: "Toggle Bookmark",
@@ -375,6 +484,7 @@ export function activate(): void | (() => void) {
 
   const onProject = (root: string | null) => {
     closeAllPopups();
+    disposeFindWindow();
     loadBookmarks(root);
     loadRecentFiles(root);
   };
@@ -384,6 +494,9 @@ export function activate(): void | (() => void) {
       if (s.project?.root === prev.project?.root) return;
       onProject(s.project?.root ?? null);
       resetTracking();
+      // A directory scope pointed into the previous project.
+      if (useFindPopup.getState().scopeTab === "directory")
+        useFindPopup.setState({ scopeTab: "project", directory: "" });
     }),
     onFilesMoved((moves) => {
       if (!moves.length) return;
@@ -394,12 +507,15 @@ export function activate(): void | (() => void) {
       }));
     }),
     onIdeEvent("fsChanged", (e) => {
+      if (e.ignoreRules?.length)
+        for (const tab of useFindWindow.getState().tabs) if (!tab.editorResults) rerunFindTab(tab.id);
       if (e.removed.length) void removeMissingBookmarks(e.removed);
     }),
   );
 
   return () => {
     closeAllPopups();
+    disposeFindWindow();
     disposers.reverse().forEach((d) => d());
   };
 }

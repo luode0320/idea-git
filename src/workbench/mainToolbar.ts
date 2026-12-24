@@ -13,7 +13,7 @@ export const PROJECT_WIDGET = "project";
 /** Shown as "Version Control ▾" while the project has no repository. */
 export const VCS_WIDGET = "vcs.branch";
 export const ACTION_PREFIX = "action:";
-export const SEARCH_ENTRY = `${ACTION_PREFIX}navigate.searchEverywhere`;
+export const SEARCH_ENTRY = `${ACTION_PREFIX}find.inPath`;
 
 export interface ToolbarLayout {
   left: string[];

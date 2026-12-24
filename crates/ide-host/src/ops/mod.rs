@@ -11,6 +11,7 @@ pub(crate) mod moves;
 pub mod project;
 pub mod refactor;
 pub mod rst;
+pub mod search;
 pub mod settings_sync;
 pub mod ssh;
 pub mod term;
@@ -56,6 +57,8 @@ ide_command::domains!(
     refactor: crate::ops::refactor,
     project: crate::ops::project,
     rst: crate::ops::rst,
+    search: crate::ops::search,
+    search_commands: crate::ops::search::commands,
     ssh: crate::ops::ssh,
     term: crate::ops::term,
     vcs: crate::ops::vcs,

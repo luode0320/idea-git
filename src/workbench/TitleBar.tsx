@@ -309,7 +309,7 @@ function ToolbarEntry({ id, items }: { id: string; items: ReadonlyMap<string, Ti
         icon={action.icon ?? "run"}
         action={action.id}
         title={action.title}
-        shortcut={shortcutLabel(action.id) ?? (action.id === "navigate.searchEverywhere" ? "⇧⇧" : undefined)}
+        shortcut={shortcutLabel(action.id)}
         iconSize={iconSize}
         className={styles.tool}
         onMouseDown={keepFocusOnPress}

@@ -3,6 +3,7 @@
  * `ChunkExtractor`: each file is parsed whole once, so a line inside a block
  * comment or a multi-line string is coloured as such.
  */
+import { useEffect, useState } from "react";
 import { Text } from "@codemirror/state";
 import { editorsFor } from "@/editor/api";
 import { codeHighlighter, highlightTokens, languageForPath, type CodeToken } from "@/editor/lsp/markdown";
@@ -112,6 +113,27 @@ async function parseWhole(source: Text | string, language: string): Promise<Pars
   if (!highlight) return null;
   // Splitting on "\n" alone keeps a "\r" in its line, so offsets match `text`.
   return { doc: typeof source === "string" ? Text.of(text.split("\n")) : source, highlight };
+}
+
+/** `lineTokens` for a rendered line; null until known (and without a `source`). */
+export function useLineTokens(source: LineSource | undefined, text: string): CodeToken[] | null {
+  const path = source?.path ?? null;
+  const line = source?.line ?? 0;
+  const col = source?.col ?? 0;
+  const key = `${path}\u0000${line}\u0000${col}\u0000${text}`;
+  const [loaded, setLoaded] = useState<{ key: string; tokens: CodeToken[] } | null>(null);
+  useEffect(() => {
+    if (path == null) return;
+    let alive = true;
+    void lineTokens({ path, line, col }, text).then((tokens) => {
+      if (alive) setLoaded({ key, tokens });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key, path, line, col, text]);
+  if (path == null) return null;
+  return loaded?.key === key ? loaded.tokens : peekLineTokens({ path, line, col }, text);
 }
 
 export { tokenSpans } from "@/ui/tokenSpans";

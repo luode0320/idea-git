@@ -12,7 +12,7 @@ import styles from "./EditorArea.module.css";
 type Hint = { label: string; action?: string; fallback?: string; pointer?: boolean };
 
 const HINTS: Hint[] = [
-  { label: "Search Everywhere", action: "navigate.searchEverywhere", fallback: "Double ⇧" },
+  { label: "Find in Files", action: "find.inPath" },
   { label: "Project", action: "toolwindow.project" },
   { label: "Go to File", action: "navigate.gotoFile" },
   { label: "Recent Files", action: "navigate.recentFiles" },

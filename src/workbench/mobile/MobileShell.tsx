@@ -470,8 +470,8 @@ export function MobileShell() {
           <button
             type="button"
             className={styles.iconButton}
-            aria-label={tx("Search Everywhere")}
-            onClick={() => void executeAction("navigate.searchEverywhere")}
+            aria-label={tx("Find in Files")}
+            onClick={() => void executeAction("find.inPath")}
           >
             <Icon name="search" size={20} />
           </button>

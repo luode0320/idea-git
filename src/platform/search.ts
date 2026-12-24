@@ -3,6 +3,7 @@
  * the search context filter, Preserve Case, the recent-search history and the
  * user's custom (named) scopes, persisted per project.
  */
+import { useEffect } from "react";
 import { create } from "zustand";
 import { useProject } from "./project";
 
@@ -136,6 +137,19 @@ export function customScopes(): CustomScope[] {
   return scopes;
 }
 
+/** Reactive {@link customScopes}. */
+export function useCustomScopeList(): CustomScope[] {
+  const root = useProject((p) => p.project?.root ?? null);
+  const state = useCustomScopes();
+  const stale = state.root !== root;
+  useEffect(() => {
+    if (stale) customScopes();
+  }, [stale]);
+  return stale ? NO_SCOPES : state.scopes;
+}
+
+const NO_SCOPES: CustomScope[] = [];
+
 export function saveCustomScopes(scopes: CustomScope[]) {
   const root = useProject.getState().project?.root ?? null;
   const clean = validScopes(scopes).map((s) => ({ name: s.name.trim(), pattern: s.pattern.trim() }));
@@ -146,3 +160,6 @@ export function saveCustomScopes(scopes: CustomScope[]) {
 export function findCustomScope(name: string): CustomScope | null {
   return customScopes().find((s) => s.name === name) ?? null;
 }
+
+/** Action that opens the scope editor (registered by the search feature); `arg`: `{ select?: string }`. */
+export const EDIT_SCOPES_ACTION = "search.editScopes";

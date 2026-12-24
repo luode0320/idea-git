@@ -17,6 +17,7 @@ ide-vfs.workspace = true
 regex-lite = "0.1"
 ide-workspace.workspace = true
 ide-lsp.workspace = true
+ide-search.workspace = true
 ide-vcs.workspace = true
 reqwest.workspace = true
 rustls.workspace = true

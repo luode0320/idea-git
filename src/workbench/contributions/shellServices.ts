@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { FileMatches, SearchQuery } from "@/bindings";
 import type { MenuItem } from "@/ui/Menu";
 import type { EditorService } from "./editor";
 
@@ -103,24 +104,11 @@ let projectItemMenuImpl: ProjectItemMenu | undefined;
 export const provideProjectItemMenu = (f: ProjectItemMenu | undefined) => void (projectItemMenuImpl = f);
 /** The navigation bar's right-click: the same menu as the item in the Project view. */
 export const projectItemMenu = (): ProjectItemMenu | undefined => projectItemMenuImpl;
-/** Query of an editor-backed find result; the trimmed bindings no longer carry the backend type. */
-export interface FindQuery {
-  pattern: string;
-  isRegex: boolean;
-  caseSensitive: boolean;
-  wholeWord: boolean;
-  include: string[];
-  exclude: string[];
-  scope: { kind: "files"; paths: string[] };
-  maxMatches: number;
-  context?: string;
-}
-
 /** Editor-backed results, recomputed on rerun without reading files from disk. */
 export interface FindResultsSource {
   title: string;
-  query: FindQuery;
-  read(): { path: string; relPath: string; matches: readonly unknown[] };
+  query: SearchQuery;
+  read(): FileMatches;
 }
 
 let findResultsOpener: ((source: FindResultsSource) => void) | undefined;

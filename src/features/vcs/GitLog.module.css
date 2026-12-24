@@ -470,14 +470,15 @@
   max-width: calc(100% - var(--log-subject-min) - var(--space-1-5));
 }
 .commitText > .refsCompact {
-  flex: 0 1 auto;
+  /* 紧凑引用先收缩到图标，把空间留给提交主题。 */
+  flex: 0 1000 auto;
   max-width: calc(100% / 3);
 }
 .commitText:has(> .refsCompact) > .subject {
-  /* Protect a short subject while leaving room for compact reference names. */
-  flex: 0 1000 max-content;
-  min-width: auto;
-  width: min(75%, 24ch);
+  /* 提交主题优先显示完整文本；超出时再收缩并由省略号截断。 */
+  flex: 0 1 auto;
+  width: min(90%, 24ch);
+  min-width: 0;
 }
 .commitText > .refs .ref {
   font-size: var(--fs-small);

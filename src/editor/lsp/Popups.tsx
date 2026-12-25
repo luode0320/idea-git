@@ -38,6 +38,7 @@ import { tx } from "@/platform/i18n";
 import { useRowHeight } from "@/ui/density";
 import { screenInsets } from "@/ui/screenInsets";
 import { FilePreviewPopup } from "./FilePreviewPopup";
+import { useUsagesStatus } from "@/editor/usages/highlight";
 export function BulbIcon({ fix }: { fix?: boolean }) {
   return <Icon name={fix ? "bulb-fix" : "bulb"} size={16} className={styles.bulb} />;
 }
@@ -526,4 +527,15 @@ export function LspPopups() {
     case "filePreview":
       return <FilePreviewPopup key={seq} popup={popup} />;
   }
+}
+
+/** 状态栏文本：快捷键高亮使用处时显示“找到多少处使用处”（3 usages of 'x' found…）。 */
+export function UsagesStatus() {
+  const text = useUsagesStatus((s) => s.text);
+  if (!text) return null;
+  return (
+    <span className={styles.statusMessage} role="status" title={text}>
+      {text}
+    </span>
+  );
 }

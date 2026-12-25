@@ -11,12 +11,21 @@ import { lspDoc } from "./lsp";
 import { hintExtension } from "./hint";
 import { diagnosticsExtension, installDiagnosticsEvents } from "./diagnostics";
 import { registerLspActions } from "./actions";
+import { activateUsages } from "@/editor/usages";
+import { usagesHighlightExtension } from "@/editor/usages/highlight";
 import { definitionExtension } from "./definition";
 import { lspTheme } from "./theme";
 import { LspPopups } from "./Popups";
 
 export function lspExtensions(ctx: EditorDocContext): Extension[] {
-  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension(), definitionExtension()];
+  return [
+    lspDoc.of(ctx),
+    lspTheme,
+    hintExtension(),
+    diagnosticsExtension(),
+    definitionExtension(),
+    usagesHighlightExtension(),
+  ];
 }
 
 /**
@@ -24,7 +33,14 @@ export function lspExtensions(ctx: EditorDocContext): Extension[] {
  * same document diagnostics, hints and popups as an editor tab.
  */
 export function diffLspExtensions(ctx: EditorDocContext): Extension[] {
-  return [lspDoc.of(ctx), lspTheme, hintExtension(), diagnosticsExtension(), definitionExtension()];
+  return [
+    lspDoc.of(ctx),
+    lspTheme,
+    hintExtension(),
+    diagnosticsExtension(),
+    definitionExtension(),
+    usagesHighlightExtension(),
+  ];
 }
 
 export function activateDiffLsp(): () => void {
@@ -47,6 +63,7 @@ export function activate(): () => void {
     registerEditorContribution({ id: "lsp", order: 50, extensions: lspExtensions }),
     registerOverlay({ id: "editor-lsp.popups", component: LspPopups }),
     registerLspActions(),
+    activateUsages(),
   ];
   return () => disposers.reverse().forEach((d) => d());
 }

@@ -39,3 +39,19 @@ export function fileTabSizeExtension(path: string): Extension {
     }),
   ];
 }
+
+/**
+ * 订阅文件在编辑器里的制表符宽度，供源码预览等非编辑器视图对齐缩进。
+ *
+ * 优先取打开文档里设置的缩进宽度，否则按代码风格与文件语言判定；没有路径时返回 4。
+ *
+ * [参数] path：文件路径，可为空。
+ * [返回] number：制表符占用的列数。
+ * 最近修改时间：2026-12-26 10:00:00 从旧 fileTabSize 恢复预览用 Hook。
+ */
+export function useFileTabSize(path: string | null): number {
+  const fromDoc = useDocMeta((s) => (path ? s[path]?.indent.tabSize : undefined));
+  const settings = useProject((s) => s.settings?.editor);
+  if (path && fromDoc !== undefined) return fromDoc;
+  return path ? codeStyleTabSize(path, settings) : 4;
+}

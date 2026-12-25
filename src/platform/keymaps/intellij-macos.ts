@@ -350,6 +350,7 @@ export const intellijMacos: Record<string, string[]> = {
   // Rerun in the Run / Debug tool window only (when / keyWhen); Meta+R stays with the editor elsewhere.
   // Rerun in the Find / Find Usages tool windows only (when).
   "find.rerun": ["Meta+R"],
+  "usages.rerun": ["Meta+R"],
 
   // VCS
   "vcs.operations": ["Ctrl+V"],

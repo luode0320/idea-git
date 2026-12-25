@@ -118,8 +118,9 @@ describe("IDEA keymap parity", () => {
     ["view.toggleZenMode", [], []],
     ["navigate.nextOccurrence", ["Meta+Alt+Down"], ["Ctrl+Alt+Down"]],
     ["navigate.prevOccurrence", ["Meta+Alt+Up"], ["Ctrl+Alt+Up"]],
-    // Rerun in the Find tool window uses the Rerun shortcut.
+    // Rerun in the Find / Find Usages tool windows uses the Rerun shortcut.
     ["find.rerun", ["Meta+R"], ["Ctrl+F5"]],
+    ["usages.rerun", ["Meta+R"], ["Ctrl+F5"]],
     // Vcs.Log.GoToRef: Find in the Git Log table.
     ["vcs.log.goToRef", ["Meta+F"], ["Ctrl+F"]],
     ["vcs.log.maximizeCommitMessage", [], []],

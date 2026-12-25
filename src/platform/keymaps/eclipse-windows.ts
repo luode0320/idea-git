@@ -122,6 +122,7 @@ export const eclipseWindows: Record<string, string[]> = {
   "find.replaceInFile": ["Ctrl+F"],
   "find.replaceInPath": [],
   "find.rerun": ["Ctrl+F11"],
+  "usages.rerun": ["Ctrl+F11"],
   "code.addCaretsToLineEnds": [],
   "code.showIntentions": ["Ctrl+1", "Alt+Enter"],
   "file.reloadFromDisk": [],

@@ -355,6 +355,7 @@ export const vscodeMacos: Record<string, string[]> = {
 
   // Run / debug
   "find.rerun": [],
+  "usages.rerun": [],
 
   // VCS
   "vcs.operations": [],

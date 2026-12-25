@@ -18,6 +18,7 @@ use tokio::sync::{Mutex as AsyncMutex, oneshot};
 use tokio::time::{Duration, timeout};
 
 use crate::jsonrpc::{read_message, write_message};
+use crate::types::{Highlight, HighlightKind};
 use crate::uri::{path_to_uri, uri_to_path};
 
 /// 单次请求的超时上限：语言服务器首次索引较慢，超时按失败处理，不无限等待。
@@ -136,6 +137,8 @@ impl LanguageServerClient {
                 "textDocument": {
                     "synchronization": {"dynamicRegistration": false},
                     "definition": {"linkSupport": true},
+                    "references": {"dynamicRegistration": false},
+                    "documentHighlight": {"dynamicRegistration": false},
                     "publishDiagnostics": {"relatedInformation": false}
                 }
             }
@@ -303,6 +306,29 @@ impl LanguageServerClient {
     pub fn pid(&self) -> Option<u32> {
         self.pid
     }
+
+    /// 询问某个位置的使用处。
+    ///
+    /// [参数] uri：文档的统一资源标识；position：零基行号与 UTF-16 列号；
+    /// include_declaration：是否把声明自身也算作使用处。
+    /// [返回] IdeResult<Vec<Location>>：使用处位置列表；没有使用处时返回空列表。
+    /// 最近修改时间：2026-12-25 23:50:00 新增使用处请求。
+    pub async fn references(&self, uri: &str, position: Pos, include_declaration: bool) -> IdeResult<Vec<Location>> {
+        let params = references_params(uri, position, include_declaration);
+        let result = self.request("textDocument/references", params).await?;
+        Ok(parse_locations(&result))
+    }
+
+    /// 询问某个位置在同一文档里的高亮。
+    ///
+    /// [参数] uri：文档的统一资源标识；position：零基行号与 UTF-16 列号。
+    /// [返回] IdeResult<Vec<Highlight>>：文档内出现处列表；没有高亮时返回空列表。
+    /// 最近修改时间：2026-12-26 10:00:00 新增文档内高亮请求。
+    pub async fn document_highlights(&self, uri: &str, position: Pos) -> IdeResult<Vec<Highlight>> {
+        let params = document_highlights_params(uri, position);
+        let result = self.request("textDocument/documentHighlight", params).await?;
+        Ok(parse_highlights(&result))
+    }
 }
 
 impl Drop for LanguageServerClient {
@@ -411,6 +437,53 @@ fn spawn_stderr_reader(stderr: tokio::process::ChildStderr) {
     });
 }
 
+/// 构造使用处请求的参数。
+///
+/// [参数] uri：文档的统一资源标识；position：零基行号与 UTF-16 列号；
+/// include_declaration：是否包含声明自身。
+/// [返回] Value：`textDocument/references` 请求参数。
+/// 最近修改时间：2026-12-25 23:50:00 新增使用处请求参数构造。
+fn references_params(uri: &str, position: Pos, include_declaration: bool) -> Value {
+    json!({
+        "textDocument": {"uri": uri},
+        "position": {"line": position.line, "character": position.col},
+        "context": {"includeDeclaration": include_declaration}
+    })
+}
+
+/// 构造文档内高亮请求的参数。
+///
+/// [参数] uri：文档的统一资源标识；position：零基行号与 UTF-16 列号。
+/// [返回] Value：`textDocument/documentHighlight` 请求参数。
+/// 最近修改时间：2026-12-26 10:00:00 新增文档内高亮请求参数构造。
+fn document_highlights_params(uri: &str, position: Pos) -> Value {
+    json!({
+        "textDocument": {"uri": uri},
+        "position": {"line": position.line, "character": position.col}
+    })
+}
+
+/// 把文档内高亮请求的结果解析成高亮列表。
+///
+/// [参数] result：服务器返回的结果对象，可为空或高亮数组。
+/// [返回] Vec<Highlight>：解析出的高亮；格式不认识或缺区间的条目被跳过。
+/// 最近修改时间：2026-12-26 10:00:00 新增文档内高亮结果解析。
+fn parse_highlights(result: &Value) -> Vec<Highlight> {
+    let Value::Array(items) = result else { return Vec::new() };
+    items
+        .iter()
+        .filter_map(|item| {
+            let range = parse_range(item.get("range")?);
+            let kind = match item.get("kind").and_then(Value::as_u64) {
+                Some(2) => HighlightKind::Read,
+                Some(3) => HighlightKind::Write,
+                _ => HighlightKind::Text,
+            };
+            Some(Highlight { range, kind })
+        })
+        .collect()
+}
+
 /// 把定义请求的结果解析成位置列表。
 ///
 /// [参数] result：服务器返回的结果对象，可为空、单个位置或位置数组。
@@ -484,6 +557,49 @@ mod tests {
         assert_eq!(locations.len(), 1);
         assert_eq!(locations[0].range.start, Pos::new(25, 5));
         assert_eq!(locations[0].range.end, Pos::new(25, 13));
+    }
+
+    /// 使用处请求带上声明开关，并把坐标映射成服务器要求的字段名。
+    #[test]
+    fn builds_references_params_with_declaration_flag() {
+        let excluded = references_params("file:///a.go", Pos::new(3, 7), false);
+        assert_eq!(excluded["textDocument"]["uri"], "file:///a.go");
+        assert_eq!(excluded["position"]["line"], 3);
+        assert_eq!(excluded["position"]["character"], 7);
+        assert_eq!(excluded["context"]["includeDeclaration"], false);
+
+        let included = references_params("file:///a.go", Pos::new(3, 7), true);
+        assert_eq!(included["context"]["includeDeclaration"], true);
+    }
+
+    /// 文档内高亮请求把坐标映射成服务器要求的字段名，并省略上下文。
+    #[test]
+    fn builds_document_highlights_params() {
+        let params = document_highlights_params("file:///a.go", Pos::new(3, 7));
+        assert_eq!(params["textDocument"]["uri"], "file:///a.go");
+        assert_eq!(params["position"]["line"], 3);
+        assert_eq!(params["position"]["character"], 7);
+        assert!(params.get("context").is_none());
+    }
+
+    /// 文档内高亮结果按读写类别映射，未知类别归为普通文本，空结果得到空列表。
+    #[test]
+    fn parses_document_highlights_kinds() {
+        let result = json!([
+            {"range": {"start": {"line": 1, "character": 2}, "end": {"line": 1, "character": 5}}, "kind": 1},
+            {"range": {"start": {"line": 2, "character": 2}, "end": {"line": 2, "character": 5}}, "kind": 2},
+            {"range": {"start": {"line": 3, "character": 2}, "end": {"line": 3, "character": 5}}, "kind": 3},
+            {"range": {"start": {"line": 4, "character": 2}, "end": {"line": 4, "character": 5}}}
+        ]);
+        let highlights = parse_highlights(&result);
+        assert_eq!(highlights.len(), 4);
+        assert_eq!(highlights[0].kind, HighlightKind::Text);
+        assert_eq!(highlights[1].kind, HighlightKind::Read);
+        assert_eq!(highlights[2].kind, HighlightKind::Write);
+        assert_eq!(highlights[3].kind, HighlightKind::Text);
+        assert_eq!(highlights[1].range.start, Pos::new(2, 2));
+        assert_eq!(highlights[1].range.end, Pos::new(2, 5));
+        assert!(parse_highlights(&Value::Null).is_empty());
     }
 
     /// 非 file 协议的目标保留统一资源标识，交界面按虚拟文档打开。

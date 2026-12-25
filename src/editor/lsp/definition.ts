@@ -2,13 +2,15 @@
  * 跳转到定义：按住 ⌘/Ctrl 点击符号，或执行「Go to Declaration or Usages」动作。
  *
  * 定义位置由文件所属语言的语言服务器给出：请求经后端 `lsp_definition` 命令，
- * 由它同步文档、询问服务器并返回定义位置。打开第一个位置并把光标放到定义上。
+ * 由它同步文档、询问服务器并返回定义位置。点在声明自身时改为弹出该符号的使用处，
+ * 否则打开第一个位置并把光标放到定义上。
  */
 import { EditorSelection, StateEffect, StateField, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { openCodeLocation, whenAllSynced } from "@/editor/api";
 import { call, commands, type Location } from "@/platform/ipc";
 import { isNavigationGesture, navigationModifierHeld, onNavigationModifier } from "@/platform/navigationModifier";
+import { showUsagesPopup } from "@/editor/usages/usages";
 import { docOf, reportLspError } from "./lsp";
 import { offsetToPos } from "./positions";
 import { showHint } from "./hint";
@@ -26,15 +28,30 @@ function isSymbolAt(view: EditorView, offset: number): boolean {
 }
 
 /**
- * 询问语言服务器偏移量处符号的定义位置，并打开第一个定义。
+ * 判断定义位置是否就是点击处自身：同文件且点击位置落在定义区间内，即点在声明上。
+ *
+ * [参数] path：点击所在文件；position：点击位置；location：语言服务器返回的定义位置。
+ * [返回] boolean：定义位置就是点击处自身时为真。
+ * 最近修改时间：2026-12-25 23:50:00 新增声明自身判定。
+ */
+function isDeclarationAt(path: string, position: { line: number; col: number }, location: Location): boolean {
+  if (location.path !== path) return false;
+  const { start, end } = location.range;
+  const afterStart = position.line > start.line || (position.line === start.line && position.col >= start.col);
+  const beforeEnd = position.line < end.line || (position.line === end.line && position.col < end.col);
+  return afterStart && beforeEnd;
+}
+
+/**
+ * 询问语言服务器偏移量处符号的定义位置：点在声明自身时弹出使用处，否则打开第一个定义。
  *
  * 请求前先把文档改动刷给后端：服务器按自己的文件副本作答，未保存的改动对它不可见。
  *
  * [参数] view：发起请求的编辑器；offset：符号在文档中的偏移量。
- * [返回] Promise<void>：请求与跳转结束；失败时在光标处给出提示。
- * 最近修改时间：2026-12-18 22:22:43 改为中文注释并补编号步骤。
+ * [返回] Promise<void>：请求与跳转或弹窗结束；失败时在光标处给出提示。
+ * 最近修改时间：2026-12-25 23:50:00 声明自身改弹使用处弹窗。
  */
-export async function gotoDefinition(view: EditorView, offset: number): Promise<void> {
+export async function gotoDeclarationOrUsages(view: EditorView, offset: number): Promise<void> {
   const doc = docOf(view);
   if (!doc) return;
   const position = offsetToPos(view.state.doc, offset);
@@ -47,10 +64,15 @@ export async function gotoDefinition(view: EditorView, offset: number): Promise<
       showHint(view, "Cannot find declaration to go to");
       return;
     }
-    // 3. 打开第一个定义位置。
+    // 3. 定义正是点击处自身（点在声明上）时改为弹出使用处。
+    if (isDeclarationAt(doc.path, position, locations[0]!)) {
+      await showUsagesPopup(view);
+      return;
+    }
+    // 4. 打开第一个定义位置。
     await openLocation(locations[0]!);
   } catch (e) {
-    // 4. 失败按既有 LSP 错误策略提示，取消错误静默。
+    // 5. 失败按既有 LSP 错误策略提示，取消错误静默。
     reportLspError(view, e, true);
   }
 }
@@ -78,19 +100,19 @@ function placeCaret(view: EditorView, offset: number) {
 }
 
 /**
- * ⌘/Ctrl 点击符号：请求它的定义并打开。
+ * ⌘/Ctrl 点击符号：请求它的定义并打开；点在声明自身时弹出使用处。
  *
  * 只有单独按住主修饰键才算跳转手势：另一平台的修饰键、⌥ 与 ⇧ 属于其它手势，
  * 普通点击保留默认行为。
  *
  * [参数] view：发生点击的编辑器；offset：点击处的文档偏移量。
  * [返回] boolean：是否拦下了这次点击（为真时不执行默认行为）。
- * 最近修改时间：2026-12-18 22:22:43 改为中文注释。
+ * 最近修改时间：2026-12-25 23:50:00 改为交给跳转或使用处入口。
  */
 export function navigateFromPointer(view: EditorView, offset: number): boolean {
   if (!isSymbolAt(view, offset)) return false;
   placeCaret(view, offset);
-  void gotoDefinition(view, offset);
+  void gotoDeclarationOrUsages(view, offset);
   return true;
 }
 

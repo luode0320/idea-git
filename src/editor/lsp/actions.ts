@@ -5,7 +5,7 @@ import { activeEditor, focusedCellEditor } from "@/editor/api";
 import { gotoDiagnostic, showErrorDescription } from "./diagnostics";
 import { alsoInDiff } from "./lsp";
 import { showHint } from "./hint";
-import { gotoDefinition } from "./definition";
+import { gotoDeclarationOrUsages } from "./definition";
 
 /** Editor actions apply to the active text editor unless a tool window or popup owns the keyboard. */
 /** The editor tab, or a popup run on it (Find Action); not while a preview has focus (its keys are its own). */
@@ -53,8 +53,8 @@ function withEditor(run: (view: EditorView) => unknown): Action["run"] {
   };
 }
 
-/** 跳转到光标处符号的声明：由文件所属语言服务器给出定义位置。 */
-const gotoDeclaration = (view: EditorView) => gotoDefinition(view, view.state.selection.main.head);
+/** 跳转到光标处符号的声明；点在声明自身时弹出使用处。 */
+const gotoDeclaration = (view: EditorView) => gotoDeclarationOrUsages(view, view.state.selection.main.head);
 
 function editorAction(
   id: string,

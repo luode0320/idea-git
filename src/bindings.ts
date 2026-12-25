@@ -269,9 +269,27 @@ export const commands = {
 	 *  [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
 	 *  position：零基行号与 UTF-16 列号。
 	 *  [返回] IdeResult<Vec<Location>>：定义位置列表；该处没有定义时返回空列表。
-	 *  最近修改时间：2026-12-18 14:20:00 新增跳转定义命令。
+	 *  最近修改时间：2026-12-25 23:50:00 复用连接与文档同步助手。
 	 */
 	lspDefinition: (path: string, position: Pos) => typedError<Location[], IdeError>(__TAURI_INVOKE("lsp_definition", { path, position })),
+	/**
+	 *  文档内高亮：问语言服务器某处符号在同一文档里的出现处，返回带读写类别的高亮列表。
+	 *
+	 *  [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+	 *  position：零基行号与 UTF-16 列号。
+	 *  [返回] IdeResult<Vec<Highlight>>：文档内高亮列表；没有出现处时返回空列表。
+	 *  最近修改时间：2026-12-26 10:00:00 新增文档内高亮命令。
+	 */
+	lspDocumentHighlights: (path: string, position: Pos) => typedError<Highlight[], IdeError>(__TAURI_INVOKE("lsp_document_highlights", { path, position })),
+	/**
+	 *  查找使用处：问语言服务器某处符号在哪些地方被引用，返回使用处位置列表。
+	 *
+	 *  [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+	 *  position：零基行号与 UTF-16 列号；include_declaration：是否把声明自身也算作使用处。
+	 *  [返回] IdeResult<Vec<Location>>：使用处位置列表；没有被引用时返回空列表。
+	 *  最近修改时间：2026-12-25 23:50:00 新增查找使用处命令。
+	 */
+	lspReferences: (path: string, position: Pos, includeDeclaration: boolean) => typedError<Location[], IdeError>(__TAURI_INVOKE("lsp_references", { path, position, includeDeclaration })),
 	/**
 	 *  Sets the menu's labels / accelerators and updates the menu when the visible
 	 *  items changed. Accelerators of actions that are not on the menu must not call
@@ -4233,6 +4251,23 @@ export type HeadChange = {
 	before: string,
 	after: string,
 };
+
+/**  文档内的一条高亮：符号在当前位置出现处的区间与类别。 */
+export type Highlight = {
+	/**  出现处在文档中的零基区间。 */
+	range: Range,
+	/**  出现处的读写类别。 */
+	kind: HighlightKind,
+};
+
+/**  文档内高亮的类别：普通文本、读引用或写引用。 */
+export type HighlightKind =
+/**  没有读写语义的普通出现处。 */
+"text" |
+/**  读取符号的位置。 */
+"read" |
+/**  写入符号的位置。 */
+"write";
 
 /**  Branch and tip confirmed in the UI before editing history. */
 export type HistoryTip = {

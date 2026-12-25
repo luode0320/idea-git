@@ -344,6 +344,7 @@ export const intellijWindows: Record<string, string[]> = {
   // Rerun in the Run / Debug tool window only (when / keyWhen); Ctrl+F5 stays with the editor elsewhere.
   // Rerun in the Find / Find Usages tool windows only (when).
   "find.rerun": ["Ctrl+F5"],
+  "usages.rerun": ["Ctrl+F5"],
 
   // VCS
   "vcs.operations": ["Alt+`"],

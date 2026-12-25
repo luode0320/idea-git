@@ -1,0 +1,26 @@
+.preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  color: var(--fg);
+}
+
+.match {
+  background: var(--bg-search-match);
+  color: var(--fg-search-match, inherit);
+  border-radius: 2px;
+}
+
+/* 树里的使用处行沿用行文字字体。 */
+.inherit {
+  font: inherit;
+}
+
+/* 被排除的使用处：半透明并加删除线。 */
+.excluded {
+  opacity: 0.5;
+  text-decoration: line-through;
+}

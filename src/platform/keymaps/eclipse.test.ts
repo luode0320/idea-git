@@ -41,6 +41,7 @@ const shared = [
   ["navigate.toggleBookmarkWithMnemonic", "vcs.log.toggleBookmarkWithMnemonic"],
   ["find.previous", "find.popup.previousResult"],
   ["find.usages", "project.findUsages"],
+  ["find.rerun", "usages.rerun"],
   ["code.quickDocumentation", "vcs.changelist.edit", "vcs.shelf.rename"],
   ["code.reformat", "project.reformatCode", "vcs.reformatCommitMessage"],
   ["code.optimizeImports", "project.optimizeImports"],

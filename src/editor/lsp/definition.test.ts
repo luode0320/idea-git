@@ -16,6 +16,9 @@ import { definitionExtension, navigateFromPointer } from "./definition";
 import { hintExtension } from "./hint";
 import { lspDoc } from "./lsp";
 
+const { showUsagesPopup } = vi.hoisted(() => ({ showUsagesPopup: vi.fn(async () => undefined) }));
+vi.mock("@/editor/usages/usages", () => ({ showUsagesPopup }));
+
 const PATH = "/work/app/main.go";
 // 第 2 行 "func foo() {}"：foo 从偏移 19 开始，括号后的空格在偏移 24。
 const DOC = "package main\n\nfunc foo() {}\n";
@@ -80,6 +83,7 @@ const makeView = (extensions: Extension[]) =>
   });
 
 beforeEach(() => {
+  showUsagesPopup.mockClear();
   vi.useFakeTimers();
   usePlatform.setState({ os: "macos" });
   useProject.setState({ project: null });
@@ -134,6 +138,17 @@ describe("modifier-click navigation", () => {
       scroll: undefined,
       focus: true,
     });
+  });
+
+  it("opens Show Usages when the clicked symbol is its own declaration", async () => {
+    vi.mocked(commands.lspDefinition).mockResolvedValue({
+      status: "ok",
+      data: [location(PATH, { line: 2, col: 5 })],
+    });
+    press({ metaKey: true });
+    await flush();
+    expect(showUsagesPopup).toHaveBeenCalledWith(view);
+    expect(openFile).not.toHaveBeenCalled();
   });
 
   it("leaves an unmodified double-click to the editor's word selection", async () => {
@@ -249,6 +264,29 @@ describe("definition request feedback", () => {
 });
 
 describe("go to declaration action", () => {
+  it("opens Show Usages when the caret is on the declaration itself", async () => {
+    vi.mocked(commands.lspDefinition).mockResolvedValue({
+      status: "ok",
+      data: [location(PATH, { line: 2, col: 5 })],
+    });
+    const dispose = registerLspActions();
+    try {
+      useContextKeys.setState(
+        { textEditorActive: true, editorFocus: true, toolWindowFocus: false, embeddedEditorFocus: false },
+        true,
+      );
+      _setActiveEditor({ view, ctx });
+      view.dispatch({ selection: { anchor: FOO } });
+      expect(await executeAction("navigate.declaration")).toBe(true);
+      await flush();
+      expect(showUsagesPopup).toHaveBeenCalledWith(view);
+      expect(openFile).not.toHaveBeenCalled();
+    } finally {
+      _setActiveEditor(null);
+      dispose();
+    }
+  });
+
   it("asks for the definition at the caret", async () => {
     const dispose = registerLspActions();
     try {

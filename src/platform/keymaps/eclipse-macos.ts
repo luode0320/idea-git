@@ -114,6 +114,7 @@ export const eclipseMacos: Record<string, string[]> = {
   "find.replaceInFile": [],
   "find.replaceInPath": [],
   "find.rerun": [],
+  "usages.rerun": [],
   "code.showIntentions": ["Meta+1"],
   // ⌥⌘Z is Surround With here, not the table editor's Revert.
   "file.reloadFromDisk": [],

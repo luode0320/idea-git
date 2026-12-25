@@ -82,6 +82,8 @@ light_edit_open                              always             desktop      bin
 light_edit_open_untitled                     always             desktop      bindings async
 log_frontend                                 always             desktop      bindings sync
 lsp_definition                               trusted            project_host bindings async
+lsp_document_highlights                      trusted            project_host bindings async
+lsp_references                               trusted            project_host bindings async
 menu_configure                               always             desktop      bindings sync
 menu_model                                   always             desktop      bindings sync
 menu_refresh                                 always             desktop      bindings sync

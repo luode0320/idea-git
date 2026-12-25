@@ -1,13 +1,15 @@
-//! 语言服务器命令域：按语言挑选语言服务器，把定义请求转给它。
+//! 语言服务器命令域：按语言挑选语言服务器，把定义、使用处与文档高亮请求转给它。
 //!
-//! 本域只服务跳转到定义：一条命令、一种结果。语言服务器的进程与协议细节由
-//! [`ide_lsp::client`] 承担，本文件只做「挑服务器、保证文档已同步、发起请求」。
+//! 本域服务跳转到定义、查找使用处与文档内高亮：命令返回位置或高亮列表。语言服务器的进程与
+//! 协议细节由 [`ide_lsp::client`] 承担，本文件只做「挑服务器、保证文档已同步、发起请求」。
 
 use crate::Host;
+use crate::project::Project;
 use ide_command::command;
 use ide_core::{IdeError, IdeResult, LanguageId, Location, Pos};
 use ide_lsp::client::LanguageServerClient;
 use ide_lsp::servers::LanguageServerConfig;
+use ide_lsp::types::Highlight;
 use ide_lsp::uri::path_to_uri;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -156,33 +158,80 @@ fn server_language(config: &LanguageServerConfig, language: &LanguageId) -> Stri
     config.language_id.clone().unwrap_or_else(|| language.as_str().to_string())
 }
 
-/// 跳转到定义：问语言服务器某处符号的定义在哪里，返回定义位置列表。
+/// 为请求挑选语言服务器并保证文档已同步，返回客户端与文档的统一资源标识。
 ///
-/// [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
-/// position：零基行号与 UTF-16 列号。
-/// [返回] IdeResult<Vec<Location>>：定义位置列表；该处没有定义时返回空列表。
-/// 最近修改时间：2026-12-18 14:20:00 新增跳转定义命令。
-#[command(trust = trusted)]
-pub async fn lsp_definition(host: &Host, window: &str, path: PathBuf, position: Pos) -> IdeResult<Vec<Location>> {
-    let project = host.project(window)?;
+/// [参数] project：当前项目；path：发起请求的文件路径。
+/// [返回] IdeResult<(Arc<LanguageServerClient>, String)>：连上的客户端与文件 URI。
+/// 最近修改时间：2026-12-25 23:50:00 新增定义与使用处共用的连接和文档同步。
+async fn server_and_document(project: &Project, path: &Path) -> IdeResult<(Arc<LanguageServerClient>, String)> {
     let servers = project.language_servers.lock().await;
-    let language = project.languages.detect(&path, None);
+    let language = project.languages.detect(path, None);
     let connection = servers.server_for(&language).await?;
 
-    // 文档没在编辑器里打开时，服务器拿不到它的内容，定义请求会落空：
+    // 文档没在编辑器里打开时，服务器拿不到它的内容，请求会落空：
     // 按磁盘内容同步过去。
-    let (text, version) = match project.documents.by_path(&path) {
+    let (text, version) = match project.documents.by_path(path) {
         Some(doc) => {
             let snapshot = project.documents.text_snapshot(doc)?;
             (snapshot.text, i64::from(snapshot.version))
         }
         None => {
-            let loaded = project.documents.load_file(&path)?;
+            let loaded = project.documents.load_file(path)?;
             (loaded.text, 1)
         }
     };
-    servers.ensure_document(&connection, &path, &text, &connection.language, version).await?;
-    connection.client.definition(&path_to_uri(&path), position).await
+    servers.ensure_document(&connection, path, &text, &connection.language, version).await?;
+    Ok((connection.client, path_to_uri(path)))
 }
 
-ide_command::domain!(lsp: lsp_definition);
+/// 跳转到定义：问语言服务器某处符号的定义在哪里，返回定义位置列表。
+///
+/// [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+/// position：零基行号与 UTF-16 列号。
+/// [返回] IdeResult<Vec<Location>>：定义位置列表；该处没有定义时返回空列表。
+/// 最近修改时间：2026-12-25 23:50:00 复用连接与文档同步助手。
+#[command(trust = trusted)]
+pub async fn lsp_definition(host: &Host, window: &str, path: PathBuf, position: Pos) -> IdeResult<Vec<Location>> {
+    let project = host.project(window)?;
+    let (client, uri) = server_and_document(project.as_ref(), &path).await?;
+    client.definition(&uri, position).await
+}
+
+/// 查找使用处：问语言服务器某处符号在哪些地方被引用，返回使用处位置列表。
+///
+/// [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+/// position：零基行号与 UTF-16 列号；include_declaration：是否把声明自身也算作使用处。
+/// [返回] IdeResult<Vec<Location>>：使用处位置列表；没有被引用时返回空列表。
+/// 最近修改时间：2026-12-25 23:50:00 新增查找使用处命令。
+#[command(trust = trusted)]
+pub async fn lsp_references(
+    host: &Host,
+    window: &str,
+    path: PathBuf,
+    position: Pos,
+    include_declaration: bool,
+) -> IdeResult<Vec<Location>> {
+    let project = host.project(window)?;
+    let (client, uri) = server_and_document(project.as_ref(), &path).await?;
+    client.references(&uri, position, include_declaration).await
+}
+
+/// 文档内高亮：问语言服务器某处符号在同一文档里的出现处，返回带读写类别的高亮列表。
+///
+/// [参数] host：宿主；window：发起调用的窗口；path：发起请求的文件路径；
+/// position：零基行号与 UTF-16 列号。
+/// [返回] IdeResult<Vec<Highlight>>：文档内高亮列表；没有出现处时返回空列表。
+/// 最近修改时间：2026-12-26 10:00:00 新增文档内高亮命令。
+#[command(trust = trusted)]
+pub async fn lsp_document_highlights(
+    host: &Host,
+    window: &str,
+    path: PathBuf,
+    position: Pos,
+) -> IdeResult<Vec<Highlight>> {
+    let project = host.project(window)?;
+    let (client, uri) = server_and_document(project.as_ref(), &path).await?;
+    client.document_highlights(&uri, position).await
+}
+
+ide_command::domain!(lsp: lsp_definition, lsp_references, lsp_document_highlights);

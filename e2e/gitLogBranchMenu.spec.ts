@@ -115,6 +115,9 @@ test("checks out either a local branch or the detached revision from a commit", 
       { repo: "/dev/acme-web", branch: `${"1".repeat(40)}^{commit}` },
     ]);
 
+  // The log follows the selected repository's current branch (`release` here), which the
+  // primary repository lacks: show every branch again to reach its commit.
+  await page.getByRole("button", { name: "Clear Branch filter", exact: true }).click();
   await page.getByRole("option", { name: /Primary repository commit/ }).click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Checkout Revision '11111111'", exact: true })).toBeVisible();
 });

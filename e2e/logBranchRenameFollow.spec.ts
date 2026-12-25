@@ -202,11 +202,11 @@ test("Ctrl+L toggles focus between Git Log filters and commits, including File H
 test("the log branch filter follows a branch rename from the log's own toolbar", async ({ workbench: page }) => {
   await openLogOnSd(page);
   const toolbar = page.getByRole("toolbar", { name: "Log filters", exact: true });
-  // First open settles the filter on HEAD; the chip names it.
-  await expect(toolbar.getByRole("button", { name: "Branch: HEAD", exact: true })).toBeVisible();
+  // First open settles the filter on the current branch's name; the chip names it.
+  await expect(toolbar.getByRole("button", { name: "Branch: sd", exact: true })).toBeVisible();
 
   // Choose the branch `sd` in the filter popup, as the user would.
-  await toolbar.getByRole("button", { name: "Branch: HEAD", exact: true }).click();
+  await toolbar.getByRole("button", { name: "Branch: sd", exact: true }).click();
   const popup = page.getByRole("dialog", { name: "Filter by Branch" });
   await expect(popup).toBeVisible();
   await popup.getByRole("option", { name: "Local", exact: true }).click();

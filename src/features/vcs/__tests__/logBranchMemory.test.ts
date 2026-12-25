@@ -44,23 +44,40 @@ const remember = (repo: string, branches: string[]) =>
 
 /** A project and its selected repository with the given branches. */
 function project(root: string, repo = root, branches: readonly Branch[] = [b("main", { current: true })]) {
-  useVcs.setState({ root, roots: [repo], repo, branches: [...branches], branchesLoaded: true });
+  const head = branches.find((x) => x.current && !x.remote)?.name ?? null;
+  useVcs.setState({
+    root,
+    roots: [repo],
+    repo,
+    branches: [...branches],
+    branchesLoaded: true,
+    heads: { [repo]: { head, headCommit: null } },
+  });
   useGitLog.setState({ filters: emptyFilters(), branchScope: null, shownLog: "log", commits: [] });
 }
 
 beforeEach(() => localStorage.clear());
 
 describe("resolveLogBranches", () => {
-  it("defaults to HEAD (the current branch) when nothing was remembered", () => {
+  it("defaults to the current branch's name when nothing was remembered", () => {
+    expect(resolveLogBranches(undefined, ["main", "feature"], "main")).toEqual(["main"]);
+    expect(resolveLogBranches(undefined, ["main", "feature"], "feature")).toEqual(["feature"]);
+  });
+
+  it("defaults to HEAD when the current branch is unknown or detached", () => {
     expect(resolveLogBranches(undefined, ["main", "feature"])).toEqual(["HEAD"]);
+    expect(resolveLogBranches(undefined, ["main", "feature"], null)).toEqual(["HEAD"]);
+    expect(resolveLogBranches(undefined, ["main", "feature"], "gone")).toEqual(["HEAD"]);
   });
 
   it("keeps a remembered local or remote branch", () => {
-    expect(resolveLogBranches(["feature"], ["main", "feature"])).toEqual(["feature"]);
-    expect(resolveLogBranches(["origin/es"], ["main", "origin/es"])).toEqual(["origin/es"]);
+    expect(resolveLogBranches(["feature"], ["main", "feature"], "main")).toEqual(["feature"]);
+    expect(resolveLogBranches(["origin/es"], ["main", "origin/es"], "main")).toEqual(["origin/es"]);
   });
 
-  it("falls back to HEAD when every remembered branch is gone", () => {
+  it("falls back to the current branch's name when every remembered branch is gone", () => {
+    expect(resolveLogBranches(["deleted"], ["main"], "main")).toEqual(["main"]);
+    // 分支未知时仍退回符号 HEAD。
     expect(resolveLogBranches(["deleted"], ["main"])).toEqual(["HEAD"]);
   });
 
@@ -75,11 +92,31 @@ describe("resolveLogBranches", () => {
 });
 
 describe("Git Log branch filter memory", () => {
-  it("shows the current branch on first open", () => {
+  it("shows the current branch's name on first open", () => {
     project("/mem-first");
     expect(initLogBranchFilter()).toBe(true);
-    expect(useGitLog.getState().filters.branches).toEqual(["HEAD"]);
+    expect(useGitLog.getState().filters.branches).toEqual(["main"]);
     expect(initLogBranchFilter()).toBe(false);
+  });
+
+  it("uses the selected repository's current branch name with several roots", () => {
+    project("/mem-roots", "/mem-roots", [b("test", { current: true }), b("main")]);
+    useVcs.setState({
+      roots: ["/mem-roots", "/mem-roots/wt"],
+      heads: {
+        "/mem-roots": { head: "test", headCommit: null },
+        "/mem-roots/wt": { head: "other", headCommit: null },
+      },
+    });
+    expect(initLogBranchFilter()).toBe(true);
+    expect(useGitLog.getState().filters.branches).toEqual(["test"]);
+  });
+
+  it("falls back to HEAD when the selected repository is on a detached HEAD", () => {
+    project("/mem-detached", "/mem-detached", [b("main")]);
+    useVcs.setState({ heads: { "/mem-detached": { head: null, headCommit: "abc" } } });
+    expect(initLogBranchFilter()).toBe(true);
+    expect(useGitLog.getState().filters.branches).toEqual(["HEAD"]);
   });
 
   it("restores the remembered branch, dropping a deleted one", () => {

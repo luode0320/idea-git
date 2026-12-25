@@ -246,14 +246,21 @@ export const useGitLog = Object.assign(function useScopedGitLog<T>(selector: (st
 }, useRootGitLog);
 
 /**
- * The refs the log shows: the remembered ones that still exist, else `HEAD` (the
- * current branch, followed across checkouts). An empty list is a real choice: all branches.
+ * The refs the log shows: the remembered ones that still exist, else the current branch by
+ * name (so several worktree roots do not each resolve their own `HEAD`), falling back to
+ * `HEAD` when the branch is unknown or HEAD is detached. An empty list is a real choice:
+ * all branches.
  */
-export function resolveLogBranches(remembered: readonly string[] | undefined, branches: readonly string[]): string[] {
-  if (remembered === undefined) return ["HEAD"];
+export function resolveLogBranches(
+  remembered: readonly string[] | undefined,
+  branches: readonly string[],
+  current: string | null = null,
+): string[] {
+  const fallback = current && branches.includes(current) ? [current] : ["HEAD"];
+  if (remembered === undefined) return fallback;
   if (!remembered.length) return [];
   const valid = remembered.filter((ref) => ref === "HEAD" || branches.includes(ref));
-  return valid.length ? valid : ["HEAD"];
+  return valid.length ? valid : fallback;
 }
 
 const branchMemoryKey = (repo: string) => `gitidea.vcs.logBranches:${repo}`;
@@ -279,18 +286,18 @@ function rememberLogBranches(repo: string, branches: readonly string[]) {
 
 /**
  * Settles the main Log's branch filter for the selected repository: its last
- * choice, else the current branch. False when it was already settled.
+ * choice, else the current branch's name. False when it was already settled.
+ * Runs for projects with several repositories too, so their default filter is
+ * the selected repository's current branch rather than every root's HEAD.
  */
 export function initLogBranchFilter(): boolean {
   const s = useGitLog.getState();
-  if (useVcs.getState().roots.length > 1) return false;
   const repo = currentRepoRoot();
   if (s.shownLog !== "log" || !repo || s.branchScope === repo) return false;
-  const names = useVcs
-    .getState()
-    .branches.filter((b) => !b.name.endsWith("/HEAD"))
-    .map((b) => b.name);
-  const next = resolveLogBranches(rememberedLogBranches(repo), names);
+  const vcs = useVcs.getState();
+  const names = vcs.branches.filter((b) => !b.name.endsWith("/HEAD")).map((b) => b.name);
+  const current = vcs.heads[repo]?.head ?? vcs.branch?.head ?? null;
+  const next = resolveLogBranches(rememberedLogBranches(repo), names, current);
   useGitLog.setState({ filters: { ...s.filters, branches: next, branchTargets: undefined }, branchScope: repo });
   return true;
 }

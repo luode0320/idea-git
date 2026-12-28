@@ -2,12 +2,12 @@
  * Remote Development dialog: picks an SSH configuration and a remote folder,
  * then opens the project there (in this window or a new one).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { create } from "zustand";
 import { call, commands, isCancelled, type RemoteEntry, type SshConfiguration } from "@/platform/ipc";
 import { localGlobalSettings } from "@/platform/remote";
 import { openRemoteProject } from "@/workbench/projectWindow";
-import { Dialog, IconButton, Input, Select, T } from "@/ui";
+import { Button, Dialog, Input, Select, T } from "@/ui";
 import styles from "./RemoteDev.module.css";
 
 const useConnect = create<{ open: boolean }>(() => ({ open: false }));
@@ -30,10 +30,12 @@ function remoteParent(path: string): string {
 
 export function ConnectHost() {
   const open = useConnect((s) => s.open);
+  const pathId = useId();
   const [configs, setConfigs] = useState<SshConfiguration[]>([]);
   const [config, setConfig] = useState<string | null>(null);
   const [path, setPath] = useState("~");
   const [entries, setEntries] = useState<RemoteEntry[]>([]);
+  const [browsed, setBrowsed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +47,7 @@ export function ConnectHost() {
         if (!live) return;
         const next = settings.ssh?.configs ?? [];
         setConfigs(next);
-        setConfig((current) => current ?? next[0]?.id ?? null);
+        setConfig((current) => (current && next.some((c) => c.id === current) ? current : (next[0]?.id ?? null)));
       })
       .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
     return () => {
@@ -60,6 +62,7 @@ export function ConnectHost() {
     try {
       const list = await call(commands.remoteBootstrapList(config, target));
       setEntries(list);
+      setBrowsed(true);
       setPath(target === "~" ? "~" : target);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -95,12 +98,13 @@ export function ConnectHost() {
         { label: "Connect", role: "default", disabled: busy || !config, onClick: () => void connect() },
       ]}
     >
-      <div className={styles.connect}>
-        <div className={styles.row}>
-          <span className={styles.label}>
-            <T>SSH configuration</T>
-          </span>
+      <div className={styles.fields}>
+        <span className={styles.label}>
+          <T>SSH configuration</T>
+        </span>
+        <div className={styles.control}>
           <Select
+            className={styles.select}
             value={config}
             options={options}
             onChange={setConfig}
@@ -108,12 +112,18 @@ export function ConnectHost() {
             placeholder="No SSH configurations"
             disabled={busy || configs.length === 0}
           />
+          {configs.length === 0 && (
+            <p className={styles.hint}>
+              <T>No SSH configurations. Add one in Settings › Tools › SSH Configurations.</T>
+            </p>
+          )}
         </div>
-        <div className={styles.row}>
-          <span className={styles.label}>
-            <T>Remote path</T>
-          </span>
+        <label className={styles.label} htmlFor={pathId}>
+          <T>Remote path</T>
+        </label>
+        <div className={styles.control}>
           <Input
+            id={pathId}
             className={styles.path}
             value={path}
             mono
@@ -121,41 +131,40 @@ export function ConnectHost() {
             onChange={(e) => setPath(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && void browse(path)}
           />
-          <button type="button" className={styles.browse} disabled={busy || !config} onClick={() => void browse(path)}>
+          <Button size="normal" disabled={busy || !config} onClick={() => void browse(path)}>
             <T>Browse…</T>
-          </button>
+          </Button>
         </div>
-        {path && path !== "~" && (
+        {browsed && (
           <div className={styles.entries}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className={styles.entry}
               disabled={busy}
-              aria-label="Parent folder"
               onClick={() => void browse(remoteParent(path))}
             >
-              ..
-            </button>
+              <T>Parent folder</T>
+            </Button>
             {entries.map((entry) => (
-              <div key={entry.path} className={styles.entry}>
-                <IconButton
-                  icon="folder"
-                  size="small"
-                  aria-label={entry.name}
-                  disabled={!entry.isDir || busy}
-                  onClick={() => void browse(entry.path)}
-                />
-                <span>{entry.name}</span>
-              </div>
+              <Button
+                key={entry.path}
+                variant="ghost"
+                className={styles.entry}
+                icon={entry.isDir ? "folder" : undefined}
+                disabled={!entry.isDir || busy}
+                title={entry.name}
+                onClick={() => void browse(entry.path)}
+              >
+                {entry.name}
+              </Button>
             ))}
           </div>
         )}
-        {configs.length === 0 && (
-          <p className={styles.error}>
-            <T>No SSH configurations. Add one in Settings › Tools › SSH Configurations.</T>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
           </p>
         )}
-        {error && <p className={styles.error}>{error}</p>}
       </div>
     </Dialog>
   );

@@ -251,6 +251,9 @@ fn settings_set_now(
     value: &str,
 ) -> IdeResult<Settings> {
     let applied = ide_host::ops::project::set_settings(&state.host, window, scope, key, value)?;
+    if !applied.project_scope && (key == "ssh" || key.starts_with("ssh.")) {
+        crate::commands::ssh::apply_ssh_settings(state);
+    }
     if !applied.project_scope
         && (key == "general" || key == "general.openProjectIn")
         && state.host.global_settings.effective().general.open_project_in == "tab"

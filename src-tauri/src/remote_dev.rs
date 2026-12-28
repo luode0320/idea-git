@@ -29,6 +29,7 @@ pub async fn remote_bootstrap_list(
     ssh: String,
     path: String,
 ) -> IdeResult<Vec<ide_ssh::RemoteEntry>> {
+    crate::commands::ssh::apply_ssh_settings(&state);
     let session = state.ssh.session(&ssh).await?;
     let path = if path.trim().is_empty() { "~" } else { path.trim() };
     ide_remote::server::list_dir(&session, path).await
@@ -370,6 +371,7 @@ pub async fn remote_connect(
     let RemoteTarget::Ssh { config } = &target else {
         return Err(IdeError::unavailable("Only SSH remote development is available in this build"));
     };
+    crate::commands::ssh::apply_ssh_settings(&state);
     let config = state.ssh.config(config)?;
     let session = state.ssh.session(&config.id).await?;
     let host = config.label();

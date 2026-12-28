@@ -17,10 +17,79 @@ env:
   TAG: ${{ inputs.tag }}
 
 jobs:
+  # Cross-platform `gitidea-server` binaries bundled into every desktop installer. Each target
+  # builds its own server; the build jobs download all of them into `src-tauri/resources/server`.
+  servers:
+    name: Server (${{ matrix.name }})
+    permissions:
+      contents: read
+    # Like the app builds, a platform whose runner is never acquired must not block the release;
+    # its server is simply absent from the bundled platforms.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos-aarch64
+          - name: macOS x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            platform: macos-x86_64
+          - name: Linux x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+          - name: Linux arm64
+            os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            platform: linux-aarch64
+          - name: Windows arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            platform: windows-aarch64
+          - name: Windows x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ env.TAG }}", persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { targets: "${{ matrix.target }}" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { key: "server-${{ matrix.target }}", cache-on-failure: true }
+      - name: Linux deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+      - name: Build gitidea-server
+        run: cargo build --release --locked -p ide-host --bin gitidea-server --target ${{ matrix.target }}
+      - name: Compress
+        shell: bash
+        run: |
+          mkdir -p dist
+          bin="target/${{ matrix.target }}/release/gitidea-server"
+          if [ -f "$bin.exe" ]; then bin="$bin.exe"; fi
+          gzip -9 -c "$bin" > dist/gitidea-server.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-${{ matrix.platform }}
+          path: dist/gitidea-server.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
   build:
     permissions:
       contents: write
     name: Build (${{ matrix.name }})
+    needs: [servers]
+    if: always()
     environment: release
     env:
       GITIDEA_BUILD: ${{ github.sha }}
@@ -58,6 +127,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ env.TAG }}", persist-credentials: false }
+      - name: Download server binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: server-*
+          path: src-tauri/resources/server
+      - name: Arrange server binaries
+        shell: bash
+        run: |
+          for dir in src-tauri/resources/server/server-*; do
+            [ -d "$dir" ] || continue
+            mv "$dir" "src-tauri/resources/server/${dir##*/server-}"
+          done
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { version: 11 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -169,6 +250,9 @@ jobs:
           $files = @("$dir/gitidea.exe")
           if (Test-Path "$dir/WebView2Loader.dll") {
             $files += "$dir/WebView2Loader.dll"
+          }
+          if (Test-Path "$dir/resources") {
+            $files += "$dir/resources"
           }
           Compress-Archive -Path $files -DestinationPath $asset -Force
           $hash = (Get-FileHash $asset -Algorithm SHA256).Hash.ToLower()

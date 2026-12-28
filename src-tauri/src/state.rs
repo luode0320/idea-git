@@ -20,6 +20,8 @@ pub struct AppState {
     pub _askpass: Option<ide_ssh::askpass::AskpassServer>,
     /// Broadcasts to every window.
     pub sink: SharedSink,
+    /// Remote development connections of remote project windows, by window label.
+    pub remote_dev: crate::remote_dev::Connections,
 }
 
 impl std::ops::Deref for AppState {
@@ -94,6 +96,7 @@ impl AppState {
             updates: Default::default(),
             _askpass: askpass,
             sink: global_sink,
+            remote_dev: Default::default(),
             host,
             app,
         })

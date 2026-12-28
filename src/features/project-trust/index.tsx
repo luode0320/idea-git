@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { executeAction, registerActions } from "@/platform/actions";
 import { call, callDesktop, commands, onIdeEvent, type TrustStatus } from "@/platform/ipc";
 import { dirname, useProject } from "@/platform/project";
+import { isRemoteRoot } from "@/platform/remote";
 import { provideProjectTrustPrompt, type ProjectTrustScope } from "@/platform/projectTrust";
 import { askOverSplash } from "@/platform/splash";
 import { registerOverlay, registerWorkbenchBanner } from "@/workbench/contributions";
@@ -198,6 +199,7 @@ async function decide(trusted: boolean) {
   } else {
     await call(commands.projectTrustSet(path, trusted, folder));
     if (cancelIfStale()) return;
+    if (isRemoteRoot(path)) await call(commands.remoteTrustSet(trusted, folder));
     const project = await commands.projectCurrent();
     if (cancelIfStale()) return;
     if (project) useProject.setState({ project, settings: project.settings });
@@ -273,6 +275,12 @@ export function activate(): () => void {
         : call(commands.projectTrustStatus(path)));
       if (isCurrent?.() === false) return false;
       if (requireTrust) return status.trusted || promptForTrust(status, { scope, requireTrust: true, isCurrent });
+      if (scope === "current" && isRemoteRoot(path)) {
+        // 服务端回答远程机器上的信任；本机运行的命令需要本机自己的决定。
+        const desktop = await call(commands.remoteTrustStatus());
+        if (status.decided && desktop.decided && status.trusted === desktop.trusted) return true;
+        return promptForTrust(status, { scope, isCurrent });
+      }
       if (status.decided) return true;
       return promptForTrust(status, { scope, isCurrent });
     }),

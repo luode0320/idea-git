@@ -378,11 +378,46 @@ export const commands = {
 	refactorMoveFiles: (moves: FileMove[], edit: WorkspaceEdit, label: string) => typedError<number, IdeError>(__TAURI_INVOKE("refactor_move_files", { moves, edit, label })),
 	/**  Undoes a file move: moves back and reverts the reference updates. */
 	refactorUndoFileMove: (id: number) => typedError<UndoOutcome, IdeError>(__TAURI_INVOKE("refactor_undo_file_move", { id })),
+	/**  Browse before connecting, using the desktop's SSH configuration even in a remote window. */
+	remoteBootstrapList: (ssh: string, path: string) => typedError<RemoteEntry[], IdeError>(__TAURI_INVOKE("remote_bootstrap_list", { ssh, path })),
+	/**  Cancels an in-flight `remote_connect` attempt without dropping an already-active remote session. */
+	remoteCancelConnect: () => __TAURI_INVOKE<void>("remote_cancel_connect"),
+	/**
+	 *  File › Remote Development: opens `path` on `target` (an SSH host) in this window
+	 *  (installs / starts the server as needed).
+	 */
+	remoteConnect: (target: RemoteTarget, path: string, replace: boolean, onProgress: Channel<RemoteProgress>) => typedError<RemoteProject_Serialize, IdeError>(__TAURI_INVOKE("remote_connect", { target, path, replace, onProgress })),
+	/**  The remote session of this window (a settings window: its parent's), if any. */
+	remoteCurrent: () => __TAURI_INVOKE<{
+	target: RemoteTarget,
+	root: string,
+	host: string,
+	/**  `linux`, `macos` or `windows`: the OS the project's commands run on. */
+	os: string,
+	commands: string[],
+	idlePolicy?: RemoteIdlePolicy | null,
+	takenOver?: boolean,
+} | null>("remote_current"),
+	remoteDisconnect: () => __TAURI_INVOKE<void>("remote_disconnect"),
 	/**
 	 *  Read the same host-wide value for the close dialog and the idle timer: another project's
 	 *  daemon may have edited the file since this host loaded its settings.
 	 */
 	remoteIdleTimeoutMinutes: () => typedError<number, IdeError>(__TAURI_INVOKE("remote_idle_timeout_minutes")),
+	/**
+	 *  Runs a command on the window's remote server; `args` and the result are JSON
+	 *  text. Streaming arguments are `{ "$channel": id }`; their values arrive on
+	 *  `on_channel` tagged with the id.
+	 */
+	remoteInvoke: (cmd: string, args: string, onChannel: Channel<ChannelFrame>) => typedError<string, IdeError>(__TAURI_INVOKE("remote_invoke", { cmd, args, onChannel })),
+	/**  Stops this window's remote project on its `gitidea-server`, then disconnects. */
+	remoteStopBackend: () => typedError<null, IdeError>(__TAURI_INVOKE("remote_stop_backend")),
+	/**  Forgets a trusted folder of the window's remote host on this machine. */
+	remoteTrustRemoveLocation: (folder: string) => typedError<null, IdeError>(__TAURI_INVOKE("remote_trust_remove_location", { folder })),
+	/**  Records the user's trust decision for the window's remote project on this machine. */
+	remoteTrustSet: (trusted: boolean, folder: boolean) => typedError<null, IdeError>(__TAURI_INVOKE("remote_trust_set", { trusted, folder })),
+	/**  This machine's trust decision for the window's remote project. */
+	remoteTrustStatus: () => typedError<TrustStatus, IdeError>(__TAURI_INVOKE("remote_trust_status")),
 	removeRecentProject: (path: string) => typedError<null, IdeError>(__TAURI_INVOKE("remove_recent_project", { path })),
 	/**
 	 *  Replace in Files. Runs off the command thread; progress streams through
@@ -925,6 +960,11 @@ export const commands = {
 	/**  Projects open in project windows, in window order (title bar project widget). */
 	windowOpenProjects: () => typedError<OpenProject[], IdeError>(__TAURI_INVOKE("window_open_projects")),
 	/**
+	 *  [`open_project_window`] for a remote folder: focuses the window that has it, else opens it
+	 *  in a new window (`new_window`) or tells the caller to connect itself (`Current`).
+	 */
+	windowOpenRemote: (target: RemoteTarget, path: string, newWindow: boolean, inTab: boolean) => typedError<OpenOutcome, IdeError>(__TAURI_INVOKE("window_open_remote", { target, path, newWindow, inTab })),
+	/**
 	 *  Opens this window's Settings window on `page` (or focuses it and navigates);
 	 *  `new_projects` edits the global layer only ("Settings for New Projects").
 	 *  `background` (`#rrggbb`) paints a new window until its page has loaded.
@@ -964,6 +1004,8 @@ export const commands = {
 	 *  window's project or (without one) in LightEdit.
 	 */
 	files: IpcPath[],
+	/**  Remote project to open (Remote Development). */
+	remote: RemoteLaunch | null,
 	/**  Settings windows: the page to show. */
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
@@ -2270,6 +2312,12 @@ export type ChangelistState = {
 	active: string,
 	/**  Project-relative path → list id. Files not listed belong to the active list. */
 	files?: { [key in string]: string },
+};
+
+/**  A value for one streaming argument of a remote command (`data`: JSON text). */
+export type ChannelFrame = {
+	id: number,
+	data: string,
 };
 
 /**
@@ -5184,6 +5232,8 @@ export type Launch_Deserialize = {
 	 *  window's project or (without one) in LightEdit.
 	 */
 	files: IpcPath[],
+	/**  Remote project to open (Remote Development). */
+	remote?: RemoteLaunch | null,
 	/**  Settings windows: the page to show. */
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
@@ -5213,6 +5263,8 @@ export type Launch_Serialize = {
 	 *  window's project or (without one) in LightEdit.
 	 */
 	files: IpcPath[],
+	/**  Remote project to open (Remote Development). */
+	remote: RemoteLaunch | null,
 	/**  Settings windows: the page to show. */
 	settingsPage: string | null,
 	/**  Settings windows: edit the global layer only ("Settings for New Projects"). */
@@ -6628,6 +6680,31 @@ export type RemoteEdit = { op: "add"; name: string; url: string } | { op: "remov
 /**  Renames `name` to `new_name` (when different) and sets its URL. */
 { op: "edit"; name: string; new_name: string; url: string };
 
+/**  A remote directory entry. */
+export type RemoteEntry = {
+	name: string,
+	/**  Absolute remote path. */
+	path: string,
+	isDir: boolean,
+	isSymlink: boolean,
+	size: number,
+	/**  Seconds since the Unix epoch. */
+	mtime: number | null,
+	/**  `rwxr-xr-x`. */
+	permissions: string,
+};
+
+/**  Advertised only by a persistent backend with an editable idle timeout. */
+export type RemoteIdlePolicy = {
+	overrideSeconds: number | null,
+};
+
+/**  A project folder on an SSH host. */
+export type RemoteLaunch = {
+	target: RemoteTarget,
+	path: string,
+};
+
 export type RemoteOp = { op: "fetch";
 /**  The incoming-commit poll keeps Git's tag handling and uses saved credentials only. */
 background?: boolean; report?: boolean; skipRemotes?: string[] } | { op: "fetchRemote"; remote: string; report?: boolean } | { op: "fetchPushTarget"; selection: PushSelection } | { op: "unshallow" } | { op: "pull"; rebase: boolean; expectedBranch?: string | null } | { op: "updateProjectBranch"; rebase: boolean } |
@@ -6671,6 +6748,39 @@ rebase: boolean | null; options: MergeOptions };
 
 export type RemoteOpReport = PushReport | FetchReport | UpdateReport;
 
+export type RemoteProgress = {
+	stage: RemoteStage,
+	fraction: number | null,
+};
+
+export type RemoteProject = RemoteProject_Serialize | RemoteProject_Deserialize;
+
+export type RemoteProject_Deserialize = {
+	target: RemoteTarget,
+	root: string,
+	/**  `user@host:port` of the SSH configuration. */
+	host: string,
+	serverVersion: string,
+	os: string,
+	idlePolicy?: RemoteIdlePolicy | null,
+	/**  Commands routed to the server (the rest run locally). */
+	commands: string[],
+	project: ProjectInfo_Deserialize,
+};
+
+export type RemoteProject_Serialize = {
+	target: RemoteTarget,
+	root: string,
+	/**  `user@host:port` of the SSH configuration. */
+	host: string,
+	serverVersion: string,
+	os: string,
+	idlePolicy?: RemoteIdlePolicy | null,
+	/**  Commands routed to the server (the rest run locally). */
+	commands: string[],
+	project: ProjectInfo_Serialize,
+};
+
 /**
  *  A recent Remote Development project (SSH, WSL, Dev Container), kept by the frontend: Open
  *  Recent lists it among the local projects, as Manage Projects does.
@@ -6683,6 +6793,42 @@ export type RemoteRecent = {
 	detail: string,
 	openedAtMs: number | null,
 };
+
+export type RemoteSession = RemoteSession_Serialize | RemoteSession_Deserialize;
+
+export type RemoteSession_Deserialize = {
+	target: RemoteTarget,
+	root: string,
+	host: string,
+	/**  `linux`, `macos` or `windows`: the OS the project's commands run on. */
+	os: string,
+	commands: string[],
+	idlePolicy?: RemoteIdlePolicy | null,
+	takenOver?: boolean,
+};
+
+export type RemoteSession_Serialize = {
+	target: RemoteTarget,
+	root: string,
+	host: string,
+	/**  `linux`, `macos` or `windows`: the OS the project's commands run on. */
+	os: string,
+	commands: string[],
+	idlePolicy?: RemoteIdlePolicy | null,
+	takenOver?: boolean,
+};
+
+/**  Where [`remote_connect`] is (`fraction`: 0..1 of an upload). */
+export type RemoteStage = "connecting" | "container" | "checking" | "downloading" | "uploading" | "starting" | "opening";
+
+/**  Where a remote project lives and how the server there is reached. */
+export type RemoteTarget =
+/**  The host of SSH configuration `config`. */
+{ kind: "ssh"; config: string } |
+/**  A WSL distribution on this machine (not available in this build). */
+{ kind: "wsl"; distro: string } |
+/**  The dev container of local folder `folder` (not available in this build). */
+{ kind: "devContainer"; folder: string; config: string };
 
 export type ReplaceEvent =
 /**  A file was changed (`replacements` > 0) or had nothing left to replace. */

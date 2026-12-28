@@ -7,9 +7,14 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[[bin]]
+name = "gitidea-server"
+path = "src/bin/gitidea-server.rs"
+
 [dependencies]
 encoding_rs.workspace = true
 ide-command.workspace = true
+ide-jsonrpc.workspace = true
 ide-core.workspace = true
 ide-terminal.workspace = true
 ide-text.workspace = true
@@ -36,6 +41,7 @@ hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", default-features = false, features = ["tokio", "client-proxy", "client-proxy-system"] }
 tokio = { workspace = true, features = ["io-std", "net", "signal"] }
 tracing.workspace = true
+tracing-subscriber.workspace = true
 url = "2"
 parking_lot.workspace = true
 dunce.workspace = true

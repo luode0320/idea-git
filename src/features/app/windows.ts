@@ -23,6 +23,7 @@ import {
   useProject,
 } from "@/platform/project";
 import { confirmProjectTrust } from "@/platform/projectTrust";
+import { connectRemote } from "@/platform/remote";
 import { ask, confirm } from "@/workbench/messages";
 import { holdSplash } from "@/platform/splash";
 import { editorService, maybeEditorService, notifications } from "@/workbench/contributions";
@@ -367,6 +368,14 @@ async function consumePendingLaunch(): Promise<void> {
           }
         });
       });
+    }
+    if (launch.remote) {
+      try {
+        await connectRemote(launch.remote.target, launch.remote.path);
+      } catch (e) {
+        openFailed(launch.remote.path, e);
+      }
+      return;
     }
     const files = launch.files ?? [];
     const positions = launch.positions ?? [];

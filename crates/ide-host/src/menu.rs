@@ -252,6 +252,7 @@ pub fn spec(os: Os) -> Vec<Entry> {
         ),
         SEP,
         act("file.projectStructure", "Project Structure…"),
+        act("remote.connect", "Remote Development…"),
         SEP,
         act("file.invalidateCaches", "Invalidate Caches…"),
         SEP,

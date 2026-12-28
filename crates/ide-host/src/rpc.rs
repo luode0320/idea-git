@@ -1,61 +1,219 @@
-//! Registry types named by the code `#[command]` and `domains!` generate.
+//! Remote development protocol: JSON-RPC 2.0 (`Content-Length` framing) between
+//! the desktop app and `gitidea-server`, over the server's stdio (an SSH exec
+//! channel).
 //!
-//! This build serves commands through the desktop's Tauri adapters only; the
-//! remote JSON-RPC protocol and its server are not part of it.
+//! * client → server request `initialize` `{ version, client }` → [`ServerInfo`];
+//! * client → server request `commands` → the commands the server answers;
+//! * client → server request `invoke` `{ window, cmd, args }` → the command's
+//!   result, `args` as the desktop command takes them (camelCase names). A
+//!   streaming argument is `{ "$channel": <id> }`;
+//! * server → client notification `event` `{ window, event }` (an `IdeEvent`
+//!   for that window, or every window when `window` is null);
+//! * server → client notification `channel` `{ id, data }`: one value of a
+//!   streaming argument.
 
 use crate::Host;
 use crate::catalogue::TrustClass;
-use crate::ops;
-use crate::ops::Channel;
-use ide_core::{IdeError, IdeResult};
+use crate::ops::{self, Emit};
+use ide_core::{IdeError, IdeEvent, IdeResult};
+use ide_jsonrpc::{Handler, Peer, codes};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
 use std::future::Future;
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::{Arc, OnceLock};
 
-/// Arguments of one generated command handler.
+/// 3: binary arguments (`IpcBytes`) are base64 strings, not arrays of numbers.
+/// 5: fuzzy-match `indices` of file, folder and symbol results are UTF-16 units.
+pub const PROTOCOL_VERSION: u32 = 5;
+pub const SESSION_REPLACED: &str = "session_replaced";
+/// What `gitidea-server` reports when another backend keeps the project.
+pub const OTHER_BUILD_BUSY: &str = "Another GitIDEA backend still has this project open.";
+pub const SHUTDOWN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(90);
+
+/// Advertised only by a persistent backend with an editable idle timeout.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteIdlePolicy {
+    pub override_seconds: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerInfo {
+    pub version: String,
+    pub protocol: u32,
+    pub os: String,
+    pub arch: String,
+    pub home: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_policy: Option<RemoteIdlePolicy>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Invoke {
+    pub window: String,
+    pub cmd: String,
+    #[serde(default)]
+    pub args: Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EventMessage {
+    pub window: Option<String>,
+    pub event: IdeEvent,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChannelMessage {
+    pub id: u64,
+    pub data: Value,
+}
+
+/// Streaming lifecycle signal delivered through a [`ChannelSink`].
+#[derive(Debug, Clone)]
+pub enum ChannelSignal {
+    /// Emitted when a command claims a `{ "$channel": id }` argument.
+    Opened(u64),
+    /// One serialized streaming payload.
+    Data(ChannelMessage),
+    /// Emitted automatically when the last clone of the command's channel emitter is dropped.
+    End(u64),
+}
+
+/// Delivers streaming values and lifecycle signals from a command back to its caller.
+pub type ChannelSink = Arc<dyn Fn(ChannelSignal) + Send + Sync>;
+
+struct ChannelDropGuard {
+    id: u64,
+    sink: ChannelSink,
+}
+
+impl Drop for ChannelDropGuard {
+    fn drop(&mut self) {
+        (self.sink)(ChannelSignal::End(self.id));
+    }
+}
+
+/// Holds the active client [`Peer`]: once for `--stdio`.
+pub trait PeerHandle: Send + Sync + 'static {
+    fn current(&self) -> Option<Peer>;
+    fn install(&self, peer: Peer) -> (u64, Option<Peer>);
+    fn clear(&self, generation: u64) -> bool;
+}
+
+impl PeerHandle for OnceLock<Peer> {
+    fn current(&self) -> Option<Peer> {
+        self.get().cloned()
+    }
+
+    fn install(&self, peer: Peer) -> (u64, Option<Peer>) {
+        let _ = self.set(peer);
+        (1, None)
+    }
+
+    fn clear(&self, _: u64) -> bool {
+        true
+    }
+}
+
+/// One `invoke`: its arguments and a way to stream values back.
 pub struct Call {
     pub host: Arc<Host>,
     pub window: String,
+    pub args: Value,
+    channel_sink: ChannelSink,
 }
 
 impl Call {
-    /// Argument `name`; remote calls are not served in this build.
-    pub fn arg<T: serde::de::DeserializeOwned>(&self, _name: &str) -> IdeResult<T> {
-        Err(IdeError::unavailable("remote command calls are not available in this build"))
+    /// Argument `name` (missing = `null`, so `Option`s may be omitted).
+    pub fn arg<T: DeserializeOwned>(&self, name: &str) -> IdeResult<T> {
+        let v = self.args.get(name).cloned().unwrap_or(Value::Null);
+        serde_json::from_value(v).map_err(|e| IdeError::invalid(format!("argument {name}: {e}")))
     }
 
-    /// Streaming argument `name`; remote calls are not served in this build.
-    pub fn sender<T: serde::Serialize + 'static>(&self, _name: &str) -> IdeResult<Channel<T>> {
-        Err(IdeError::unavailable("remote command calls are not available in this build"))
+    /// Streaming argument `name` as an [`ops::Channel`].
+    pub fn sender<T: Serialize + 'static>(&self, name: &str) -> IdeResult<ops::Channel<T>> {
+        let emit = self.channel(name)?;
+        Ok(ops::Channel::new(move |v| emit(v)))
+    }
+
+    /// Streaming argument `name` (`{ "$channel": id }`).
+    pub fn channel<T: Serialize + 'static>(&self, name: &str) -> IdeResult<Emit<T>> {
+        let id = self
+            .args
+            .get(name)
+            .and_then(|v| v.get("$channel"))
+            .and_then(Value::as_u64)
+            .ok_or_else(|| IdeError::invalid(format!("argument {name}: expected a channel")))?;
+        let sink = self.channel_sink.clone();
+        sink(ChannelSignal::Opened(id));
+        let guard = ChannelDropGuard { id, sink };
+        Ok(Arc::new(move |data: T| match serde_json::to_value(&data) {
+            Ok(data) => (guard.sink)(ChannelSignal::Data(ChannelMessage { id: guard.id, data })),
+            Err(e) => tracing::warn!("channel {}: {e}", guard.id),
+        }))
     }
 }
 
-/// Commands the generated domain modules register, each with its trust class.
+fn peer_channel_sink(peer: Arc<dyn PeerHandle>) -> ChannelSink {
+    Arc::new(move |signal: ChannelSignal| {
+        if let ChannelSignal::Data(msg) = signal
+            && let Some(peer) = peer.current()
+        {
+            let _ = peer.notify("channel", msg);
+        }
+    })
+}
+
+pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+type HandlerFn = Arc<dyn Fn(Call) -> BoxFuture<IdeResult<Value>> + Send + Sync>;
+
+/// Commands the server answers, by name, each with the trust class it declares.
 #[derive(Default, Clone)]
 pub struct Dispatcher {
-    commands: Vec<(&'static str, TrustClass)>,
+    handlers: HashMap<&'static str, (TrustClass, HandlerFn)>,
 }
 
 impl Dispatcher {
-    pub fn add<F, Fut, T>(&mut self, name: &'static str, trust: TrustClass, _f: F) -> &mut Self
+    fn wrap_handler<F, Fut, T>(f: F) -> HandlerFn
     where
         F: Fn(Call) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = IdeResult<T>> + Send + 'static,
-        T: serde::Serialize,
+        T: Serialize,
     {
-        self.commands.push((name, trust));
+        let f = Arc::new(f);
+        Arc::new(move |call| {
+            let fut = f(call);
+            Box::pin(async move {
+                let value = fut.await?;
+                serde_json::to_value(value).map_err(|e| IdeError::internal(e.to_string()))
+            })
+        })
+    }
+
+    pub fn add<F, Fut, T>(&mut self, name: &'static str, trust: TrustClass, f: F) -> &mut Self
+    where
+        F: Fn(Call) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = IdeResult<T>> + Send + 'static,
+        T: Serialize,
+    {
+        let handler = Self::wrap_handler(f);
+        assert!(self.handlers.insert(name, (trust, handler)).is_none(), "command {name} is registered twice");
         self
     }
 
-    /// The registered command names, sorted.
     pub fn commands(&self) -> Vec<&'static str> {
-        let mut out: Vec<_> = self.commands.iter().map(|(name, _)| *name).collect();
+        let mut out: Vec<_> = self.handlers.keys().copied().collect();
         out.sort_unstable();
         out
     }
 
     /// The trust class `name` was registered with.
     pub fn trust(&self, name: &str) -> Option<TrustClass> {
-        self.commands.iter().find(|(n, _)| *n == name).map(|(_, trust)| *trust)
+        self.handlers.get(name).map(|(trust, _)| *trust)
     }
 
     /// The commands every project host answers: those declared with `#[command]`.
@@ -63,5 +221,135 @@ impl Dispatcher {
         let mut d = Self::default();
         ops::register_domains(&mut d);
         d
+    }
+
+    /// Invokes a command asynchronously with trust enforcement and a caller-supplied channel sink.
+    pub async fn invoke(
+        &self,
+        host: Arc<Host>,
+        window: String,
+        cmd: &str,
+        args: Value,
+        channel_sink: ChannelSink,
+    ) -> IdeResult<Value> {
+        let Some((trust, handler)) = self.handlers.get(cmd).cloned() else {
+            return Err(IdeError::unavailable(format!("command {cmd} is not available")));
+        };
+        host.authorize(&window, trust)?;
+        let call = Call { host, window, args, channel_sink };
+        handler(call).await
+    }
+}
+
+/// Serves `host` over `reader` / `writer` until the client disconnects.
+/// `peer` must be the one whose events `host` sends ([`event_sink`]).
+pub async fn serve<R, W, P>(host: Arc<Host>, dispatcher: Dispatcher, peer: Arc<P>, reader: R, writer: W)
+where
+    R: tokio::io::AsyncRead + Unpin + Send + 'static,
+    W: tokio::io::AsyncWrite + Unpin + Send + 'static,
+    P: PeerHandle,
+{
+    let slot: Arc<dyn PeerHandle> = peer;
+    let handler = Arc::new(ServerHandler { host, dispatcher, peer: slot.clone() });
+    let p = Peer::connect(reader, writer, handler);
+    let (generation, previous) = slot.install(p.clone());
+    if let Some(old) = previous {
+        old.kill();
+    }
+    p.closed().await;
+    slot.clear(generation);
+}
+
+/// Sends a window's events to the client as `event` notifications.
+pub fn event_sink<P: PeerHandle>(peer: Arc<P>, window: Option<String>) -> ide_core::SharedSink {
+    Arc::new(PeerSink { peer, window })
+}
+
+/// Whether a desktop shows an `event` notification of its server in the window.
+pub fn client_accepts(event: &IdeEvent, _trusted: bool) -> bool {
+    !matches!(
+        event,
+        IdeEvent::WindowGroupsChanged
+            | IdeEvent::RemoteConnectionLost { .. }
+            | IdeEvent::UpdateStatusChanged { .. }
+            | IdeEvent::UpdateAvailable { .. }
+    )
+}
+
+struct PeerSink<P: PeerHandle> {
+    peer: Arc<P>,
+    window: Option<String>,
+}
+
+impl<P: PeerHandle> ide_core::EventSink for PeerSink<P> {
+    fn emit(&self, event: IdeEvent) {
+        if let Some(peer) = self.peer.current() {
+            let msg = EventMessage { window: self.window.clone(), event };
+            let _ = peer.notify("event", msg);
+        }
+    }
+}
+
+struct ServerHandler {
+    host: Arc<Host>,
+    dispatcher: Dispatcher,
+    peer: Arc<dyn PeerHandle>,
+}
+
+pub(crate) fn server_info() -> ServerInfo {
+    ServerInfo {
+        version: env!("CARGO_PKG_VERSION").into(),
+        protocol: PROTOCOL_VERSION,
+        os: std::env::consts::OS.into(),
+        arch: std::env::consts::ARCH.into(),
+        home: dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default(),
+        idle_policy: None,
+    }
+}
+
+impl Handler for ServerHandler {
+    fn trace_payloads(&self) -> bool {
+        false
+    }
+
+    fn on_notification(&self, _method: &str, _params: Value) {}
+
+    fn on_request(&self, method: &str, params: Value) -> Result<Value, (i64, String)> {
+        let internal = |e: serde_json::Error| (codes::INTERNAL_ERROR, e.to_string());
+        match method {
+            "initialize" => serde_json::to_value(server_info()).map_err(internal),
+            "commands" => serde_json::to_value(self.dispatcher.commands()).map_err(internal),
+            "shutdown" => Ok(Value::Null),
+            "invoke" => {
+                let call: Invoke =
+                    serde_json::from_value(params).map_err(|e| (codes::INVALID_PARAMS, e.to_string()))?;
+                let c = Call {
+                    host: self.host.clone(),
+                    window: call.window,
+                    args: call.args,
+                    channel_sink: peer_channel_sink(self.peer.clone()),
+                };
+                let Some((trust, handler)) = self.dispatcher.handlers.get(call.cmd.as_str()).cloned() else {
+                    return Err((codes::METHOD_NOT_FOUND, format!("command {} is not available remotely", call.cmd)));
+                };
+                self.host.authorize(&c.window, trust).map_err(error_reply)?;
+                self.host.runtime.block_on(handler(c)).map_err(error_reply)
+            }
+            _ => Err((codes::METHOD_NOT_FOUND, format!("unknown method {method}"))),
+        }
+    }
+}
+
+/// An `IdeError` as a JSON-RPC error: the JSON of the error is the message.
+fn error_reply(e: IdeError) -> (i64, String) {
+    (codes::INTERNAL_ERROR, serde_json::to_string(&e).unwrap_or(e.message))
+}
+
+/// The `IdeError` of an `invoke` reply (see [`error_reply`]).
+pub fn error_from_reply(e: ide_jsonrpc::RpcError) -> IdeError {
+    match e {
+        ide_jsonrpc::RpcError::Server { message, .. } => serde_json::from_str(&message)
+            .unwrap_or_else(|_| IdeError::new(ide_core::error::ErrorKind::Protocol, message)),
+        other => other.into(),
     }
 }

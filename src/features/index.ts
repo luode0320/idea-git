@@ -5,6 +5,7 @@
  * barrier before welcome can restore a remembered project.
  */
 import { activate as projectTrust } from "./project-trust";
+import { activate as remoteDev } from "./remote-dev";
 import { activate as editor } from "@/editor/core";
 import { activate as editorLsp } from "@/editor/lsp";
 import { activate as app } from "./app";
@@ -22,6 +23,7 @@ type Activate = () => void | (() => void);
 
 const features: Array<[string, Activate]> = [
   ["project-trust", projectTrust],
+  ["remote-dev", remoteDev],
   ["editor", editor],
   ["editor-lsp", editorLsp],
   ["app", app],

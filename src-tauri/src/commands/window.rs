@@ -67,6 +67,23 @@ pub async fn window_open_file_in_new_window(
     windows::open_file_in_new_window(&app, project, file)
 }
 
+/// [`open_project_window`] for a remote folder: focuses the window that has it, else opens it
+/// in a new window (`new_window`) or tells the caller to connect itself (`Current`).
+#[desktop_command(trust = always)]
+#[tauri::command]
+#[specta::specta]
+pub async fn window_open_remote(
+    app: AppHandle,
+    window: WebviewWindow,
+    target: crate::remote_dev::RemoteTarget,
+    path: String,
+    new_window: bool,
+    in_tab: bool,
+) -> IdeResult<OpenOutcome> {
+    let tab_anchor = in_tab.then(|| window.label());
+    windows::open_remote_window(&app, &target, &path, new_window, tab_anchor)
+}
+
 /// Opens an empty (welcome) window; returns its label.
 #[desktop_command(trust = always)]
 #[tauri::command]
@@ -1043,6 +1060,7 @@ ide_command::desktop_domain!(
     window_open_files,
     window_open_project,
     window_open_projects,
+    window_open_remote,
     window_open_settings,
     window_ready_to_close,
     window_set_smooth_scrolling,

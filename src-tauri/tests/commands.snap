@@ -105,7 +105,17 @@ recent_projects                              always             desktop      bin
 redo_workspace_edit                          always             project_host bindings async
 refactor_move_files                          always             project_host bindings async
 refactor_undo_file_move                      always             project_host bindings async
+remote_bootstrap_list                        always             desktop      bindings async
+remote_cancel_connect                        always             desktop      bindings sync
+remote_connect                               always             desktop      bindings async
+remote_current                               always             desktop      bindings sync
+remote_disconnect                            always             desktop      bindings sync
 remote_idle_timeout_minutes                  always             project_host bindings async
+remote_invoke                                always             desktop      bindings async
+remote_stop_backend                          always             desktop      bindings async
+remote_trust_remove_location                 always             desktop      bindings sync
+remote_trust_set                             always             desktop      bindings sync
+remote_trust_status                          always             desktop      bindings sync
 remove_recent_project                        always             desktop      bindings sync
 replace_in_files                             trusted            project_host bindings async
 replace_preview                              trusted            project_host bindings async
@@ -325,6 +335,7 @@ window_open_files                            always             desktop      bin
 window_open_new_project                      always             desktop      bindings async
 window_open_project                          always             desktop      bindings async
 window_open_projects                         always             desktop      bindings sync
+window_open_remote                           always             desktop      bindings async
 window_open_settings                         always             desktop      bindings async
 window_ready_to_close                        always             desktop      bindings async
 window_set_smooth_scrolling                  always             desktop      bindings sync

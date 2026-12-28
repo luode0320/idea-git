@@ -26,6 +26,8 @@ ide-ssh = { path = "crates/ide-ssh" }
 ide-terminal = { path = "crates/ide-terminal" }
 ide-host = { path = "crates/ide-host" }
 ide-command = { path = "crates/ide-command" }
+ide-jsonrpc = { path = "crates/ide-jsonrpc" }
+ide-remote = { path = "crates/ide-remote" }
 ide-cli = { path = "crates/ide-cli" }
 
 # serialization & IPC typing

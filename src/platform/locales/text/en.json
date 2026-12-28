@@ -2300,5 +2300,21 @@
   "{title} – {project}": "{title} – {project}",
   "{used} of {total}": "{used} of {total}",
   "{width} space": "{width} space",
-  "{width} spaces": "{width} spaces"
+  "{width} spaces": "{width} spaces",
+  "Remote Development": "Remote Development",
+  "SSH configuration": "SSH configuration",
+  "Remote path": "Remote path",
+  "Browse…": "Browse…",
+  "Connect": "Connect",
+  "No SSH configurations. Add one in Settings › Tools › SSH Configurations.": "No SSH configurations. Add one in Settings › Tools › SSH Configurations.",
+  "Parent folder": "Parent folder",
+  "Remote Development…": "Remote Development…",
+  "Opens a project on an SSH host.": "Opens a project on an SSH host.",
+  "Disconnect from Remote Host": "Disconnect from Remote Host",
+  "Connecting to the host…": "Connecting to the host…",
+  "Checking the IDE backend on the host…": "Checking the IDE backend on the host…",
+  "Installing the IDE backend on the host…": "Installing the IDE backend on the host…",
+  "Starting the IDE backend…": "Starting the IDE backend…",
+  "No SSH configurations": "No SSH configurations",
+  "Remote connection cancelled": "Remote connection cancelled"
 }

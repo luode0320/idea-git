@@ -51,6 +51,8 @@ ide-vcs.workspace = true
 ide-ssh.workspace = true
 ide-terminal.workspace = true
 ide-host.workspace = true
+ide-jsonrpc.workspace = true
+ide-remote.workspace = true
 ide-command.workspace = true
 
 # The RPM update package is written to a private temporary folder before `pkexec rpm` installs it.

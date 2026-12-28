@@ -10,17 +10,6 @@ import { isMacHost } from "@/platform/keymap";
 import { ask } from "./messages";
 import { maybeEditorService } from "./contributions";
 
-/** The trimmed bindings no longer declare `windowOpenRemote`; remote projects still route through it. */
-type WindowOpenRemote = (
-  target: RemoteTarget,
-  path: string,
-  newWindow: boolean,
-  tab: boolean,
-) => Promise<{ status: "ok"; data: { kind: string } }>;
-
-const openRemoteWindow = (target: RemoteTarget, path: string, newWindow: boolean, tab: boolean) =>
-  call((commands as unknown as { windowOpenRemote: WindowOpenRemote }).windowOpenRemote(target, path, newWindow, tab));
-
 /** The window a modifier key picks for opening a recent project, whatever "Open project in" says. */
 export type ProjectWindowOverride = "new" | "same";
 
@@ -106,7 +95,7 @@ export async function openRemoteProject(
   here: () => Promise<unknown> = () => connectRemote(target, path),
   override?: ProjectWindowOverride | null,
 ): Promise<boolean> {
-  if ((await openRemoteWindow(target, path, false, false)).kind === "focused") return true;
+  if ((await call(commands.windowOpenRemote(target, path, false, false))).kind === "focused") return true;
   const { session } = useRemote.getState();
   const connected = () => {
     const current = useRemote.getState();
@@ -135,7 +124,7 @@ export async function openRemoteProject(
     return true;
   }
   if (mode === "new" || mode === "tab") {
-    await openRemoteWindow(target, path, true, mode === "tab");
+    await call(commands.windowOpenRemote(target, path, true, mode === "tab"));
     return true;
   }
   // The remote host's project doesn't take this window's untitled buffers.

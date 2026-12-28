@@ -2252,6 +2252,8 @@ dependencies = [
  "ide-drag-out",
  "ide-fonts",
  "ide-host",
+ "ide-jsonrpc",
+ "ide-remote",
  "ide-ssh",
  "ide-terminal",
  "ide-vcs",
@@ -3193,6 +3195,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "gloo-timers"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4460540da666acdb5722b2a62ac47d18f627fcfc0c728d04dc7226b3f6d40a7"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "gobject-sys"
 version = "0.22.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3777,6 +3791,7 @@ dependencies = [
  "hyper-util",
  "ide-command",
  "ide-core",
+ "ide-jsonrpc",
  "ide-lsp",
  "ide-search",
  "ide-ssh",
@@ -3801,10 +3816,27 @@ dependencies = [
  "tokio",
  "toml 0.9.12+spec-1.1.0",
  "tracing",
+ "tracing-subscriber",
  "url",
  "uuid",
  "windows-sys 0.61.2",
  "zip",
+]
+
+[[package]]
+name = "ide-jsonrpc"
+version = "0.3.2"
+dependencies = [
+ "encoding_rs",
+ "ide-core",
+ "parking_lot 0.12.5",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]
@@ -3816,6 +3848,23 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "ide-remote"
+version = "0.3.2"
+dependencies = [
+ "blake3",
+ "flate2",
+ "ide-core",
+ "ide-ssh",
+ "parking_lot 0.12.5",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
  "tokio",
  "tracing",
 ]
@@ -3846,11 +3895,13 @@ name = "ide-ssh"
 version = "0.3.2"
 dependencies = [
  "dirs 6.0.0",
+ "flate2",
  "ide-core",
  "keyring",
  "keyring-core",
  "parking_lot 0.12.5",
  "russh",
+ "russh-sftp",
  "serde",
  "serde_json",
  "specta",
@@ -6360,6 +6411,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "russh-sftp"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9de67aace74530a29086db0671fa200c470a58eb380081f28ad512ffb0c5356b"
+dependencies = [
+ "bitflags 2.13.2",
+ "bytes",
+ "chrono",
+ "dashmap",
+ "gloo-timers",
+ "log",
+ "serde",
+ "serde_bytes",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "russh-util"
 version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6697,6 +6768,16 @@ dependencies = [
  "serde",
  "serde_core",
  "typeid",
+]
+
+[[package]]
+name = "serde_bytes"
+version = "0.11.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
+dependencies = [
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

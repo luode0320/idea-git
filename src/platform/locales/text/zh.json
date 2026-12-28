@@ -5074,5 +5074,15 @@
   "{what}: {n} files changed": "{what}：已更改 {n} 个文件",
   "{width} space": "{width} 个空格",
   "{width} spaces": "{width} 个空格",
-  "⌥← / ⌥→ and ⌥⌫ stop at humps of camelCase names.": "⌥← / ⌥→ 和 ⌥⌫ 会在 camelCase 名称的驼峰处停止。"
+  "⌥← / ⌥→ and ⌥⌫ stop at humps of camelCase names.": "⌥← / ⌥→ 和 ⌥⌫ 会在 camelCase 名称的驼峰处停止。",
+  "Remote Development": "远程开发",
+  "SSH configuration": "SSH 配置",
+  "Remote path": "远程路径",
+  "No SSH configurations. Add one in Settings › Tools › SSH Configurations.": "没有 SSH 配置。请先在 设置 › 工具 › SSH 配置 中添加。",
+  "Parent folder": "上级文件夹",
+  "Remote Development…": "远程开发…",
+  "Opens a project on an SSH host.": "在 SSH 主机上打开项目。",
+  "Disconnect from Remote Host": "断开与远程主机的连接",
+  "No SSH configurations": "没有 SSH 配置",
+  "Remote connection cancelled": "远程连接已取消"
 }

@@ -352,6 +352,130 @@ impl Session {
         Ok(RemoteProcess { write: Arc::new(write), exit: Mutex::new(Some(rx)), hangup })
     }
 
+    /// Writes `data` to `remote` (absolute; its folder is created) through an
+    /// exec channel, gzip-compressed. Much faster than SFTP for one big file:
+    /// SFTP writes wait for each packet's reply, the channel only for its window.
+    pub async fn put(&self, remote: &str, data: &[u8]) -> IdeResult<()> {
+        self.put_with_progress(remote, data, &|_| {}).await
+    }
+
+    /// Streams `reader` to `remote` (absolute; its folder is created) through an
+    /// exec channel without buffering the whole file in memory or re-compressing it.
+    pub async fn put_stream<R: tokio::io::AsyncRead + Unpin>(&self, remote: &str, reader: &mut R) -> IdeResult<()> {
+        use tokio::io::AsyncReadExt as _;
+        let q = crate::shell::quote;
+        let dir = crate::sftp::parent(remote).unwrap_or("/");
+        let command = format!("mkdir -p {} && cat > {}", q(dir), q(remote));
+        let stderr = Arc::new(Mutex::new(Vec::new()));
+        let sink = stderr.clone();
+        let process = self
+            .spawn(
+                &command,
+                None,
+                Box::new(move |out| {
+                    if let Output::Stderr(b) = out {
+                        sink.lock().extend_from_slice(b);
+                    }
+                }),
+            )
+            .await?;
+        let failed = |code: Option<u32>| {
+            let err = String::from_utf8_lossy(&stderr.lock()).trim().to_owned();
+            io(format!("cannot write {remote} on {} ({code:?}): {err}", self.label))
+        };
+        let mut exit = std::pin::pin!(process.wait());
+        let mut buf = vec![0u8; 256 * 1024];
+        loop {
+            let n = reader.read(&mut buf).await?;
+            if n == 0 {
+                break;
+            }
+            tokio::select! {
+                written = process.write(&buf[..n]) => written?,
+                code = &mut exit => return Err(failed(code)),
+            }
+        }
+        tokio::select! {
+            closed = process.eof() => closed?,
+            code = &mut exit => return Err(failed(code)),
+        }
+        match exit.await {
+            Some(0) => Ok(()),
+            code => Err(failed(code)),
+        }
+    }
+
+    /// [`Self::put`], reporting the fraction sent (0..1) as it goes.
+    pub async fn put_with_progress(
+        &self,
+        remote: &str,
+        data: &[u8],
+        progress: &(dyn Fn(f64) + Send + Sync),
+    ) -> IdeResult<()> {
+        use std::io::Write as _;
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(data)?;
+        self.put_gzip_with_progress(remote, &gz.finish()?, progress).await
+    }
+
+    /// Sends an already compressed gzip stream; the remote file contains the decoded bytes.
+    pub async fn put_gzip_with_progress(
+        &self,
+        remote: &str,
+        packed: &[u8],
+        progress: &(dyn Fn(f64) + Send + Sync),
+    ) -> IdeResult<()> {
+        let q = crate::shell::quote;
+        let dir = crate::sftp::parent(remote).unwrap_or("/");
+        let command = format!("mkdir -p {} && gzip -dc > {}", q(dir), q(remote));
+        let stderr = Arc::new(Mutex::new(Vec::new()));
+        let sink = stderr.clone();
+        let process = self
+            .spawn(
+                &command,
+                None,
+                Box::new(move |out| {
+                    if let Output::Stderr(b) = out {
+                        sink.lock().extend_from_slice(b);
+                    }
+                }),
+            )
+            .await?;
+        let failed = |code: Option<u32>| {
+            let err = String::from_utf8_lossy(&stderr.lock()).trim().to_owned();
+            io(format!("cannot write {remote} on {} ({code:?}): {err}", self.label))
+        };
+        // A command that exits early (no gzip, a folder it cannot write) stops reading: a
+        // write would wait for channel window forever, so each one races the exit.
+        let mut exit = std::pin::pin!(process.wait());
+        let mut sent = 0;
+        for chunk in packed.chunks(256 * 1024) {
+            tokio::select! {
+                written = process.write(chunk) => written?,
+                code = &mut exit => return Err(failed(code)),
+            }
+            sent += chunk.len();
+            progress(sent as f64 / packed.len().max(1) as f64);
+        }
+        tokio::select! {
+            closed = process.eof() => closed?,
+            code = &mut exit => return Err(failed(code)),
+        }
+        match exit.await {
+            Some(0) => Ok(()),
+            code => Err(failed(code)),
+        }
+    }
+
+    /// An SFTP session on its own channel.
+    pub async fn sftp(&self) -> IdeResult<russh_sftp::client::SftpSession> {
+        let channel = self.handle.channel_open_session().await.map_err(|e| self.failed(e))?;
+        channel.request_subsystem(true, "sftp").await.map_err(|e| self.failed(e))?;
+        russh_sftp::client::SftpSession::new(channel.into_stream())
+            .await
+            .map_err(|e| io(format!("SFTP is not available on {}: {e}", self.label)))
+    }
+
     fn failed(&self, e: russh::Error) -> IdeError {
         io(format!("SSH {}: {e}", self.label))
     }

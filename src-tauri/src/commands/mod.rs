@@ -23,6 +23,7 @@ pub mod window_drag;
 pub mod window_group;
 pub mod workspace;
 
+use crate::remote_dev;
 use ide_host::catalogue::{Command, TrustClass};
 use std::sync::LazyLock;
 
@@ -183,6 +184,7 @@ fn catalogue() -> (tauri_specta::Commands<tauri::Wry>, Vec<Command>) {
         desktop fs;
         desktop hotkeys;
         desktop notification;
+        desktop remote_dev;
         desktop ssh;
         desktop vcs;
         desktop window;

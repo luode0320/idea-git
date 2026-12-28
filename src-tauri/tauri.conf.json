@@ -37,6 +37,7 @@
     "category": "DeveloperTool",
     "copyright": "Copyright © 2026 GitIDEA contributors",
     "license": "Apache-2.0",
+    "resources": ["resources/server"],
     "shortDescription": "An open-source IDE inspired by IntelliJ IDEA",
     "longDescription": "GitIDEA is an open-source IDE inspired by IntelliJ IDEA. Not affiliated with JetBrains.",
     "macOS": {

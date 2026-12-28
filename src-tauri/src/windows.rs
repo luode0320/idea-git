@@ -57,6 +57,9 @@ pub struct Launch {
     /// Files to open in the editor: in `project` once it is open, else in this
     /// window's project or (without one) in LightEdit.
     pub files: Vec<ide_core::IpcPath>,
+    /// Remote project to open (Remote Development).
+    #[serde(default)]
+    pub remote: Option<RemoteLaunch>,
     /// Settings windows: the page to show.
     pub settings_page: Option<String>,
     /// Settings windows: edit the global layer only ("Settings for New Projects").
@@ -82,6 +85,14 @@ pub struct Launch {
     /// Get from VCS windows: the repository URL to fill in.
     #[serde(default)]
     pub clone_url: Option<String>,
+}
+
+/// A project folder on an SSH host.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteLaunch {
+    pub target: crate::remote_dev::RemoteTarget,
+    pub path: String,
 }
 
 /// What a lightweight editor window shows: a file, with optional caret / selection (0-based), or
@@ -1481,7 +1492,31 @@ pub fn open_project_window(
     Ok(OpenOutcome::Opened { label: window.label().to_owned() })
 }
 
-/// Opens `file` in a forced new window: `project` (None: LightEdit) plus the
+/// [`open_project_window`] for folder `path` of `target` (Remote Development).
+pub fn open_remote_window(
+    app: &AppHandle,
+    target: &crate::remote_dev::RemoteTarget,
+    path: &str,
+    new_window: bool,
+    tab_anchor: Option<&str>,
+) -> IdeResult<OpenOutcome> {
+    tracing::info!("open_remote_window {target:?}:{path} new_window={new_window} tab_anchor={tab_anchor:?}");
+    let windows = app.webview_windows();
+    let open = app.try_state::<AppState>().and_then(|s| s.remote_dev.window_of(target, path));
+    if let Some(w) = open.and_then(|label| windows.get(&label)) {
+        focus(w);
+        return Ok(OpenOutcome::Focused { label: w.label().to_owned() });
+    }
+    if !new_window {
+        return Ok(OpenOutcome::Current);
+    }
+    let title = path.trim_end_matches('/').rsplit('/').next().filter(|n| !n.is_empty() && *n != "~").map(str::to_owned);
+    let remote = RemoteLaunch { target: target.clone(), path: path.to_owned() };
+    let placement = tab_anchor.map_or(TabPlacement::Auto, TabPlacement::Anchor);
+    let window = create_window_for(app, title, Launch { remote: Some(remote), ..Default::default() }, placement)?;
+    Ok(OpenOutcome::Opened { label: window.label().to_owned() })
+}
+
 /// single file, always creating a window even when the project is already open
 /// in another one (unlike [`open_project_window`], which focuses it). Used to
 /// detach an editor tab out of its window.

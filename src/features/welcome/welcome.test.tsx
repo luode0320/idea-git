@@ -5,6 +5,7 @@ import type { RecentProject, Settings } from "@/platform/ipc";
 const settingsSet = vi.fn();
 const removeRecentProject = vi.fn();
 const openProject = vi.fn();
+const windowOpenRemote = vi.fn();
 let recent: RecentProject[] = [];
 
 vi.mock("@/platform/ipc", async (importOriginal) => {
@@ -18,6 +19,7 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
       appInfo: async () => ({ version: "1.2.3" }),
       removeRecentProject: (path: string) => removeRecentProject(path),
       windowOpenProject: async () => ({ status: "ok", data: { kind: "current" } }),
+      windowOpenRemote: (...a: unknown[]) => windowOpenRemote(...a),
       settingsSet: (...a: unknown[]) => settingsSet(...a),
     },
   };
@@ -37,6 +39,7 @@ import { registerActions } from "@/platform/actions";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { usePlatform } from "@/platform/platformInfo";
 import { useProject } from "@/platform/project";
+import { useRemote } from "@/platform/remote";
 import { ContextMenuHost, resolveMenuItems } from "@/ui";
 import { registerSettingsPage } from "@/workbench/contributions";
 import { MessagesHost } from "@/workbench/messages";
@@ -81,8 +84,10 @@ beforeEach(() => {
   settingsSet.mockReset().mockImplementation(async () => ({ status: "ok", data: { appearance: {} } as Settings }));
   removeRecentProject.mockReset().mockResolvedValue({ status: "ok", data: null });
   openProject.mockReset().mockResolvedValue({});
+  windowOpenRemote.mockReset().mockResolvedValue({ status: "ok", data: { kind: "opened", label: "project-2" } });
   useRecent.setState({ projects: [], loaded: false, home: null, version: null, opening: null });
   useProject.setState({ project: null, settings: { appearance: { theme: "light" } } as Settings, opening: false });
+  useRemote.setState({ session: null, lost: null, takenOver: false, reconnecting: false });
 });
 
 afterEach(() => {
@@ -295,6 +300,104 @@ describe("Welcome › Projects", () => {
     expect(options()[1]!.getAttribute("aria-selected")).toBe("true");
     fireEvent.change(search, { target: { value: "gocom" } });
     expect(options()).toHaveLength(1);
+  });
+
+  it("shows SSH remote projects in one MRU list with remote badges and host search", async () => {
+    recent = [
+      { name: "gocommon", path: "/Users/me/git/gocommon", branch: "main", openedAtMs: 70 },
+      { name: "gitidea_all", path: "/Users/me/git/gitidea_all", branch: null, openedAtMs: 40 },
+    ];
+    localStorage.setItem(
+      "gitidea.remote.recent",
+      JSON.stringify([
+        {
+          target: { kind: "ssh", config: "devbox" },
+          path: "/home/coder/git/gitidea_all",
+          name: "gitidea_all",
+          host: "dev@devbox:22",
+          openedAtMs: 100,
+        },
+        {
+          target: { kind: "ssh", config: "devbox" },
+          path: "/home/coder/git/gocommon",
+          name: "gocommon",
+          host: "dev@devbox:22",
+          openedAtMs: 50,
+        },
+      ]),
+    );
+    await renderWelcome();
+    const options = () => screen.getAllByRole("option");
+    expect(options().map((o) => o.textContent)).toEqual([
+      expect.stringContaining("gitidea_alldev@devbox:22:/home/coder/git/gitidea_all"),
+      expect.stringContaining("gocommon~/git/gocommonmain"),
+      expect.stringContaining("gocommondev@devbox:22:/home/coder/git/gocommon"),
+      expect.stringContaining("gitidea_all~/git/gitidea_all"),
+    ]);
+    expect(options().map((o) => !!o.querySelector("[data-remote-badge]"))).toEqual([true, false, true, false]);
+    const search = screen.getByLabelText("Search projects");
+    fireEvent.change(search, { target: { value: "devbox" } });
+    expect(options()).toHaveLength(2);
+    expect(options()[0]!.textContent).toContain("dev@devbox:22:/home/coder/git/gitidea_all");
+  });
+
+  it("offers remote projects no local-folder actions and opens them in a new window", async () => {
+    const remote = p("app", "ssh://box/srv/app");
+    const items = resolveMenuItems(recentMenu(remote));
+    expect(items.some((i) => i.key === "reveal")).toBe(false);
+    expect(items.some((i) => i.key === "icon")).toBe(false);
+    expect(items.some((i) => i.key === "color")).toBe(true);
+    expect(items.some((i) => i.label === "Move to Group")).toBe(false);
+    items.find((i) => i.key === "openInNewWindow")!.run!();
+    await act(async () => {});
+    expect(windowOpenRemote).toHaveBeenCalledWith({ kind: "ssh", config: "box" }, "/srv/app", true, false);
+  });
+
+  it("excludes only the active remote location in RecentProjectsPopup", async () => {
+    const { RecentProjectsPopup, showRecentProjectsPopup, useRecentPopup } = await import("./RecentProjectsPopup");
+    const target = { kind: "ssh", config: "mbp" } as const;
+    recent = [{ name: "gitidea_all", path: "/Users/me/git/gitidea_all", branch: null, openedAtMs: 50 }];
+    localStorage.setItem(
+      "gitidea.remote.recent",
+      JSON.stringify([
+        {
+          target,
+          path: "/Users/me/git/gitidea_all",
+          name: "gitidea_all",
+          host: "mbp.local",
+          openedAtMs: 100,
+        },
+        {
+          target,
+          path: "/Users/me/git/gocommon",
+          name: "gocommon",
+          host: "mbp.local",
+          openedAtMs: 80,
+        },
+      ]),
+    );
+    useProject.setState({
+      project: { root: "/Users/me/git/gitidea_all", name: "gitidea_all", trusted: true, isGit: false, settings: {} },
+    });
+    useRemote.setState({
+      session: { target, root: "/Users/me/git/gitidea_all", host: "mbp.local", os: "macos", commands: [] },
+    });
+    try {
+      render(<RecentProjectsPopup />);
+      act(() => showRecentProjectsPopup());
+      await act(async () => {});
+      const list = screen.getByRole("listbox", { name: "Recent projects" });
+      const texts = within(list)
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+      expect(texts).toEqual([
+        expect.stringContaining("gocommonmbp.local:/Users/me/git/gocommon"),
+        expect.stringContaining("gitidea_all~/git/gitidea_all"),
+      ]);
+    } finally {
+      useRecentPopup.setState({ open: false });
+      useRemote.setState({ session: null, lost: null, takenOver: false, reconnecting: false });
+    }
   });
 
   it("excludes the active project in RecentProjectsPopup", async () => {

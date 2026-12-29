@@ -3,6 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const openProject = vi.fn();
 const openPaired = vi.fn();
 const openWindow = vi.fn();
+const openRemoteProject = vi.fn();
+const connectRemote = vi.fn();
+
+vi.mock("@/platform/remote", async (orig) => ({
+  ...(await orig<typeof import("@/platform/remote")>()),
+  connectRemote: (...a: unknown[]) => connectRemote(...a),
+}));
+vi.mock("@/workbench/projectWindow", () => ({
+  openRemoteProject: (...a: unknown[]) => openRemoteProject(...a),
+}));
 
 vi.mock("@/platform/ipc", async (orig) => {
   const real = await orig<typeof import("@/platform/ipc")>();
@@ -34,13 +44,16 @@ vi.mock("@/platform/actions", async (orig) => {
   };
 });
 
-const { openRecent } = await import("./recent");
+const { openRecent, useRecent } = await import("./recent");
 const { useProject } = await import("@/platform/project");
 
 beforeEach(() => {
   openProject.mockReset();
   openWindow.mockReset().mockResolvedValue({ status: "ok", data: { kind: "current" } });
+  openRemoteProject.mockReset().mockResolvedValue(true);
+  connectRemote.mockReset().mockResolvedValue(undefined);
   executeAction.mockClear();
+  useRecent.setState({ opening: null });
   useProject.setState({ project: null, lightEdit: false });
 });
 
@@ -78,6 +91,45 @@ describe("openRecent", () => {
       sessionStorage.removeItem("gitidea.phone.project");
       vi.unstubAllEnvs();
     }
+  });
+
+  it("opens an SSH remote recent on its host and connects here when chosen", async () => {
+    openRemoteProject.mockImplementationOnce(async (_target, _path, here) => {
+      await (here as () => Promise<void>)();
+      return true;
+    });
+    expect(await openRecent({ path: "ssh://box/srv/app", name: "app" })).toBe(true);
+    expect(openRemoteProject).toHaveBeenCalledWith(
+      { kind: "ssh", config: "box" },
+      "/srv/app",
+      expect.any(Function),
+      null,
+    );
+    expect(connectRemote).toHaveBeenCalledWith({ kind: "ssh", config: "box" }, "/srv/app");
+    expect(useRecent.getState().opening).toBeNull();
+    expect(openProject).not.toHaveBeenCalled();
+  });
+
+  it("opens an SSH remote recent in the window chosen with a modifier key", async () => {
+    expect(await openRecent({ path: "ssh://box/srv/app", name: "app" }, "new")).toBe(true);
+    expect(openRemoteProject).toHaveBeenCalledWith(
+      { kind: "ssh", config: "box" },
+      "/srv/app",
+      expect.any(Function),
+      "new",
+    );
+  });
+
+  it("joins an SSH remote open that is still connecting instead of connecting twice", async () => {
+    let finish!: (ok: boolean) => void;
+    openRemoteProject.mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+    const first = openRecent({ path: "ssh://box/srv/app", name: "app" });
+    const second = openRecent({ path: "ssh://box/srv/app", name: "app" });
+    finish(true);
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(openRemoteProject).toHaveBeenCalledTimes(1);
+    await openRecent({ path: "ssh://box/srv/app", name: "app" });
+    expect(openRemoteProject).toHaveBeenCalledTimes(2);
   });
 
   it("still opens a plain local recent locally", async () => {

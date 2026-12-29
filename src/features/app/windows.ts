@@ -23,11 +23,11 @@ import {
   useProject,
 } from "@/platform/project";
 import { confirmProjectTrust } from "@/platform/projectTrust";
-import { connectRemote } from "@/platform/remote";
+import { connectRemote, parseRemoteLocation } from "@/platform/remote";
 import { ask, confirm } from "@/workbench/messages";
 import { holdSplash } from "@/platform/splash";
 import { editorService, maybeEditorService, notifications } from "@/workbench/contributions";
-import { chooseProjectWindow, type ProjectWindowOverride } from "@/workbench/projectWindow";
+import { chooseProjectWindow, openRemoteProject, type ProjectWindowOverride } from "@/workbench/projectWindow";
 import { openTabColorPicker } from "@/workbench/TabColorPicker";
 import { cycleWindowTab, useWindowGroup } from "@/platform/windowGroups";
 import { editorSwitching } from "@/editor/api";
@@ -700,7 +700,14 @@ export function windowActions(): Action[] {
       run: async (c) => {
         const recent = recentProjectArg(c.arg);
         if (!recent) return;
-        return openProjectWithPolicy(recent.path, [], recent.window);
+        // Open Recent lists Remote Development projects by their location (`ssh://host/path`).
+        const remote = parseRemoteLocation(recent.path);
+        if (!remote) return openProjectWithPolicy(recent.path, [], recent.window);
+        try {
+          await openRemoteProject(remote.target, remote.path, undefined, recent.window);
+        } catch (e) {
+          openFailed(remote.path, e);
+        }
       },
     },
     {

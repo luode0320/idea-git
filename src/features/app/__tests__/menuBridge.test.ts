@@ -27,6 +27,34 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 
 describe("menu state from the frontend", () => {
+  it("hands stored remote recents to the native Open Recent menu on startup", async () => {
+    vi.useFakeTimers();
+    localStorage.setItem(
+      "gitidea.remote.recent",
+      JSON.stringify([
+        { target: { kind: "ssh", config: "box" }, path: "/srv/app", name: "app", host: "dev@box:22", openedAtMs: 10 },
+      ]),
+    );
+    vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    vi.spyOn(ipc.commands, "appBuildInfo").mockRejectedValue(new Error("No build info in tests"));
+    vi.spyOn(ipc.commands, "menuConfigure").mockResolvedValue();
+    vi.spyOn(ipc.commands, "menuModel").mockResolvedValue([]);
+    vi.spyOn(ipc.commands, "menuSetDisabled").mockResolvedValue();
+    const setRemoteRecent = vi.spyOn(ipc.commands, "menuSetRemoteRecent").mockResolvedValue();
+    const dispose = installMenuBridge();
+    try {
+      await vi.advanceTimersByTimeAsync(120);
+      expect(setRemoteRecent).toHaveBeenCalledExactlyOnceWith([
+        { location: "ssh://box/srv/app", name: "app", detail: "dev@box:22:/srv/app", openedAtMs: 10 },
+      ]);
+    } finally {
+      dispose();
+      localStorage.clear();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("does not configure the native window menu on a phone paired with the desktop", async () => {
     vi.useFakeTimers();
     vi.spyOn(ipc, "isTauri").mockReturnValue(true);

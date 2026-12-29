@@ -355,14 +355,36 @@ export function recentRemotes(): RecentRemote[] {
   }
 }
 
-export function rememberRemote(entry: RecentRemote) {
+function saveRemotes(list: RecentRemote[]) {
   try {
-    const next = [
-      entry,
-      ...recentRemotes().filter((r) => !(sameTarget(r.target, entry.target) && r.path === entry.path)),
-    ].slice(0, RECENT_MAX);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX)));
   } catch {
     /* storage unavailable */
   }
+  syncRemoteRecentMenu();
+}
+
+/** Hands the recent remote projects to File › Open Recent, which lists them among the local ones. */
+export function syncRemoteRecentMenu() {
+  if (!isTauri()) return;
+  const projects = recentRemotes().map((r) => ({
+    location: remoteLocation(r.target, r.path),
+    name: r.name,
+    detail: `${r.host || targetName(r.target)}:${r.path}`,
+    openedAtMs: r.openedAtMs,
+  }));
+  void Promise.resolve()
+    .then(() => commands.menuSetRemoteRecent(projects))
+    .catch(() => {});
+}
+
+const sameRemote = (a: Pick<RecentRemote, "target" | "path">, b: Pick<RecentRemote, "target" | "path">) =>
+  sameTarget(a.target, b.target) && a.path === b.path;
+
+export function rememberRemote(entry: RecentRemote) {
+  saveRemotes([entry, ...recentRemotes().filter((r) => !sameRemote(r, entry))]);
+}
+
+export function forgetRemote(target: RemoteTarget, path: string) {
+  saveRemotes(recentRemotes().filter((r) => !sameRemote(r, { target, path })));
 }

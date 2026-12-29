@@ -1,6 +1,7 @@
 import { Channel } from "@tauri-apps/api/core";
-import { beforeAll, describe, expect, it } from "vitest";
-import { encodeArgs } from "./remote";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as ipc from "./ipc";
+import { encodeArgs, forgetRemote, recentRemotes, rememberRemote } from "./remote";
 
 describe("remote invoke", () => {
   beforeAll(() => {
@@ -19,5 +20,53 @@ describe("remote invoke", () => {
 
   it("encodes no arguments as an empty object", () => {
     expect(encodeArgs(undefined).json).toBe("{}");
+  });
+});
+
+describe("recent remote projects", () => {
+  const target = { kind: "ssh", config: "box" } as const;
+  const entry = { target, path: "/srv/app", name: "app", host: "dev@box:22", openedAtMs: 10 };
+  const flush = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the newest first and forgets one location", () => {
+    const other = { ...entry, target: { kind: "ssh", config: "other" } as const, path: "/srv/lib", openedAtMs: 5 };
+    rememberRemote(entry);
+    rememberRemote(other);
+    rememberRemote({ ...entry, openedAtMs: 20 });
+    expect(recentRemotes().map((r) => [r.path, r.openedAtMs])).toEqual([
+      ["/srv/app", 20],
+      ["/srv/lib", 5],
+    ]);
+    forgetRemote(target, "/srv/app");
+    expect(recentRemotes().map((r) => r.path)).toEqual(["/srv/lib"]);
+  });
+
+  it("hands the stored remote list to File › Open Recent on each change", async () => {
+    vi.spyOn(ipc, "isTauri").mockReturnValue(true);
+    const setRemoteRecent = vi.spyOn(ipc.commands, "menuSetRemoteRecent").mockResolvedValue();
+    rememberRemote(entry);
+    await flush();
+    expect(setRemoteRecent).toHaveBeenCalledExactlyOnceWith([
+      { location: "ssh://box/srv/app", name: "app", detail: "dev@box:22:/srv/app", openedAtMs: 10 },
+    ]);
+    setRemoteRecent.mockClear();
+    forgetRemote(target, "/srv/app");
+    await flush();
+    expect(setRemoteRecent).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it("does not call the menu outside the desktop app", async () => {
+    vi.spyOn(ipc, "isTauri").mockReturnValue(false);
+    const setRemoteRecent = vi.spyOn(ipc.commands, "menuSetRemoteRecent").mockResolvedValue();
+    rememberRemote(entry);
+    await flush();
+    expect(setRemoteRecent).not.toHaveBeenCalled();
   });
 });

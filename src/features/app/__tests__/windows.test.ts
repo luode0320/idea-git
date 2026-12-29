@@ -8,6 +8,7 @@ const workspaceUpdate = vi.fn();
 const projectCurrent = vi.fn();
 const windowOpenProject = vi.fn();
 const windowOpenFiles = vi.fn();
+const windowOpenRemote = vi.fn();
 const windowGroupJoin = vi.fn();
 const windowGroupSelect = vi.fn();
 const windowTakeLaunch = vi.fn();
@@ -52,6 +53,7 @@ vi.mock("@/platform/ipc", async (orig) => {
       workspaceUpdate: (...a: unknown[]) => workspaceUpdate(...a),
       projectCurrent: () => projectCurrent(),
       windowOpenProject: (...a: unknown[]) => windowOpenProject(...a),
+      windowOpenRemote: (...a: unknown[]) => windowOpenRemote(...a),
       windowOpenFiles: (...a: unknown[]) => windowOpenFiles(...a),
       windowGroupJoin: (...a: unknown[]) => windowGroupJoin(...a),
       windowGroupSelect: (...a: unknown[]) => windowGroupSelect(...a),
@@ -123,7 +125,14 @@ beforeEach(() => {
   workspaceAttach.mockReset();
   workspaceUpdate.mockReset();
   projectCurrent.mockReset();
-  for (const f of [windowOpenProject, windowOpenFiles, windowGroupJoin, windowGroupSelect, windowTakeLaunch])
+  for (const f of [
+    windowOpenProject,
+    windowOpenRemote,
+    windowOpenFiles,
+    windowGroupJoin,
+    windowGroupSelect,
+    windowTakeLaunch,
+  ])
     f.mockReset();
   windowGroupJoin.mockResolvedValue(ok(null));
   windowGroupSelect.mockResolvedValue(ok(null));
@@ -254,6 +263,14 @@ describe("a recent project opened with a modifier key", () => {
     vi.mocked(ask).mockResolvedValue({ button: "cancel", checked: false });
     await openProjectWithPolicy("/p/b");
     expect(ask).toHaveBeenCalledOnce();
+    expect(windowOpenProject).not.toHaveBeenCalled();
+  });
+
+  it("opens an SSH remote location from Open Recent on its host", async () => {
+    windowOpenRemote.mockResolvedValue(ok({ kind: "focused" }));
+    const action = windowActions().find((a) => a.id === "file.openRecentProject")!;
+    await action.run({ arg: "ssh://box/srv/app" } as never);
+    expect(windowOpenRemote).toHaveBeenCalledWith({ kind: "ssh", config: "box" }, "/srv/app", false, false);
     expect(windowOpenProject).not.toHaveBeenCalled();
   });
 

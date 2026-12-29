@@ -8,6 +8,7 @@ import {
   moveToGroup,
   recentRows,
   removeGroup,
+  removeRecent,
   renameGroup,
   tildify,
   useRecent,
@@ -52,6 +53,52 @@ describe("filterRecent", () => {
 
   it("ignores scattered path subsequences", () => {
     expect(filterRecent([p("x", "/a/bcdefghijklmnopqrstuvwxyz/o/z")], "az")).toEqual([]);
+  });
+});
+
+describe("remote recents", () => {
+  afterEach(() => localStorage.clear());
+
+  it("shows the host and remote path, matching by host", () => {
+    localStorage.setItem(
+      "gitidea.remote.recent",
+      JSON.stringify([
+        {
+          target: { kind: "ssh", config: "box" },
+          path: "/srv/app",
+          name: "app",
+          host: "dev@box:22",
+          openedAtMs: 10,
+        },
+      ]),
+    );
+    const remote = { ...p("app", "ssh://box/srv/app"), openedAtMs: 10 };
+    const all = filterRecent([remote], "", "/home/me");
+    expect(all[0]!.displayPath).toBe("dev@box:22:/srv/app");
+    expect(all[0]!.remote).toEqual({ kind: "ssh", kindLabel: "SSH", host: "dev@box:22", path: "/srv/app" });
+    const found = filterRecent([remote], "box");
+    expect(found).toHaveLength(1);
+    expect(found[0]!.pathMatch).not.toBeNull();
+  });
+
+  it("forgets a removed remote project from the stored list", async () => {
+    const path = "ssh://box/srv/app";
+    localStorage.setItem(
+      "gitidea.remote.recent",
+      JSON.stringify([
+        {
+          target: { kind: "ssh", config: "box" },
+          path: "/srv/app",
+          name: "app",
+          host: "dev@box:22",
+          openedAtMs: 10,
+        },
+      ]),
+    );
+    useRecent.setState({ projects: [{ ...p("app", path), openedAtMs: 10 }] });
+    await removeRecent(path);
+    expect(useRecent.getState().projects).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("gitidea.remote.recent") ?? "[]")).toEqual([]);
   });
 });
 

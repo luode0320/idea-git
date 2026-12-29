@@ -22,6 +22,7 @@ import {
 } from "@/platform/keymap";
 import { auxiliaryWindow } from "@/platform/auxWindow";
 import { useProject } from "@/platform/project";
+import { syncRemoteRecentMenu } from "@/platform/remote";
 import { hiddenMenuEntries, onWorkflowSettingsChange } from "@/platform/workflowSettings";
 import { useOtherVcsRoots } from "@/platform/gitEnabled";
 import { useContributions, useMenuSlotItems, useStandaloneEditor } from "@/workbench/contributions";
@@ -271,6 +272,7 @@ export function installMenuBridge(): () => void {
     .catch(() => {});
 
   push();
+  syncRemoteRecentMenu();
   const onFocus = () => {
     push();
     pushEnablement(true);

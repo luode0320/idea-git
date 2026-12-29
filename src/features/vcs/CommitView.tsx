@@ -742,7 +742,7 @@ export function stageOperation(n: ChangeNode): { label: string; icon: "plus" | "
   return null;
 }
 
-function StageButton({ node, leadSelected }: { node: ChangeNode; leadSelected: boolean }) {
+function StageButton({ node }: { node: ChangeNode }) {
   const op = stageOperation(node);
   if (!op) return null;
   const { label, icon, paths } = op;
@@ -752,7 +752,7 @@ function StageButton({ node, leadSelected }: { node: ChangeNode; leadSelected: b
       icon={icon}
       title={label}
       size="small"
-      className={clsx(styles.stageButton, leadSelected && styles.stageButtonLead)}
+      className={styles.stageButton}
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -760,6 +760,27 @@ function StageButton({ node, leadSelected }: { node: ChangeNode; leadSelected: b
         void runOp(icon === "plus" ? tx`Stage ${count} files` : tx`Unstage ${count} files`, () =>
           call(icon === "plus" ? commands.vcsStage(paths) : commands.vcsUnstage(paths)),
         ).then(() => refreshNow());
+      }}
+    />
+  );
+}
+
+/** 更改行尾的快捷入口：打开该行对应的源代码（已暂存的文件打开暂存版本）。 */
+function JumpButton({ node }: { node: ChangeNode }) {
+  return (
+    <IconButton
+      icon="external-link"
+      title="Jump to Source"
+      shortcut="F4"
+      size="small"
+      className={styles.sourceButton}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        jumpToChangeSource(node);
       }}
     />
   );
@@ -1599,7 +1620,12 @@ function ChangesTreeContent({ mode, amended, storageKey }: ChangesTreeProps & { 
                 )}
                 {n.detail && n.detailIcon && <Icon name={n.detailIcon} size={14} className={styles.detailIcon} />}
                 {n.detail && <span className={styles.detail}>{n.detail}</span>}
-                {staging && <StageButton node={n} leadSelected={st.selected && st.lead} />}
+                {!st.sticky && (staging || iconPath) && (
+                  <span className={clsx(styles.rowActions, st.selected && st.lead && styles.rowActionsLead)}>
+                    {iconPath && <JumpButton node={n} />}
+                    {staging && <StageButton node={n} />}
+                  </span>
+                )}
               </span>
             );
           }}

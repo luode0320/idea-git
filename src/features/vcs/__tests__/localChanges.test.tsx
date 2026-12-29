@@ -422,3 +422,39 @@ describe("Close Repository menu", () => {
     expect(closeItem([repoNode, fileNode], ["/p", "/p/worktree/feature"])).toBeUndefined();
   });
 });
+
+describe("Changes tree Jump to Source quick action", () => {
+  const file = (name: string, unstaged: FileStatus["unstaged"]): FileStatus => ({
+    path: `/p/${name}`,
+    relPath: name,
+    staged: null,
+    unstaged,
+    renamedFrom: null,
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    modal(true);
+    openInput.mockClear();
+    openFile.mockClear();
+    useCommit.setState({ diffPreview: false, selection: [], selectionKeys: [], checks: new Map(), groupByDir: false });
+    useVcs.setState({
+      available: true,
+      root: "/p",
+      repo: "/p",
+      roots: ["/p"],
+      status: [file("a.ts", "modified"), file("gone.ts", "deleted")],
+    });
+    useToolWindowLayout.setState({ placements: {} });
+  });
+
+  it("shows the entry only for files that can be opened and jumps to the source on click", async () => {
+    render(<ChangesTree mode="local" />);
+    const jumps = screen.getAllByRole("button", { name: "Jump to Source" });
+    expect(jumps).toHaveLength(1);
+    fireEvent.click(jumps[0]!);
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledWith("/p/a.ts", { focus: true }));
+    expect(useCommit.getState().selection).toEqual([]);
+    expect(openInput).not.toHaveBeenCalled();
+  });
+});

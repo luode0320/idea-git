@@ -522,14 +522,21 @@
 .checkProblemLink:hover {
   text-decoration: underline;
 }
-.stageButton {
+.rowActions {
   flex: none;
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   visibility: hidden;
 }
-[role="treeitem"]:hover .stageButton,
-.stageButtonLead {
+[role="treeitem"]:hover .rowActions,
+.rowActionsLead {
   visibility: visible;
+}
+.stageButton,
+.sourceButton {
+  flex: none;
 }
 .inspectionFix {
   margin-left: var(--space-2);
@@ -633,7 +640,10 @@
   transform: translate(-50%, -50%);
 }
 
-:global(:root[data-form-factor="phone"]) .stageButton {
-  --size-icon-button-small: var(--h-list-row);
+:global(:root[data-form-factor="phone"]) .rowActions {
   visibility: visible;
+}
+:global(:root[data-form-factor="phone"]) .stageButton,
+:global(:root[data-form-factor="phone"]) .sourceButton {
+  --size-icon-button-small: var(--h-list-row);
 }

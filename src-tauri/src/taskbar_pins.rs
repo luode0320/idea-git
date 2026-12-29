@@ -197,8 +197,8 @@ mod tests {
     fn only_pins_of_the_rename_release_are_migrated() {
         assert!(is_legacy_pin(CURRENT_APP_ID, Path::new(r"D:\gitidea\openidea.exe"), Some(LEGACY_APP_ID)));
         assert!(is_legacy_pin(CURRENT_APP_ID, Path::new(r"C:\Program Files\GitIDEA\gitidea.exe"), Some(LEGACY_APP_ID)));
-        assert!(is_legacy_pin(CURRENT_APP_ID, Path::new(r"D:\gitidea\openidea.exe"), None));
-        assert!(!is_legacy_pin(CURRENT_APP_ID, Path::new(r"D:\gitidea\gitidea.exe"), None));
+        assert!(is_legacy_pin(CURRENT_APP_ID, Path::new("openidea.exe"), None));
+        assert!(!is_legacy_pin(CURRENT_APP_ID, Path::new("gitidea.exe"), None));
         assert!(!is_legacy_pin(CURRENT_APP_ID, Path::new(r"D:\gitidea\openidea.exe"), Some(CURRENT_APP_ID)));
         assert!(!is_legacy_pin(
             "ai.l0ng.gitidea.dev.w158e9c5954b7bf64",

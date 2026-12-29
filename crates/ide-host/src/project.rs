@@ -1386,7 +1386,7 @@ impl Project {
         self.history_label(&format!("Before {name}"));
         if let Ok(changed) = changed() {
             for file in changed.iter().take(HISTORY_BATCH_LIMIT) {
-                if let Err(e) = self.history.record_file(&file.path, &format!("Before {name}"), false) {
+                if let Err(e) = self.history.record_file(&file.path, &format!("Before {name}"), true) {
                     tracing::debug!("local history: {e}");
                 }
             }

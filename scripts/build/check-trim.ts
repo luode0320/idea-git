@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -182,7 +182,10 @@ export function checkTrim(root: string, files: string[]): TrimHit[] {
   }
 
   for (const file of scoped) {
-    const buffer = readFileSync(resolve(root, file));
+    const full = resolve(root, file);
+    const info = lstatSync(full);
+    if (info.isDirectory() || (info.isSymbolicLink() && !statSync(full).isFile())) continue;
+    const buffer = readFileSync(full);
     if (!isTextFile(buffer)) continue;
     const lines = buffer.toString("utf8").split(/\r?\n/);
     for (let index = 0; index < lines.length; index++) {

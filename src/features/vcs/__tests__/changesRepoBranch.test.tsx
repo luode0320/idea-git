@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/platform/ipc", async (importOriginal) => {
@@ -9,9 +9,12 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 vi.mock("../DiffEditor", () => ({ DiffEditor: () => <div /> }));
 
 import { ChangesTree } from "../CommitView";
+import { registerVcsActions } from "../actions";
 import { useVcs } from "../store";
 import { useCommit } from "../commitStore";
+import { clearContext, setContext } from "@/platform/context";
 import { useProject } from "@/platform/project";
+import { ContextMenuHost } from "@/ui";
 
 const change = (path: string) => ({
   path,
@@ -95,5 +98,23 @@ describe("repository nodes in the changes tree", () => {
     // No head info for the project's repository yet: no icon.
     expect(hintIcons("p")).toHaveLength(0);
     expect(hintIcons("Order.kt")).toHaveLength(0);
+  });
+
+  it("offers Close Repository on a repository row when several repositories are present", async () => {
+    const unregister = registerVcsActions();
+    setContext("vcsAvailable", true);
+    try {
+      render(
+        <>
+          <ChangesTree mode="commit" />
+          <ContextMenuHost />
+        </>,
+      );
+      fireEvent.contextMenu(row("orders"));
+      expect(await screen.findByRole("menuitem", { name: "Close Repository" })).toBeTruthy();
+    } finally {
+      unregister();
+      clearContext("vcsAvailable");
+    }
   });
 });

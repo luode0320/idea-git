@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } fro
 import clsx from "clsx";
 import { call, commands, isTauri, onIdeEvent } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
-import { WORKFLOW_LIMITS, type IssueLinkValid, type VcsSettingsValid } from "@/platform/workflowSettings";
+import { WORKFLOW_LIMITS, mappingKey, type IssueLinkValid, type VcsSettingsValid } from "@/platform/workflowSettings";
 import { showInFileManagerLabel } from "@/platform/fileManager";
 import {
   Button,
@@ -55,13 +55,6 @@ const VCS_OPTIONS: SelectOption<VcsChoice>[] = [
   { value: "git", label: "Git" },
   { value: "none", label: "<none>" },
 ];
-
-/** A mapping's directory as stored: relative to the project root (`.` for the root), absolute outside it. */
-export function mappingKey(root: string, path: string): string {
-  const p = path.replace(/[\\/]+$/, "");
-  if (p === root) return ".";
-  return p.startsWith(root + "/") || p.startsWith(root + "\\") ? p.slice(root.length + 1).replace(/\\/g, "/") : p;
-}
 
 function mappingPath(root: string, key: string): string {
   if (key === "." || key === "") return root;

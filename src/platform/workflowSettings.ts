@@ -507,6 +507,13 @@ const num = (v: unknown, d: number, { min, max }: { min: number; max: number }, 
 const strings = (v: unknown, d: readonly string[]) =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()) : [...d];
 
+/** A mapping's directory as stored: relative to the project root (`.` for the root), absolute outside it. */
+export function mappingKey(root: string, path: string): string {
+  const p = path.replace(/[\\/]+$/, "");
+  if (p === root) return ".";
+  return p.startsWith(root + "/") || p.startsWith(root + "\\") ? p.slice(root.length + 1).replace(/\\/g, "/") : p;
+}
+
 export function validateVcs(raw: unknown): VcsSettingsValid {
   const d = DEFAULT_WORKFLOW.vcs;
   const v = obj(raw);

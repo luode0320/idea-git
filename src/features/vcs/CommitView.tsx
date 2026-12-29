@@ -179,7 +179,7 @@ import { OperationBanner } from "./operations";
 import { UnavailableReposBanner } from "./UnavailableReposBanner";
 import { runOp } from "./ops";
 import { ShelfPanel, loadShelves, useShelf } from "./shelf";
-import { annotateLabel, existsOnDisk, localChangesMayBeAside, refreshNow, useAnyGit, useVcs } from "./store";
+import { annotateLabel, existsOnDisk, localChangesMayBeAside, refreshNow, useAnyGit, useVcs, vcsKindOf } from "./store";
 import { useCommitTargetsGit } from "./commitSelection";
 import { RepoColor } from "./RepoColor";
 import { StashesPanel } from "./StashesPanel";
@@ -513,6 +513,11 @@ export function nodeMenu(
       { kind: "action", action: "vcs.showDiffInNewWindow", arg: data },
     ];
   }
+  const repository = nodes.length === 1 ? nodes[0]?.repository : undefined;
+  const closeRepositoryItems: MenuItem[] =
+    repository && repos.length > 1 && vcsKindOf(repository) === "git"
+      ? [{ kind: "action", action: "vcs.closeRepository", arg: repository }, { kind: "separator" }]
+      : [];
   const associatedPaths = [
     ...new Set(
       nodes
@@ -546,7 +551,7 @@ export function nodeMenu(
       { label: "Copy Path", icon: "copy", run: () => copyChangePaths(nodes, "absolute") },
       { label: "Copy File Name", icon: "copy", run: () => copyChangePaths(nodes, "name") },
     );
-    return items;
+    return [...closeRepositoryItems, ...items];
   }
   const untracked = files.filter((f) => f.unstaged === "untracked");
   const toIgnore = ignoreTargets(nodes, repos);
@@ -649,6 +654,7 @@ export function nodeMenu(
     paths: files.filter(onDisk).map((f) => stripSlash(f.path)),
   });
   return [
+    ...closeRepositoryItems,
     ...(canRevertResolved(paths) ? [{ kind: "action" as const, action: "vcs.revertResolved", arg: paths }] : []),
     ...(conflicted.length
       ? [

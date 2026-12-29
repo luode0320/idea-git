@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateVcs } from "@/platform/workflowSettings";
-import { mappingKey } from "../pages/vcs";
+import { mappingKey, validateVcs } from "@/platform/workflowSettings";
 
 describe("Directory Mappings", () => {
   it("stores directories relative to the project root, absolute outside it", () => {

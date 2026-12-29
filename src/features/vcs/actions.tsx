@@ -19,6 +19,7 @@ import {
   type WorktreeReview,
 } from "@/workbench/contributions";
 import { annotationsShown, toggleAnnotations } from "./blame";
+import { closeRepository } from "./settingsUi";
 import { showBranchesPopup } from "./BranchWidget";
 import { rebaseOntoBranch, type BranchRebaseTarget } from "./branchRebase";
 import {
@@ -126,6 +127,7 @@ import {
   rootOfKind,
   statusOf,
   useVcs,
+  vcsKindOf,
 } from "./store";
 import {
   bulkStagePaths,
@@ -740,6 +742,31 @@ export function registerVcsActions(): () => void {
       when: VCS,
       keywords: ["submodule sync", "gitmodules"],
       run: ({ arg }) => void runRemote({ op: "syncSubmodules" }, undefined, submoduleRepos(arg, false)),
+    },
+    {
+      id: "vcs.closeRepository",
+      title: "Close Repository",
+      category: "Git",
+      icon: "close",
+      when: VCS,
+      hidden: true,
+      enabled: ({ arg }) =>
+        typeof arg === "string" &&
+        useVcs.getState().roots.length > 1 &&
+        useVcs.getState().roots.includes(arg) &&
+        vcsKindOf(arg) === "git",
+      run: async ({ arg }) => {
+        try {
+          await closeRepository(arg as string);
+        } catch (error) {
+          notifications().notify({
+            group: "vcs",
+            level: "error",
+            title: "Could not save settings",
+            body: errorMessage(error),
+          });
+        }
+      },
     },
     {
       id: "vcs.refresh",

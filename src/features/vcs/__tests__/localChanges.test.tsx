@@ -379,3 +379,46 @@ describe("View Options › Show on Double-Click", () => {
     }
   });
 });
+
+describe("Close Repository menu", () => {
+  const file: FileStatus = {
+    path: "/p/worktree/feature/a.ts",
+    relPath: "worktree/feature/a.ts",
+    staged: null,
+    unstaged: "modified",
+    renamedFrom: null,
+  };
+  const repoNode: ChangeNode = {
+    key: "changes:repo:/p/worktree/feature",
+    type: "dir",
+    label: "worktree/feature",
+    group: "changes",
+    files: [file],
+    path: "/p/worktree/feature",
+    repository: "/p/worktree/feature",
+  };
+  const fileNode: ChangeNode = {
+    key: "f:/p/worktree/feature/a.ts",
+    type: "file",
+    label: "a.ts",
+    group: "changes",
+    files: [file],
+    path: file.path,
+  };
+  const closeItem = (nodes: ChangeNode[], repos: string[]) =>
+    nodeMenu(nodes, repos).find((m) => m.kind === "action" && m.action === "vcs.closeRepository");
+
+  it("is offered on a repository group node when several repositories exist", () => {
+    expect(closeItem([repoNode], ["/p", "/p/worktree/feature"])).toMatchObject({
+      kind: "action",
+      action: "vcs.closeRepository",
+      arg: "/p/worktree/feature",
+    });
+  });
+
+  it("is absent for a single repository, a file row, or a multi-node selection", () => {
+    expect(closeItem([repoNode], ["/p"])).toBeUndefined();
+    expect(closeItem([fileNode], ["/p", "/p/worktree/feature"])).toBeUndefined();
+    expect(closeItem([repoNode, fileNode], ["/p", "/p/worktree/feature"])).toBeUndefined();
+  });
+});

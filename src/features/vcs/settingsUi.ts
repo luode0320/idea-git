@@ -2,6 +2,7 @@
 import type { SettingsScope } from "@/bindings";
 import { call, commands } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
+import { mappingKey, workflowSettings } from "@/platform/workflowSettings";
 
 /**
  * Writes one setting, defaulting to the open project's settings when available,
@@ -26,4 +27,14 @@ export async function saveVcsSetting(
   scope: SettingsScope = useProject.getState().project ? "project" : "global",
 ) {
   await saveVcsSettingOrThrow(key, value, scope).catch(() => null);
+}
+
+/** 关闭仓库：将该仓库写入项目的目录映射排除列表，不删除磁盘文件。 */
+export async function closeRepository(root: string): Promise<void> {
+  const project = useProject.getState().project;
+  if (!project) return;
+  const key = mappingKey(project.root, root);
+  const excluded = workflowSettings().vcs.mappings.excluded;
+  if (excluded.includes(key)) return;
+  await saveVcsSettingOrThrow("vcs.mappings.excluded", [...excluded, key], "project");
 }

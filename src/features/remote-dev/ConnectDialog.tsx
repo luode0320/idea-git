@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { create } from "zustand";
 import { call, commands, isCancelled, type RemoteEntry, type SshConfiguration } from "@/platform/ipc";
 import { localGlobalSettings } from "@/platform/remote";
+import { VerbatimTextContext } from "@/platform/i18n";
 import { openRemoteProject } from "@/workbench/projectWindow";
 import { Button, Dialog, Input, Select, T } from "@/ui";
 import styles from "./RemoteDev.module.css";
@@ -85,7 +86,10 @@ export function ConnectHost() {
     }
   };
 
-  const options = configs.flatMap((c) => (c.id ? [{ value: c.id, label: c.name || c.host || c.id }] : []));
+  // 配置名由用户填写，按原文显示，避免与界面文案同名的配置被翻译。
+  const options = configs.flatMap((c) =>
+    c.id ? [{ value: c.id, label: c.name || c.host || c.id, verbatim: true }] : [],
+  );
 
   return (
     <Dialog
@@ -146,17 +150,19 @@ export function ConnectHost() {
               <T>Parent folder</T>
             </Button>
             {entries.map((entry) => (
-              <Button
-                key={entry.path}
-                variant="ghost"
-                className={styles.entry}
-                icon={entry.isDir ? "folder" : undefined}
-                disabled={!entry.isDir || busy}
-                title={entry.name}
-                onClick={() => void browse(entry.path)}
-              >
-                {entry.name}
-              </Button>
+              // 远端目录名按原文显示，不能被界面文案目录翻译（例如 local 译成「本地」）。
+              <VerbatimTextContext.Provider key={entry.path} value={true}>
+                <Button
+                  variant="ghost"
+                  className={styles.entry}
+                  icon={entry.isDir ? "folder" : undefined}
+                  disabled={!entry.isDir || busy}
+                  title={entry.name}
+                  onClick={() => void browse(entry.path)}
+                >
+                  {entry.name}
+                </Button>
+              </VerbatimTextContext.Provider>
             ))}
           </div>
         )}

@@ -140,3 +140,18 @@ export const CLIENT_SETTINGS_KEYS = [
 export function isClientSetting(key: string): boolean {
   return CLIENT_SETTINGS_KEYS.some((root) => key === root || key.startsWith(`${root}.`));
 }
+
+/**
+ * 将本机全局设置中的客户端项覆盖到远端返回的设置上，避免远端默认值覆盖语言、主题和键位等本机偏好。
+ * 本机缺少某个客户端项时也用它覆盖远端值，让旧版本设置回落到客户端默认值。
+ */
+export function overlayClientSettings<T>(remote: T, local: unknown): T {
+  const object = (value: unknown): Record<string, unknown> =>
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const copy = (target: unknown, source: unknown, path: string[]): unknown => {
+    const [head, ...tail] = path;
+    const value = object(source)[head!];
+    return { ...object(target), [head!]: tail.length ? copy(object(target)[head!], value, tail) : value };
+  };
+  return CLIENT_SETTINGS_KEYS.reduce((settings, key) => copy(settings, local, key.split(".")) as T, remote);
+}

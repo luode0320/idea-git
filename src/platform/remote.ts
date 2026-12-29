@@ -17,7 +17,7 @@ import {
   type RemoteSession,
   type Settings,
 } from "./ipc";
-import { isClientSetting } from "./clientSettings";
+import { isClientSetting, overlayClientSettings } from "./clientSettings";
 import { confirmProjectTrust } from "./projectTrust";
 import { basename, useProject } from "./project";
 
@@ -102,6 +102,11 @@ export function remoteRouting(cmd: string, args: unknown, served: ReadonlySet<st
   return "remote";
 }
 
+/** 所有返回有效设置的结果都经过同一层客户端设置覆盖，包括设置写入与项目快照。 */
+async function clientSettings<T extends Settings>(settings: T): Promise<T> {
+  return overlayClientSettings(settings, await invokeLocal<Settings>("settings_get_global"));
+}
+
 const route: InvokeRoute = (cmd, args, options) => {
   if (cmd === "open_project" || cmd === "light_edit_open") {
     return invokeLocal(cmd, args, options).then((result) => {
@@ -113,14 +118,24 @@ const route: InvokeRoute = (cmd, args, options) => {
   if (cmd === "settings_set") {
     const setting = args as { scope: string; key: string; value: string };
     return (async () => {
-      if (isClientSetting(setting.key)) return invokeLocal(cmd, { ...setting, scope: "global" }, options);
+      if (isClientSetting(setting.key)) {
+        await invokeLocal(cmd, { ...setting, scope: "global" }, options);
+        return clientSettings((await remoteInvoke("settings_get")) as Settings);
+      }
       if (destination === "local") return invokeLocal(cmd, args, options);
       if (destination === "both") await invokeLocal(cmd, args, options);
-      return remoteInvoke(cmd, args);
+      return clientSettings((await remoteInvoke(cmd, args)) as Settings);
     })();
   }
   if (destination === "local") return null;
-  return remoteInvoke(cmd, args);
+  return remoteInvoke(cmd, args).then(async (result) => {
+    if (cmd === "settings_get" || cmd === "settings_get_global") return clientSettings(result as Settings);
+    if ((cmd === "project_current" || cmd === "project_rename" || cmd === "workspace_update") && result) {
+      const project = result as { settings: Settings };
+      return { ...project, settings: await clientSettings(project.settings) };
+    }
+    return result;
+  });
 };
 
 /** Routes `session.commands` to the server from now on. */
@@ -195,6 +210,7 @@ async function attachRemote(r: RemoteProject): Promise<void> {
   }
   const current = await commands.projectCurrent().catch(() => null);
   if (current) r.project = current;
+  r.project.settings = await clientSettings(r.project.settings);
   useProject.setState({ project: r.project, settings: r.project.settings });
   rememberRemote({
     target: r.target,

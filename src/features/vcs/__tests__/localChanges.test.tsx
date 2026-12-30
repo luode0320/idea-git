@@ -454,6 +454,26 @@ describe("Changes tree Jump to Source quick action", () => {
     useToolWindowLayout.setState({ placements: {} });
   });
 
+  it("jumps to the working source from Staged Changes without the staging area", async () => {
+    useCommit.setState({ groupByStaging: true });
+    useVcs.setState({
+      status: [
+        {
+          path: "/p/a.ts",
+          relPath: "a.ts",
+          staged: "modified",
+          unstaged: null,
+          renamedFrom: null,
+        },
+      ],
+    });
+    render(<ChangesTree mode="commit" />);
+    const jumps = screen.getAllByRole("button", { name: "Jump to Source" });
+    expect(jumps).toHaveLength(1);
+    fireEvent.click(jumps[0]!);
+    await vi.waitFor(() => expect(openFile).toHaveBeenCalledWith("/p/a.ts", { focus: true }));
+  });
+
   it("shows the entry only for files that can be opened and jumps to the source on click", async () => {
     render(<ChangesTree mode="local" />);
     const jumps = screen.getAllByRole("button", { name: "Jump to Source" });

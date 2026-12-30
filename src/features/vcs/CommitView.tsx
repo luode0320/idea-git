@@ -340,7 +340,7 @@ function jumpToChangeSource(node: ChangeNode) {
   if (!node.path || node.kind === "deleted") return;
   if (ignoredDirectory(node)) void executeAction("project.revealInFinder", node.path);
   else if (node.files[0]?.dir) return;
-  else if (node.group === "staged") void executeAction("vcs.showStagedVersion", node.path);
+  else if (node.group === "staged" && stagingAreaOn()) void executeAction("vcs.showStagedVersion", node.path);
   else void editorService().openFile(node.path, { focus: true });
 }
 
@@ -377,8 +377,9 @@ async function jumpToChangeSources(nodes: readonly ChangeNode[]) {
   const ignored = nodes.filter((n) => n.group === "ignored" && n.type === "file");
   for (const n of ignored) jumpToChangeSource(n);
   const targets = jumpTargetsFor(nodes);
+  const stagedVersion = stagingAreaOn();
   for (const [i, target] of targets.entries()) {
-    if (target.staged) {
+    if (target.staged && stagedVersion) {
       // oxlint-disable-next-line no-await-in-loop -- open tabs in tree order
       await executeAction("vcs.showStagedVersion", target.path);
     } else {

@@ -42,6 +42,9 @@ async function stubRepository(page: Page) {
       staged = true;
       return null;
     };
+    const commitModule = "/src/features/vcs/commitStore.ts";
+    const { useCommit } = await import(/* @vite-ignore */ commitModule);
+    useCommit.setState({ groupByStaging: false, showUnversionedSeparately: true });
     const vcsModule = "/src/features/vcs/store.ts";
     const { useVcs, refreshNow } = await import(/* @vite-ignore */ vcsModule);
     useVcs.setState({ available: true, root, repo: root, branchesLoaded: false, stashesLoaded: false });
@@ -119,6 +122,10 @@ test("dragging one changelist onto another moves all of its files (PyCharm style
     state.files = { "build.gradle.kts": "default", "settings.gradle.kts": "default" };
     useChangelists.setState({ state, root, loaded: true });
 
+    const commitModule = "/src/features/vcs/commitStore.ts";
+    const { useCommit } = await import(/* @vite-ignore */ commitModule);
+    useCommit.setState({ groupByStaging: false, showUnversionedSeparately: true });
+
     const vcsModule = "/src/features/vcs/store.ts";
     const { useVcs, refreshNow } = await import(/* @vite-ignore */ vcsModule);
     useVcs.setState({ available: true, root, repo: root, branchesLoaded: false, stashesLoaded: false });
@@ -186,6 +193,9 @@ async function stubUnversionedRepository(page: Page) {
       for (const p of paths) staged.add(p.slice(root.length + 1));
       return null;
     };
+    const commitModule = "/src/features/vcs/commitStore.ts";
+    const { useCommit } = await import(/* @vite-ignore */ commitModule);
+    useCommit.setState({ groupByStaging: false, showUnversionedSeparately: true });
     const vcsModule = "/src/features/vcs/store.ts";
     const { useVcs, refreshNow } = await import(/* @vite-ignore */ vcsModule);
     useVcs.setState({ available: true, root, repo: root, branchesLoaded: false, stashesLoaded: false });

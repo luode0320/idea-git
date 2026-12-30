@@ -63,7 +63,7 @@ test("⌘K commits the checked changes with the typed message", async ({ workben
   const changes = panel.getByRole("tree", { name: "Changes" });
   // Tracked changes start included; unversioned files start excluded.
   await expect(changes.getByRole("checkbox", { name: "Include build.gradle.kts in commit" })).toBeChecked();
-  await expect(changes.getByRole("checkbox", { name: "Include Unversioned Files in commit" })).not.toBeChecked();
+  await expect(changes.getByRole("checkbox", { name: "Include notes.txt in commit" })).not.toBeChecked();
   const message = panel.getByRole("textbox", { name: "Commit message" });
   await expect(message).toBeFocused();
 
@@ -575,7 +575,7 @@ test("turning off default inclusion starts Commit with all files unchecked", asy
   const changes = panel.getByRole("tree", { name: "Changes" });
   const tracked = changes.getByRole("checkbox", { name: "Include build.gradle.kts in commit" });
   await expect(tracked).toHaveAttribute("aria-checked", "false");
-  await expect(changes.getByRole("checkbox", { name: "Include Unversioned Files in commit" })).not.toBeChecked();
+  await expect(changes.getByRole("checkbox", { name: "Include notes.txt in commit" })).not.toBeChecked();
   await tracked.click();
   await expect(tracked).toBeChecked();
   await panel.getByRole("textbox", { name: "Commit message" }).fill("Commit the selected file");

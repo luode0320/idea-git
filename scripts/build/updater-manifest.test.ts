@@ -176,12 +176,70 @@ it.each([
   }
 });
 
+// A transient error while uploading latest.json must not leave the verdict publishable.
+it("does not report publishable when uploading latest.json fails", async () => {
+  vi.stubEnv("TAG", "v0.1.42");
+  vi.stubEnv("RELEASE_ID", "42");
+  const bundles = [
+    "GitIDEA_aarch64.AppImage",
+    "GitIDEA_arm64.deb",
+    "GitIDEA.aarch64.rpm",
+    "GitIDEA_amd64.AppImage",
+    "GitIDEA_amd64.deb",
+    "GitIDEA.x86_64.rpm",
+    "GitIDEA_aarch64.app.tar.gz",
+    "GitIDEA_x64.app.tar.gz",
+    "GitIDEA_arm64_en-US.msi",
+    "GitIDEA_arm64-setup.exe",
+    "GitIDEA_x64_en-US.msi",
+    "GitIDEA_x64-setup.exe",
+    "GitIDEA_0.1.42_windows_x64_portable.zip",
+    "GitIDEA_0.1.42_windows_arm64_portable.zip",
+  ];
+  const assets = bundles.flatMap((name, id) => [
+    { name, id: id * 2 },
+    { name: `${name}.sig`, id: id * 2 + 1 },
+  ]);
+  const failed = vi.fn();
+  const outputs = new Map<string, string>();
+  await expect(
+    run(
+      {
+        paginate: async () => assets,
+        rest: {
+          repos: {
+            listReleaseAssets: vi.fn(),
+            getRelease: async () => ({ data: { body: "Release notes" } }),
+            getReleaseAsset: async ({ asset_id }: { asset_id: number }) => ({
+              data: Buffer.from(`signature-${asset_id}\n`),
+            }),
+            uploadReleaseAsset: async () => {
+              throw new Error("other side closed");
+            },
+          },
+        },
+      },
+      { repo: { owner: "luode0320", repo: "idea-git" } },
+      {
+        notice: vi.fn(),
+        info: vi.fn(),
+        warning: vi.fn(),
+        setFailed: failed,
+        setOutput: (name: string, value: string) => outputs.set(name, value),
+      },
+    ),
+  ).rejects.toThrow("other side closed");
+  expect(outputs.get("publishable")).not.toBe("true");
+  expect(failed).not.toHaveBeenCalled();
+});
+
 // The publish job must act on the manifest's verdict, not on the workflow's conclusion:
 // a platform whose runner was never acquired ends as `cancelled` and fails the whole
 // workflow, so a publish that only trusted the conclusion would never run.
 it("publishes on the manifest's verdict, not on the workflow's conclusion", () => {
   const publish = workflow.split("\n  publish:\n")[1]!;
   expect(publish).toContain("needs: [updater-manifest]");
+  expect(publish).toContain("needs.updater-manifest.result == 'success'");
   expect(publish).toContain("needs.updater-manifest.outputs.publishable == 'true'");
   // The job must run even when the build workflow as a whole failed.
   expect(publish).toContain("always()");

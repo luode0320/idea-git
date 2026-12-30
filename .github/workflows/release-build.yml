@@ -298,7 +298,8 @@ jobs:
             // The caller publishes on this verdict, not on this workflow's conclusion.
             // A platform whose hosted runner was never acquired ends as `cancelled` and
             // would fail the whole workflow, so the verdict is decided here instead.
-            core.setOutput("publishable", "true");
+            // Only mark it publishable once latest.json is actually uploaded, so a
+            // transient API error cannot leave the release published without a manifest.
             const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id });
             const sigs = assets.filter((a) => a.name.endsWith(".sig"));
             if (sigs.length === 0) {
@@ -445,6 +446,7 @@ jobs:
               headers: { "content-type": "application/json" },
             });
             core.info(`latest.json: ${Object.keys(platforms).sort().join(", ")}`);
+            core.setOutput("publishable", "true");
 
   # Publishes the draft release once the build says it is safe to.
   # It reads the verdict from `updater-manifest` in this same workflow: a reusable
@@ -456,7 +458,7 @@ jobs:
     permissions:
       contents: write
     needs: [updater-manifest]
-    if: always() && needs.updater-manifest.outputs.publishable == 'true'
+    if: always() && needs.updater-manifest.result == 'success' && needs.updater-manifest.outputs.publishable == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

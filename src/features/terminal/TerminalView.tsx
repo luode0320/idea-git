@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent } from "react";
 import clsx from "clsx";
 import { executeAction } from "@/platform/actions";
+import { readClipboardPlainText } from "@/platform/clipboard";
 import { useTx } from "@/platform/i18n";
 import { useProject } from "@/platform/project";
 import { toolWindowService } from "@/workbench/contributions";
@@ -23,6 +24,7 @@ import {
   useTerminals,
   type TerminalTab,
 } from "./store";
+import type { TerminalSession } from "./session";
 import styles from "./Terminal.module.css";
 
 /** 标签页签的 DOM id 前缀，用于 aria-labelledby / aria-controls。 */
@@ -64,19 +66,43 @@ function TerminalPane({ sessionKey, active }: { sessionKey: string; active: bool
         // 工具窗口把焦点给面板时，转交给 xterm 的 textarea。
         if (e.target === e.currentTarget) getSession(sessionKey)?.focus();
       }}
-      onContextMenu={(e) => paneMenu(e, sessionKey)}
+      onMouseDown={(e) => {
+        if (e.button === 1) e.preventDefault();
+      }}
+      onContextMenu={(e) => paneContextMenu(e, sessionKey)}
+      onAuxClick={(e) => {
+        if (e.button === 1) openPaneMenu(e, sessionKey);
+      }}
     />
   );
 }
 
-/** 右键菜单：新建、重启、关闭、复制粘贴、清屏。 */
-function paneMenu(e: MouseEvent, key: string) {
-  e.preventDefault();
+/** 把剪贴板文本粘贴进终端。 */
+async function pasteClipboardText(session: TerminalSession) {
+  const text = await readClipboardPlainText().catch(() => "");
+  if (!text) return;
+  session.focus();
+  session.pasteText(text);
+}
+
+/** 终端菜单：复制、粘贴，以及新建、重启、关闭、全选、清屏。 */
+function showPaneMenu(at: { clientX: number; clientY: number }, key: string) {
   const session = getSession(key);
   if (!session) return;
   session.focus();
-  const exited = session.term.options.cursorStyle !== undefined && session.snapshotValue.status === "exited";
+  const exited = session.snapshotValue.status === "exited";
+  const selection = session.term.getSelection();
   const items: MenuItem[] = [
+    {
+      label: "Copy",
+      icon: "copy",
+      disabled: !selection,
+      run: () => {
+        session.copySelection();
+      },
+    },
+    { label: "Paste", icon: "paste", run: () => void pasteClipboardText(session) },
+    { kind: "separator" },
     { kind: "action", action: "terminal.new" },
     ...(exited ? [{ label: "Restart Session", icon: "rerun", run: () => session.restart() }] : []),
     {
@@ -94,7 +120,34 @@ function paneMenu(e: MouseEvent, key: string) {
     { kind: "separator" },
     { label: "Clear Buffer", run: () => session.clear() },
   ];
-  void import("@/ui").then(({ showContextMenu }) => showContextMenu(e, items));
+  void import("@/ui").then(({ showContextMenu }) => showContextMenu(at, items));
+}
+
+/** 中键打开终端菜单。 */
+function openPaneMenu(e: MouseEvent, key: string) {
+  e.preventDefault();
+  showPaneMenu({ clientX: e.clientX, clientY: e.clientY }, key);
+}
+
+/** 右键：剪贴板有文本时直接粘贴，否则打开终端菜单。 */
+function paneContextMenu(e: MouseEvent, key: string) {
+  e.preventDefault();
+  const session = getSession(key);
+  if (!session) return;
+  session.focus();
+  const at = { clientX: e.clientX, clientY: e.clientY };
+  void (async () => {
+    await session.flushSelectionCopy();
+    if (getSession(key) !== session) return;
+    const text = await readClipboardPlainText().catch(() => "");
+    if (getSession(key) !== session) return;
+    if (text) {
+      session.focus();
+      session.pasteText(text);
+    } else {
+      showPaneMenu(at, key);
+    }
+  })();
 }
 
 /** 焦点回到活动标签的终端（等面板重新挂载后）。 */

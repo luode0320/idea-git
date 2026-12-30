@@ -9,6 +9,7 @@
 import type { IDisposable, Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { Channel } from "@tauri-apps/api/core";
+import { writeClipboardText } from "@/platform/clipboard";
 import { callDesktop, commands, isTauri, type TerminalId, type TerminalInfo } from "@/platform/ipc";
 import { tx } from "@/platform/i18n";
 import { notifications, registerFontZoomSurface } from "@/workbench/contributions";
@@ -89,6 +90,8 @@ function editorFont(): EditorFont | undefined {
 const OSC_SHELL_INTEGRATION = 133;
 /** OSC 7：shell 回报当前目录。 */
 const OSC_CWD = 7;
+/** 选中复制防抖：拖动选区时避免频繁写剪贴板。 */
+const SELECTION_COPY_DELAY_MS = 50;
 
 function endPty(id: TerminalId, how: Dispose, desktop = false) {
   if (!how) return;
@@ -118,6 +121,8 @@ export class TerminalSession {
   private lastSize = { cols: 0, rows: 0 };
   /** 重启时递增，忽略上一代 PTY 的迟到输出。 */
   private generation = 0;
+  private selectionCopyTimer: ReturnType<typeof setTimeout> | undefined;
+  private selectionCopyPending: Promise<void> | null = null;
 
   constructor(opts: SessionOptions) {
     this.opts = opts;
@@ -168,6 +173,7 @@ export class TerminalSession {
       watchWindowsPty(this.term),
       this.term.onData((data) => this.fromTerminal(data)),
       this.term.onBinary((data) => this.input(data)),
+      this.term.onSelectionChange(() => this.scheduleSelectionCopy()),
       this.term.onTitleChange((title) => this.update({ appTitle: title.trim() || null })),
       this.term.parser.registerOscHandler(OSC_CWD, (data) => {
         const cwd = osc7Directory(data);
@@ -234,6 +240,48 @@ export class TerminalSession {
 
   focus() {
     this.term.focus();
+  }
+
+  /** 选区变化后延迟写入剪贴板；选区被清空时取消待写入。 */
+  private scheduleSelectionCopy() {
+    this.cancelSelectionCopy();
+    if (this.disposed || !this.term.getSelection()) return;
+    this.selectionCopyTimer = setTimeout(() => {
+      this.selectionCopyTimer = undefined;
+      if (!this.disposed) this.copySelection();
+    }, SELECTION_COPY_DELAY_MS);
+  }
+
+  private cancelSelectionCopy() {
+    if (this.selectionCopyTimer === undefined) return;
+    clearTimeout(this.selectionCopyTimer);
+    this.selectionCopyTimer = undefined;
+  }
+
+  /** 立即把当前选区写入剪贴板；没有选区时返回 null。 */
+  copySelection(): string | null {
+    this.cancelSelectionCopy();
+    if (this.disposed) return null;
+    const text = this.term.getSelection();
+    if (!text) return null;
+    const write = writeClipboardText(text).catch(() => {});
+    this.selectionCopyPending = write;
+    void write.then(() => {
+      if (this.selectionCopyPending === write) this.selectionCopyPending = null;
+    });
+    return text;
+  }
+
+  /** 读取剪贴板前先落盘待复制的选区，避免右键拿到旧内容。 */
+  async flushSelectionCopy(): Promise<void> {
+    if (this.selectionCopyTimer !== undefined) this.copySelection();
+    await this.selectionCopyPending;
+  }
+
+  /** 把剪贴板文本送进 PTY；换行与括号粘贴由 xterm 处理。 */
+  pasteText(text: string) {
+    if (this.disposed || !text) return;
+    this.term.paste(text);
   }
 
   private resizePty(cols: number, rows: number) {
@@ -503,6 +551,7 @@ export class TerminalSession {
     this.disposed = true;
     this.onDispose = how;
     this.generation++;
+    this.cancelSelectionCopy();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     if (this.ptyId !== null) endPty(this.ptyId, how, this.desktopPty);

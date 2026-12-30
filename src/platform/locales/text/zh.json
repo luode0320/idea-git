@@ -4086,6 +4086,7 @@
   "Stage": "暂存",
   "Stage All": "暂存全部",
   "Stage All Tracked": "暂存所有已跟踪文件",
+  "Stage Checked Changes": "暂存勾选的更改",
   "Stage Change": "暂存更改",
   "Stage Change (git add hunk)": "暂存更改 (git add hunk)",
   "Stage Without Content": "暂存文件路径，不暂存内容",

@@ -48,6 +48,7 @@ import {
   rollbackCandidates,
   showRollbackDialog,
   stageAllChanges,
+  stageCheckedChanges,
   stageWithoutContent,
   stashChanges,
   stashSilently,
@@ -132,6 +133,7 @@ import {
 import {
   bulkStagePaths,
   canRestoreUnstaged,
+  checkedStagePaths,
   hasIndex,
   ROLLBACK_UNSTAGED,
   STAGE_ALL_TRACKED,
@@ -809,6 +811,16 @@ export function registerVcsActions(): () => void {
         }
         useCommit.setState({ excludedStagedRepos: next });
       },
+    },
+    {
+      id: "vcs.stageChecked",
+      title: "Stage Checked Changes",
+      category: "Git",
+      icon: "plus",
+      when: VCS,
+      indicatesRunning: true,
+      enabled: () => !stagingAreaOn() && checkedStagePaths().length > 0,
+      run: () => stageCheckedChanges(),
     },
     {
       id: STAGE_ALL_TRACKED,

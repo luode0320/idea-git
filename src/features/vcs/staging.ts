@@ -15,7 +15,7 @@ import {
   type ChangeNode,
   type CheckState,
 } from "./changes";
-import { withListDefaults } from "./changelists";
+import { useChangelists, withListDefaults } from "./changelists";
 import { rootOf, stripSlash } from "./model";
 import { useCommit } from "./commitStore";
 import { useVcs } from "./store";
@@ -99,6 +99,23 @@ export function bulkStagePaths(status: readonly FileStatus[], includeUntracked: 
     // Stage All is Git's: a working copy of another system has no index to put files in.
     if (!hasIndex(file.path)) continue;
     if (!includeUntracked && file.unstaged === "untracked") continue;
+    paths.add(stripSlash(file.path));
+    const from = file.unstaged === "renamed" ? renamedFromPath(file) : null;
+    if (from) paths.add(from);
+  }
+  return [...paths];
+}
+
+/** Fully checked changes that still have an unstaged side in a Git index, for the toolbar's Stage. */
+export function checkedStagePaths(): string[] {
+  const { status, root, roots, kinds } = useVcs.getState();
+  const checks = withListDefaults(status, root ?? "", useChangelists.getState().state, useCommit.getState().checks);
+  const includeByDefault = workflowSettings().vcs.commit.includeChangesByDefault;
+  const paths = new Set<string>();
+  for (const file of status) {
+    if (!hasIndex(file.path, { roots, kinds })) continue;
+    if (checkOf(file, checks, includeByDefault) !== "all") continue;
+    if (!file.unstaged || file.unstaged === "ignored") continue;
     paths.add(stripSlash(file.path));
     const from = file.unstaged === "renamed" ? renamedFromPath(file) : null;
     if (from) paths.add(from);

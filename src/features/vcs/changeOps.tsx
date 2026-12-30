@@ -59,7 +59,7 @@ import unstashStyles from "./UnstashDialog.module.css";
 import { tx, txTemplate } from "@/platform/i18n";
 import type { EarlierAmend } from "./amendTargets";
 import { inspectSubmoduleRollback } from "./submoduleRollback";
-import { bulkStagePaths, hasIndex, isIntentToAdd, stashableRoots, stagingAreaOn } from "./staging";
+import { bulkStagePaths, checkedStagePaths, hasIndex, isIntentToAdd, stashableRoots, stagingAreaOn } from "./staging";
 
 export function firstLine(message: string): string {
   return (
@@ -847,6 +847,18 @@ export async function stageAllChanges(includeUntracked: boolean) {
     if (useProject.getState().project !== project) return;
     const paths = bulkStagePaths(status, includeUntracked);
     if (paths.length) await call(commands.vcsStage(paths));
+  });
+}
+
+/** Stages the checked changes in the Git index, as the Commit toolbar's Stage button does. */
+export async function stageCheckedChanges() {
+  const project = useProject.getState().project;
+  const paths = checkedStagePaths();
+  if (!paths.length) return;
+  await runOp(tx`Stage ${paths.length} files`, async () => {
+    await saveAll();
+    if (useProject.getState().project !== project) return;
+    await call(commands.vcsStage(paths));
   });
 }
 

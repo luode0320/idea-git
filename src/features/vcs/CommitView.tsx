@@ -112,6 +112,7 @@ import { CommitCheckSummary } from "./CommitCheckSummary";
 import { DEFAULT_LIST_NAME, dialogListChecks, inDialogList, useChangelists, withListDefaults } from "./changelists";
 import {
   bulkStagePaths,
+  checkedStagePaths,
   inclusionChecks,
   commitsAll,
   ROLLBACK_UNSTAGED,
@@ -1035,6 +1036,7 @@ function ChangesTreeContent({ mode, amended, storageKey }: ChangesTreeProps & { 
   const checks = useCommitChecks();
   const includeByDefault = useWorkflowSettings((s) => s.vcs.commit.includeChangesByDefault);
   const checkboxes = mode !== "local" && !staging;
+  const stageablePaths = mode === "commit" && !staging ? checkedStagePaths() : [];
   // With the staging area, files of a root without an index keep their checkboxes (Changes).
   const checkable = (n: ChangeNode) =>
     mode !== "local" && n.group !== "amend" && (checkboxes || (staging && n.group === "changes"));
@@ -1239,6 +1241,9 @@ function ChangesTreeContent({ mode, amended, storageKey }: ChangesTreeProps & { 
               disabled={!bulkStagePaths(status, false).length}
               size="small"
             />
+          )}
+          {mode === "commit" && !staging && (
+            <IconButton icon="plus" action="vcs.stageChecked" disabled={stageablePaths.length === 0} size="small" />
           )}
           {mode === "local" && <IconButton icon="commit" action="vcs.commit" size="small" />}
           <IconButton

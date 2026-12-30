@@ -128,10 +128,11 @@ it.each([
   const outputs = new Map<string, string>();
   const listAnnotations = vi.fn();
   const github = {
-    paginate: async (route: unknown) =>
-      route === listAnnotations
-        ? [{ message: notAcquired ? "The job was not acquired by Runner of type hosted" : "boom" }]
-        : assets,
+    paginate: async (route: unknown, params?: { check_run_id?: number }) => {
+      if (route !== listAnnotations) return assets;
+      if (params?.check_run_id === 3 || params?.check_run_id === 4) return [];
+      return [{ message: notAcquired ? "The job was not acquired by Runner of type hosted" : "boom" }];
+    },
     rest: {
       repos: {
         listReleaseAssets: vi.fn(),
@@ -145,8 +146,10 @@ it.each([
         listJobsForWorkflowRun: async () => ({
           data: {
             jobs: [
-              { id: 1, name: "Build (macOS arm64)" },
-              { id: 2, name: "Build (macOS x64)" },
+              { id: 3, name: "binaries / Server (macOS arm64)" },
+              { id: 4, name: "binaries / Server (macOS x64)" },
+              { id: 1, name: "binaries / Build (macOS arm64)" },
+              { id: 2, name: "binaries / Build (macOS x64)" },
             ],
           },
         }),

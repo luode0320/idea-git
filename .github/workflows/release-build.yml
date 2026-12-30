@@ -385,7 +385,7 @@ jobs:
                 return annotations.some((a) => /not acquired by Runner/i.test(a.message ?? ""));
               };
               for (const group of absent) {
-                const job = jobs.find((j) => j.name.includes(group.job));
+                const job = jobs.find((j) => j.name.endsWith(`Build (${group.job})`));
                 if (await notAcquired(job)) {
                   core.warning(`no bundles for ${group.name}: its runner was never acquired, so it is absent from latest.json`);
                 } else {

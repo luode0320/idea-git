@@ -147,16 +147,16 @@ html[data-os="windows"] {
   --flame-fg: var(--fg-strong);
 
   /* syntax (Islands Dark scheme) */
-  --syn-keyword: #cf8e6d;
-  --syn-string: #6aab73;
-  --syn-type: #bcbec4;
-  --syn-function: #56a8f5;
-  --syn-function-call: #bcbec4;
+  --syn-keyword: #c98bc6;
+  --syn-string: #ce9178;
+  --syn-type: #4ec9b0;
+  --syn-function: #dcdcaa;
+  --syn-function-call: #dcdcaa;
   --syn-shell-command: #c57633;
-  --syn-comment: #7a7e85;
+  --syn-comment: #6a9955;
   --syn-comment-style: normal;
-  --syn-doc-comment: #5f826b;
-  --syn-doc-comment-tag: #67a37c;
+  --syn-doc-comment: #6a9955;
+  --syn-doc-comment-tag: #6a9955;
   --syn-doc-comment-tag-effect: none;
   --syn-doc-comment-tag-value: #abadb3;
   --syn-doc-markup: #68a67e;
@@ -164,17 +164,17 @@ html[data-os="windows"] {
   --syn-docstring: #5f826b;
   --syn-annotation: #b3ae60;
   --syn-decorator: #b3ae60;
-  --syn-number: #2aacb8;
-  --syn-punct: #bcbec4;
-  --syn-variable: #bcbec4;
+  --syn-number: #b5cea8;
+  --syn-punct: #d4d4d4;
+  --syn-variable: #9cdcfe;
   --syn-global: var(--syn-variable);
-  --syn-namespace: var(--fg-editor);
+  --syn-namespace: #4ec9b0;
   --syn-go-package: #a9bb75;
   --syn-go-type: #6bb7c8;
   --syn-go-call: #bda77a;
-  --syn-param: #bcbec4;
-  --syn-property: #c77dbb;
-  --syn-constant: #c77dbb;
+  --syn-param: #9cdcfe;
+  --syn-property: #9cdcfe;
+  --syn-constant: #4fc1ff;
   --syn-python-local-variable: var(--syn-variable);
   --syn-python-global-variable: var(--syn-global);
   --syn-python-instance-attribute: var(--syn-variable);
@@ -204,14 +204,19 @@ html[data-os="windows"] {
   --syn-self: #94558d;
   --syn-keyword-arg: #aa4926;
   --syn-predefined: #b200b2;
-  --syn-escape: #cf8e6d;
-  --syn-regexp: #42c3d4;
-  --syn-tag: #d5b778;
+  --syn-escape: #d7ba7d;
+  --syn-regexp: #d16969;
+  --syn-tag: #569cd6;
   /* Component tags of Vue templates (IDEA: HTML_CUSTOM_TAG_NAME). */
   --syn-custom-tag: #2fbaa3;
-  --syn-attribute: #bcbec4;
+  --syn-attribute: #9cdcfe;
   --syn-todo: #8bb33d;
   --syn-link: #548af7;
+  --syn-link-effect: underline #548af7;
+  --syn-constant-italic: normal;
+  --syn-static-property-italic: normal;
+  --syn-javascript-static-method-italic: normal;
+  --syn-markup-heading-bold: var(--fw-code, 400);
   --syn-markup-heading: #cf8e6d;
   --syn-markup-code: #6aab73;
   --syn-invalid: #f75464;
@@ -309,20 +314,20 @@ html[data-os="windows"] {
 
   /* terminal ANSI palette (the Run console keeps --ansi-*) */
   --terminal-ansi-black: #000000;
-  --terminal-ansi-red: #f27481;
-  --terminal-ansi-green: #6bcc62;
-  --terminal-ansi-yellow: #e0ce70;
-  --terminal-ansi-blue: #5594fa;
-  --terminal-ansi-magenta: #c092fa;
-  --terminal-ansi-cyan: #47ccbd;
-  --terminal-ansi-white: #ced0d6;
-  --terminal-ansi-bright-black: #4e5157;
-  --terminal-ansi-bright-red: #ff6b7a;
-  --terminal-ansi-bright-green: #67ff59;
-  --terminal-ansi-bright-yellow: #ffec1a;
-  --terminal-ansi-bright-blue: #3399ff;
-  --terminal-ansi-bright-magenta: #d970ff;
-  --terminal-ansi-bright-cyan: #40ffe9;
+  --terminal-ansi-red: #f0524f;
+  --terminal-ansi-green: #5c962c;
+  --terminal-ansi-yellow: #a68a0d;
+  --terminal-ansi-blue: #3993d4;
+  --terminal-ansi-magenta: #a771bf;
+  --terminal-ansi-cyan: #00a3a3;
+  --terminal-ansi-white: #808080;
+  --terminal-ansi-bright-black: #595959;
+  --terminal-ansi-bright-red: #ff4050;
+  --terminal-ansi-bright-green: #4fc414;
+  --terminal-ansi-bright-yellow: #e5bf00;
+  --terminal-ansi-bright-blue: #1fb0ff;
+  --terminal-ansi-bright-magenta: #ed7eed;
+  --terminal-ansi-bright-cyan: #00e5e5;
   --terminal-ansi-bright-white: #ffffff;
 
   /* typography (Inter 13 UI, JetBrains Mono 13 editor) */
@@ -771,6 +776,11 @@ html[data-os="windows"] {
   --syn-attribute: #174ad4;
   --syn-todo: #008dde;
   --syn-link: #006dcc;
+  --syn-link-effect: underline #006dcc;
+  --syn-constant-italic: italic;
+  --syn-static-property-italic: italic;
+  --syn-javascript-static-method-italic: italic;
+  --syn-markup-heading-bold: var(--fw-code-bold, 700);
   --syn-markup-heading: #871094;
   --syn-markup-code: #067d17;
   --syn-invalid: #f50000;
@@ -1102,6 +1112,11 @@ html[data-os="windows"] {
   --syn-attribute: #e3e4e8;
   --syn-todo: #aad35a;
   --syn-link: #8fb3ff;
+  --syn-link-effect: underline #8fb3ff;
+  --syn-constant-italic: italic;
+  --syn-static-property-italic: italic;
+  --syn-javascript-static-method-italic: italic;
+  --syn-markup-heading-bold: var(--fw-code-bold, 700);
   --syn-markup-heading: #e8a885;
   --syn-markup-code: #8ccc94;
   --syn-invalid: #ff8a95;
@@ -1389,6 +1404,11 @@ html[data-os="windows"] {
   --diff-conflict-stripe: color-mix(in srgb, var(--palette-red) 50%, var(--palette-bg));
   --diff-separator-wave: var(--fg-subtle);
   --syn-link: var(--palette-blue);
+  --syn-link-effect: underline var(--syn-link);
+  --syn-constant-italic: italic;
+  --syn-static-property-italic: italic;
+  --syn-javascript-static-method-italic: italic;
+  --syn-markup-heading-bold: var(--fw-code-bold, 700);
   --link-hover: var(--palette-cyan);
   --danger: var(--palette-red);
   --vcs-untracked: var(--palette-green);

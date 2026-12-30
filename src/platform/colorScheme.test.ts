@@ -29,13 +29,13 @@ describe("color schemes", () => {
   beforeAll(() => _setSchemeSource(readFileSync("src/styles/tokens.css", "utf8")));
   it("reads resolved scheme tokens from tokens.css", () => {
     expect(schemeTokens("light").get("--syn-keyword")).toBe("#0033b3");
-    expect(schemeTokens("dark").get("--syn-keyword")).toBe("#cf8e6d");
+    expect(schemeTokens("dark").get("--syn-keyword")).toBe("#c98bc6");
     expect(schemeTokens("light").get("--bg-editor")).not.toMatch(/var\(/);
     const dark = schemeTokens("dark");
     expect(dark.get("--syn-python-builtin")).toBe("#8888c6");
     expect(dark.get("--syn-python-predefined-definition")).toBe("#b200b2");
     expect(dark.get("--syn-python-predefined-usage")).toBe("#b200b2");
-    expect(dark.get("--syn-python-instance-attribute")).toBe("#bcbec4");
+    expect(dark.get("--syn-python-instance-attribute")).toBe("#9cdcfe");
     expect(dark.get("--syn-python-fstring")).toBe("#a5c261");
     expect(dark.get("--syn-python-bytes")).toBe("#a5c261");
   });
@@ -47,11 +47,11 @@ describe("color schemes", () => {
   });
 
   it("gives PHP variables and function calls their own colours, as PhpStorm (#1532)", () => {
-    expect(schemeTokens("dark").get("--syn-php-variable")).toBe("#c77dbb");
-    expect(schemeTokens("dark").get("--syn-php-function-call")).toBe("#56a8f5");
+    expect(schemeTokens("dark").get("--syn-php-variable")).toBe("#9cdcfe");
+    expect(schemeTokens("dark").get("--syn-php-function-call")).toBe("#dcdcaa");
     expect(schemeTokens("light").get("--syn-php-variable")).toBe("#871094");
     expect(schemeTokens("light").get("--syn-php-function-call")).toBe("#00627a");
-    expect(resolvedAttribute("dark", "php.identifier").foreground).toBe("#c77dbb");
+    expect(resolvedAttribute("dark", "php.identifier").foreground).toBe("#9cdcfe");
     expect(resolvedAttribute("light", "php.functionCall").foreground).toBe("#00627a");
     const css = readFileSync("src/styles/tokens.css", "utf8");
     expect(css).toMatch(
@@ -90,10 +90,9 @@ describe("color schemes", () => {
   });
 
   it("reports the italic static symbols and PHP static fields the editor draws by default (#4493)", () => {
-    for (const scheme of ["dark", "light"]) {
-      expect(resolvedAttribute(scheme, "staticSymbol").italic).toBe(true);
-      expect(resolvedAttribute(scheme, "php.staticField").italic).toBe(true);
-    }
+    for (const scheme of ["dark", "light"]) expect(resolvedAttribute(scheme, "staticSymbol").italic).toBe(true);
+    expect(resolvedAttribute("dark", "php.staticField").italic).toBe(false);
+    expect(resolvedAttribute("light", "php.staticField").italic).toBe(true);
   });
 
   it("resolves Java's Class Fields through the static and instance field defaults (#7643)", () => {
@@ -103,8 +102,9 @@ describe("color schemes", () => {
     for (const scheme of ["dark", "light"]) {
       const field = resolvedAttribute(scheme, "field").foreground;
       expect(field).toBeTruthy();
+      const italic = scheme === "light";
       for (const id of ["java.staticFinalField", "java.staticField", "staticField"]) {
-        expect(resolvedAttribute(scheme, id)).toMatchObject({ foreground: field, italic: true });
+        expect(resolvedAttribute(scheme, id)).toMatchObject({ foreground: field, italic });
       }
       expect(resolvedAttribute(scheme, "java.instanceFinalField")).toMatchObject({ foreground: field });
       expect(resolvedAttribute(scheme, "java.instanceFinalField").italic).not.toBe(true);
@@ -304,7 +304,7 @@ describe("color schemes", () => {
     expect(css).toContain("--syn-keyword: #224466 !important");
     expect(css.indexOf('.cm-editor[data-language="Python"]')).toBeGreaterThan(css.indexOf(":root"));
     // Unset values resolve through the shared scheme token, as JetBrains' fallback keys do.
-    expect(resolvedAttribute("dark", "pyKeyword")).toMatchObject({ foreground: "#cf8e6d" });
+    expect(resolvedAttribute("dark", "pyKeyword")).toMatchObject({ foreground: "#c98bc6" });
   });
 
   it("re-resolves Python fallback tokens inside the Python block, as PY.METHOD_CALL falls back to PY.FUNCTION_CALL", () => {
@@ -418,10 +418,10 @@ describe("color schemes", () => {
       italic: true,
     });
     expect(resolvedAttribute("dark", "lineComment")).toMatchObject({
-      foreground: "#7a7e85",
+      foreground: "#6a9955",
       italic: false,
     });
-    expect(resolvedAttribute("dark", "mdHeading")).toMatchObject({ bold: true });
+    expect(resolvedAttribute("dark", "mdHeading")).toMatchObject({ bold: false });
 
     const customs = {
       "custom-test": {
@@ -456,10 +456,11 @@ describe("color schemes", () => {
     expect(tokens.get("--syn-comment-italic")).toBe("normal");
   });
 
-  it("resolves package references from the editor foreground and emits their overrides", () => {
-    for (const theme of ["light", "dark", "dark-hc"] as const) {
+  it("resolves package references from their scheme colour and emits their overrides", () => {
+    for (const theme of ["light", "dark-hc"] as const) {
       expect(resolvedAttribute(theme, "packageReference").foreground).toBe(schemeTokens(theme).get("--fg-editor"));
     }
+    expect(resolvedAttribute("dark", "packageReference").foreground).toBe("#4ec9b0");
     const css = schemeCss("dark", { dark: { packageReference: { foreground: "#446688", italic: true } } });
     expect(css).toContain("--syn-namespace: #446688 !important");
     expect(css).toContain("--syn-namespace-italic: italic !important");
@@ -470,7 +471,7 @@ describe("color schemes", () => {
     root.dataset.theme = "light";
     expect(schemeCss("theme-default", undefined, root)).toBe("");
     const dark = schemeCss("dark", undefined, root);
-    expect(dark).toContain("--syn-keyword: #cf8e6d !important");
+    expect(dark).toContain("--syn-keyword: #c98bc6 !important");
     const over = schemeCss("theme-default", { light: { keyword: { foreground: "#ff0000", bold: true } } }, root);
     expect(over).toContain("--syn-keyword: #ff0000 !important");
     // Explicit Bold / regular follow Typography Settings' bold / main weight.
@@ -557,10 +558,10 @@ describe("color schemes", () => {
       expect(rg(id, "--syn-keyword")).toBe(schemeTokens(id).get("--syn-keyword"));
     // VCS colours follow the setting in every scheme.
     expect(rg("dark-hc", "--gutter-added")).not.toBe(schemeTokens("dark-hc").get("--gutter-added"));
-    expect(schemeTokens("dark").get("--syn-keyword")).toBe("#cf8e6d");
+    expect(schemeTokens("dark").get("--syn-keyword")).toBe("#c98bc6");
     expect(resolvedAttribute("dark", "keyword", {}, true).foreground).toBe("#597cc2");
     const customs = { "custom-rg": { name: "Mine", parent: "dark" as const, attributes: {} } };
-    expect(resolvedAttribute("custom-rg", "keyword", customs, true).foreground).toBe("#cf8e6d");
+    expect(resolvedAttribute("custom-rg", "keyword", customs, true).foreground).toBe("#c98bc6");
   });
 
   it("matches red-green selectors on one reused document", () => {
@@ -589,7 +590,7 @@ describe("color schemes", () => {
     try {
       expect(schemeCss("dark", undefined, root)).toContain("--syn-keyword: #597cc2 !important");
       delete root.dataset.redGreen;
-      expect(schemeCss("dark", undefined, root)).toContain("--syn-keyword: #cf8e6d !important");
+      expect(schemeCss("dark", undefined, root)).toContain("--syn-keyword: #c98bc6 !important");
     } finally {
       delete root.dataset.redGreen;
     }
@@ -602,7 +603,7 @@ describe("color schemes", () => {
     try {
       // "Theme default" keeps the plugin theme's own editor colours.
       expect(schemeCss("theme-default", undefined, root)).toBe("");
-      expect(schemeCss("dark", undefined, root)).toContain("--syn-keyword: #cf8e6d !important");
+      expect(schemeCss("dark", undefined, root)).toContain("--syn-keyword: #c98bc6 !important");
       delete root.dataset.pluginTheme;
       expect(schemeCss("dark", undefined, root)).toBe("");
     } finally {
@@ -621,7 +622,7 @@ describe("color schemes", () => {
       expect(sheet()).toBe("");
       root.dataset.pluginTheme = "theme-one/one-dark";
       await Promise.resolve();
-      expect(sheet()).toContain("--syn-keyword: #cf8e6d !important");
+      expect(sheet()).toContain("--syn-keyword: #c98bc6 !important");
     } finally {
       dispose();
       delete root.dataset.pluginTheme;

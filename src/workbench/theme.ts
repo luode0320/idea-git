@@ -69,7 +69,7 @@ export function resolveThemeChoice(a: AppearanceLike | undefined, systemLight: b
   const concrete = (v: string | undefined, d: "dark" | "light") => (isThemeChoiceId(v) ? v : d);
   if (a?.syncWithOs || a?.theme === "system")
     return systemLight ? concrete(a?.preferredLightTheme, "light") : concrete(a?.preferredDarkTheme, "dark");
-  return concrete(a?.theme, "light");
+  return concrete(a?.theme, "dark");
 }
 
 /**
@@ -78,7 +78,7 @@ export function resolveThemeChoice(a: AppearanceLike | undefined, systemLight: b
  */
 export function resolveThemeId(a: AppearanceLike | undefined, systemLight: boolean): BuiltinThemeId {
   const sync = !!(a?.syncWithOs || a?.theme === "system");
-  return baseTheme(resolveThemeChoice(a, systemLight), sync && !systemLight ? "dark" : "light");
+  return baseTheme(resolveThemeChoice(a, systemLight), sync && systemLight ? "light" : "dark");
 }
 
 /** `dark-hc` resolves to `dark` plus `data-contrast="high"`. */
@@ -99,7 +99,7 @@ export function useApplyTheme() {
     : resolveThemeId(appearance as AppearanceLike | undefined, systemLight);
   const accent = appearance?.accent;
 
-  // Until settings arrive, keep the theme public/boot.js restored rather than the light default.
+  // Until settings arrive, keep the theme index.html / public/boot.js restored rather than the fallback.
   const pending = !override && !appearance;
   useEffect(() => {
     const root = document.documentElement;

@@ -86,7 +86,7 @@ function ThemeRow() {
   const gear = useRef<HTMLButtonElement>(null);
   const matched = useLabelMatch("Sync with OS");
   const choices = useThemeChoices();
-  const shown: ConcreteTheme = theme === "system" ? "light" : theme;
+  const shown: ConcreteTheme = theme === "system" ? "dark" : theme;
   // The theme under the pointer shows as in Quick Switch; the one picked here shows until Apply or Cancel.
   const picker = useMemo(() => themePreview(), []);
   const previewed = useRef(false);
@@ -131,7 +131,7 @@ function ThemeRow() {
           onChange={(on) => {
             setSync(on);
             // Legacy "system" theme: make the explicit choice concrete.
-            if (!on && theme === "system") setTheme("light");
+            if (!on && theme === "system") setTheme("dark");
           }}
           label={<SearchLabel text="Sync with OS" />}
         />

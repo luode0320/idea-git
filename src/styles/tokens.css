@@ -1,6 +1,6 @@
 /*
- * Design tokens after PyCharm 2026.1 "Islands". :root holds Islands Dark,
- * [data-theme="light"] Islands Light (the default theme), [data-theme="dark-hc"]
+ * Design tokens after PyCharm 2026.1 "Islands". :root holds Islands Dark (the default),
+ * [data-theme="light"] Islands Light, [data-theme="dark-hc"]
  * the high-contrast dark variant. Colours come from ManyIslandsDark/Light.theme.json
  * (+ expUI parents) and the Islands Dark / Light editor schemes; metrics are the
  * theme JSON values at 100% zoom. Components use only these variables.

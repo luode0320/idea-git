@@ -205,7 +205,7 @@ export function isThemeAvailable(id: ThemeChoiceId): boolean {
  * light / dark default of its kind (the base its tokens apply over, and what
  * shows while its plugin is off).
  */
-export function baseTheme(id: ThemeChoiceId, fallback: BuiltinThemeId = "light"): BuiltinThemeId {
+export function baseTheme(id: ThemeChoiceId, fallback: BuiltinThemeId = "dark"): BuiltinThemeId {
   if (isBuiltinTheme(id)) return id;
   const kind = useContributedThemes.getState().themes.find((t) => t.id === id)?.kind ?? rememberedKinds()[id];
   return kind === "dark" ? "dark" : kind === "light" ? "light" : fallback;

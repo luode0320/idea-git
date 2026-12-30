@@ -658,7 +658,7 @@ describe("workbench shell", () => {
     expect(await screen.findByText("shell-demo")).toBeInTheDocument();
     expect(screen.getByText("project view")).toBeInTheDocument();
     expect(screen.getByText("Find in Files", { selector: "dt, dt *" })).toBeInTheDocument();
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("dark");
     unmount();
     dispose();
     useProject.setState({ project: null });

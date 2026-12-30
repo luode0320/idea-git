@@ -491,7 +491,7 @@ describe("helpers", () => {
 
   it("derives the Customize view from partial settings", () => {
     expect(customizeView(null)).toMatchObject({
-      theme: "light",
+      theme: "dark",
       syncWithOs: false,
       fontSize: 13,
       keymap: "intellij-macos",
@@ -501,7 +501,7 @@ describe("helpers", () => {
         appearance: { theme: "system", useCustomFont: true, uiFontSize: 15 },
         keymap: "vscode-macos",
       } as Settings),
-    ).toMatchObject({ theme: "light", syncWithOs: true, fontSize: 15, keymap: "vscode-macos" });
+    ).toMatchObject({ theme: "dark", syncWithOs: true, fontSize: 15, keymap: "vscode-macos" });
     expect(customizeView({ appearance: { uiFontSize: 15 } } as Settings).fontSize).toBe(13);
   });
 });

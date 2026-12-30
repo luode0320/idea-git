@@ -48,7 +48,7 @@ interface AppearanceView {
 /** The values Customize shows, from (possibly partial / legacy) settings. */
 export function customizeView(settings: ReturnType<typeof useProject.getState>["settings"]): AppearanceView {
   const a = (settings?.appearance ?? {}) as Record<string, unknown>;
-  const theme = isThemeChoiceId(a.theme) ? a.theme : "light";
+  const theme = isThemeChoiceId(a.theme) ? a.theme : "dark";
   const custom = a.useCustomFont === true;
   const size = typeof a.uiFontSize === "number" ? a.uiFontSize : DEFAULT_UI_FONT_SIZE;
   return {
@@ -124,8 +124,7 @@ export function CustomizePage() {
               update("syncWithOs", on, async () => {
                 await setGlobalSetting("appearance.syncWithOs", on);
                 // Legacy "system" theme: make the explicit choice concrete.
-                if (!on && settings?.appearance?.theme === "system")
-                  await setGlobalSetting("appearance.theme", "light");
+                if (!on && settings?.appearance?.theme === "system") await setGlobalSetting("appearance.theme", "dark");
               })
             }
           />

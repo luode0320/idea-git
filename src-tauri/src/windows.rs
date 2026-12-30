@@ -1119,8 +1119,8 @@ pub fn frame_color(appearance: &AppearanceSettings, os_dark: bool) -> Color {
         (true, false) => &appearance.preferred_light_theme,
     };
     builtin_frame(theme)
-        .or_else(|| builtin_frame(if sync && os_dark { "dark" } else { "light" }))
-        .unwrap_or(Color(0xe9, 0xea, 0xee, 0xff))
+        .or_else(|| builtin_frame(if sync && !os_dark { "light" } else { "dark" }))
+        .unwrap_or(Color(0x26, 0x28, 0x2c, 0xff))
 }
 
 /// Whether the OS is in dark mode, known before a window exists: Windows shows a project window
@@ -3047,6 +3047,10 @@ mod tests {
         assert_eq!(frame_color(&a, false), Color(0x1a, 0x1b, 0x1e, 0xff));
         a.sync_with_os = true;
         assert_eq!(frame_color(&a, false), Color(0xe9, 0xea, 0xee, 0xff));
+        assert_eq!(frame_color(&a, true), Color(0x26, 0x28, 0x2c, 0xff));
+        a.sync_with_os = false;
+        a.theme = "not-a-theme".into();
+        assert_eq!(frame_color(&a, false), Color(0x26, 0x28, 0x2c, 0xff));
         assert_eq!(frame_color(&a, true), Color(0x26, 0x28, 0x2c, 0xff));
     }
 

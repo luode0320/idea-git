@@ -62,7 +62,10 @@ describe("built-in palettes", () => {
 
   it("rejects unknown ids and retains legacy fallbacks", () => {
     expect(isBuiltinTheme("not-a-theme")).toBe(false);
-    expect(resolveThemeId({ theme: "bad" }, true)).toBe("light");
+    expect(resolveThemeChoice(undefined, false)).toBe("dark");
+    expect(resolveThemeId(undefined, true)).toBe("dark");
+    expect(resolveThemeId({ theme: "bad" }, true)).toBe("dark");
+    expect(resolveTheme("bad", true)).toBe("dark");
     expect(resolveThemeId({ theme: "system", preferredDarkTheme: "bad" }, false)).toBe("dark");
     expect(themeKind("solarized-light")).toBe("light");
   });

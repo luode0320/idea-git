@@ -52,9 +52,9 @@ typography:
     fontWeight: 400
   code:
     fontFamily: "JetBrains Mono, JetBrains Mono Variable, ui-monospace, Menlo, monospace"
-    fontSize: "13px"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: "22px"
+    lineHeight: "20px"
     fontFeature: "\"liga\" 0"
 rounded:
   small: "4px"
@@ -210,7 +210,7 @@ A near-neutral grey ramp with one cool blue accent. Status, VCS and syntax colou
 - **Label** (400, 12px): the most common size. It covers secondary metadata, chips, status bar items, table cells and hints.
 - **Label Tiny** (400, 11px): stripe labels, counters and badges.
 - **Input Large** (400, 15px): Search Everywhere and similar large query fields.
-- **Code** (400, 13px, 22px line height): the editor and every monospace preview. Ligatures are off by default and follow the `editor.ligatures` setting. Users set the weights (`--fw-code`, `--fw-code-bold`) and the size.
+- **Code** (400, 14px, 20px line height): the editor and every monospace preview. Ligatures are off by default and follow the `editor.ligatures` setting. Users set the weights (`--fw-code`, `--fw-code-bold`) and the size.
 
 ### Named Rules
 

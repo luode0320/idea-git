@@ -769,7 +769,7 @@ impl Default for TerminalSettings {
             max_fps: "unlimited".into(),
             use_editor_font: true,
             font_family: "JetBrains Mono".into(),
-            font_size: 13.0,
+            font_size: 14.0,
             line_height: 1.0,
             fallback_font_family: String::new(),
             column_width: 1.0,

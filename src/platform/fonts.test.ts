@@ -93,10 +93,10 @@ describe("resolveMonoFont", () => {
     );
   });
 
-  it("falls back to the bundled family and 13px without settings", () => {
+  it("falls back to the bundled family and 14px without settings", () => {
     expect(resolveMonoFont(undefined, undefined, BASE)).toEqual({
       family: `"JetBrains Mono", "JetBrains Mono Variable", ${BASE}`,
-      size: 13,
+      size: 14,
     });
   });
 });

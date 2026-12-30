@@ -716,8 +716,8 @@ export function markdownPreviewFontSize(settings: unknown): number {
   const editorSize = obj(s.editor).fontSize;
   return (
     previewSize(obj(obj(s.languages).markdown).previewFontSize) ??
-    // 13: the editor's default font size.
-    (typeof editorSize === "number" && editorSize > 0 ? editorSize : 13)
+    // 14: the editor's default font size.
+    (typeof editorSize === "number" && editorSize > 0 ? editorSize : 14)
   );
 }
 

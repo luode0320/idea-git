@@ -1713,9 +1713,9 @@ impl Default for EditorSettings {
     fn default() -> Self {
         Self {
             font_family: "JetBrains Mono".into(),
-            font_size: 13.0,
+            font_size: 14.0,
             max_code_insight_file_size_mb: DEFAULT_CODE_INSIGHT_LIMIT_MB,
-            line_height: 22.0,
+            line_height: 20.0,
             tab_size: 4,
             insert_spaces: true,
             soft_wrap: true,
@@ -3286,7 +3286,7 @@ mod tests {
         assert_eq!(json["editor"]["boldFontWeight"], 700);
         let s: Settings = serde_json::from_str(r#"{"editor":{"fontWeight":300,"boldFontWeight":600}}"#).unwrap();
         assert_eq!((s.editor.font_weight, s.editor.bold_font_weight), (300, 600));
-        assert_eq!(s.editor.font_size, 13.0);
+        assert_eq!(s.editor.font_size, 14.0);
     }
 
     #[test]

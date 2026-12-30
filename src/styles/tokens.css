@@ -330,7 +330,7 @@ html[data-os="windows"] {
   --terminal-ansi-bright-cyan: #00e5e5;
   --terminal-ansi-bright-white: #ffffff;
 
-  /* typography (Inter 13 UI, JetBrains Mono 13 editor) */
+  /* typography (Inter 13 UI, JetBrains Mono 14 editor) */
   /* Nerd Font icons (in agent task titles): an installed Nerd Font, set once the window is
      idle by appearanceRuntime. Last in the UI stack, so only glyphs no text font has use it. */
   --font-icons: sans-serif;
@@ -342,11 +342,11 @@ html[data-os="windows"] {
   --fs-ui: 13px;
   --fs-small: 12px;
   --fs-tiny: 11px;
-  --fs-code: 13px;
+  --fs-code: 14px;
   --fs-input-large: 15px;
   /* main toolbar, status bar, tool window headers and editor tabs (IDEA fontSizeOffset) */
   --fs-chrome: var(--fs-ui);
-  --lh-code: 22px;
+  --lh-code: 20px;
 
   /* metrics (theme JSON at 100%) */
   --h-titlebar: 40px;

@@ -218,14 +218,14 @@ describe("editor font size actions", () => {
     await act(() => executeAction("editor.increaseFontSize"));
     await act(() => executeAction("editor.increaseFontSize"));
     expect(preview.style.getPropertyValue("--markdown-font-zoom")).toBe("2px");
-    expect(preview.style.getPropertyValue("--markdown-zoom-scale")).toBe("1.1538");
+    expect(preview.style.getPropertyValue("--markdown-zoom-scale")).toBe("1.1429");
     expect(zoom(otherMd)).toBe(0);
 
     await act(() => executeAction("editor.decreaseFontSize"));
     await act(() => executeAction("editor.decreaseFontSize"));
     await act(() => executeAction("editor.decreaseFontSize"));
     expect(preview.style.getPropertyValue("--markdown-font-zoom")).toBe("-1px");
-    expect(preview.style.getPropertyValue("--markdown-zoom-scale")).toBe("0.9231");
+    expect(preview.style.getPropertyValue("--markdown-zoom-scale")).toBe("0.9286");
 
     // ⌘/Ctrl+wheel directly over the preview scales it when wheelZoom is enabled.
     act(() => useProject.setState({ settings: { editor: { general: { wheelZoom: true } } } } as never));
@@ -567,7 +567,7 @@ describe("Markdown preview font size", () => {
   });
 
   it("follows the editor font size until Markdown › Preview font size is set, never the UI font", () => {
-    expect(preview().style.getPropertyValue("--markdown-preview-font-size")).toBe("13px");
+    expect(preview().style.getPropertyValue("--markdown-preview-font-size")).toBe("14px");
     cleanup();
     act(() => useProject.setState({ settings: { appearance: { uiFontSize: 11 }, editor: { fontSize: 15 } } } as never));
     expect(preview().style.getPropertyValue("--markdown-preview-font-size")).toBe("15px");

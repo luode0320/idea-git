@@ -139,8 +139,8 @@ const areaGutter = gutter({
 });
 
 /**
- * The size of a gutter icon, as IDEA scales its gutter icons with the editor font: 14px at the
- * default 13px font, one px larger than the font when zoomed, within 10..32px so icons stay
+ * The size of a gutter icon, as IDEA scales its gutter icons with the editor font: 15px at the
+ * default 14px font, one px larger than the font when zoomed, within 10..32px so icons stay
  * clickable when zoomed out and don't crowd the code when zoomed in. Whole px, so SVGs stay crisp.
  */
 export const GUTTER_ICON_SIZE = "clamp(10px, calc(var(--gitidea-editor-font-size, var(--fs-code)) + 1px), 32px)";

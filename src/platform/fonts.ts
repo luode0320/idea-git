@@ -351,7 +351,7 @@ export function resolveMonoFont(
   const fallback = useEditor
     ? choice?.fallbackFontFamily.trim() || editor?.fallbackFont || ""
     : choice?.fallbackFontFamily.trim() || "";
-  const size = (useEditor ? editor?.fontSize : choice?.fontSize) || 13;
+  const size = (useEditor ? editor?.fontSize : choice?.fontSize) || 14;
   return { family: monoFontFamily(family, fallback, base), size };
 }
 

@@ -53,7 +53,7 @@ interface ShownLine {
 
 const MAX_LINES = 5000;
 /** A row's height before it is measured: one code line (`--lh-code`). */
-const ROW_HEIGHT = 22;
+const ROW_HEIGHT = 20;
 
 /** One log line, memoised: a flush only renders the lines it added. */
 const LogLineRow = memo(function LogLineRow({

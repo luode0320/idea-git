@@ -172,7 +172,7 @@ describe("validateSettings", () => {
     });
     expect(v.appearance).toMatchObject({ theme: "dark", accent: "#3871e1", uiFontSize: 18, locale: "en", zoom: 100 });
     expect(v.editor).toMatchObject({
-      fontSize: 13,
+      fontSize: 14,
       tabSize: 3,
       lineHeight: 8,
       softWrap: true,

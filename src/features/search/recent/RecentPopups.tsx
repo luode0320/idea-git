@@ -598,7 +598,7 @@ function RecentLocationsDialog() {
   const dismissed = useTracking((s) => s.dismissed);
   const root = useProject((s) => s.project?.root ?? null);
   const editor = useProject((s) => s.settings?.editor);
-  const lineHeight = Math.max(editor?.fontSize ?? 13, editor?.lineHeight ?? 22);
+  const lineHeight = Math.max(editor?.fontSize ?? 14, editor?.lineHeight ?? 20);
   const rowHeight = 30 + 3 * lineHeight;
   const snippetStyle: CSSProperties = {
     fontFamily: monoFontFamily(editor?.fontFamily ?? undefined, editor?.fallbackFont, "var(--font-mono)"),

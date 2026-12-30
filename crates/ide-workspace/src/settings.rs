@@ -1336,7 +1336,7 @@ mod tests {
         assert_eq!(store.effective().editor.tab_size, 2);
         // Broken TOML in the global layer: defaults.
         std::fs::write(cfg.join("settings.toml"), "[editor\n").unwrap();
-        assert_eq!(store.reload().editor.font_size, 13.0);
+        assert_eq!(store.reload().editor.font_size, 14.0);
 
         let global_only = SettingsStore::load(&cfg, None);
         assert_eq!(

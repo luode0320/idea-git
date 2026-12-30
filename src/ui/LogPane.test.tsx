@@ -42,7 +42,7 @@ beforeEach(() => {
   frames = [];
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((fn) => frames.push(fn));
   // jsdom has no layout: the setup makes every element 600px tall, but a log row is one code line.
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(22);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(20);
 });
 
 afterEach(() => {
@@ -84,7 +84,7 @@ describe("LogPane", () => {
     runFrames();
     // Rows are virtualized: the container is as tall as the buffer, and the first mounted row is line 1.
     const rows = screen.getByRole("log").firstElementChild as HTMLElement;
-    expect(rows.style.height).toBe(`${5000 * 22}px`);
+    expect(rows.style.height).toBe(`${5000 * 20}px`);
     expect(rows.firstElementChild?.textContent).toBe("line 1");
   });
 

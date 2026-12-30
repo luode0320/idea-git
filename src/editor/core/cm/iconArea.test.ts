@@ -182,7 +182,7 @@ describe("icon size under font zoom", () => {
   }
 
   it.each([
-    [13, 14], // default font: the 14px icons
+    [14, 15], // default font: the 15px icons
     [7, 10], // zoomed out to the smallest font: kept clickable
     [9, 10],
     [10, 11],

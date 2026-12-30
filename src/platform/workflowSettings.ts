@@ -475,7 +475,7 @@ export const DEFAULT_WORKFLOW: WorkflowSettings = {
     maxFps: "unlimited",
     useEditorFont: true,
     fontFamily: "JetBrains Mono",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 1,
     fallbackFontFamily: "",
     columnWidth: 1,

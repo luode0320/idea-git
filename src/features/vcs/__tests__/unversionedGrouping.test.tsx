@@ -131,9 +131,9 @@ describe("unversioned grouping persistence", () => {
     vi.resetModules();
   });
 
-  it("starts on for change lists and off for the staging area with no stored choice", async () => {
+  it("starts off for both change lists and the staging area with no stored choice", async () => {
     const { useCommit: fresh } = await import("../commitStore");
-    expect(fresh.getState().showUnversionedSeparately).toBe(true);
+    expect(fresh.getState().showUnversionedSeparately).toBe(false);
     expect(fresh.getState().showUnversionedSeparatelyStaging).toBe(false);
   });
 
@@ -141,7 +141,7 @@ describe("unversioned grouping persistence", () => {
     setShowUnversionedSeparately(true, true);
     const { useCommit: fresh } = await import("../commitStore");
     expect(fresh.getState().showUnversionedSeparatelyStaging).toBe(true);
-    expect(fresh.getState().showUnversionedSeparately).toBe(true);
+    expect(fresh.getState().showUnversionedSeparately).toBe(false);
   });
 
   it("loads a disabled choice from storage", async () => {

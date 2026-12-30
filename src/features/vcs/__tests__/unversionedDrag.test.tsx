@@ -81,7 +81,13 @@ describe("dragging unversioned rows onto a change list", () => {
   beforeEach(() => {
     backend.stage.mockClear();
     localStorage.clear();
-    useCommit.setState({ groupByDir: false, checks: new Map(), selection: [] });
+    useCommit.setState({
+      groupByDir: false,
+      groupByStaging: false,
+      showUnversionedSeparately: true,
+      checks: new Map(),
+      selection: [],
+    });
     useChangelists.setState({
       state: {
         ...initialChangelists(),

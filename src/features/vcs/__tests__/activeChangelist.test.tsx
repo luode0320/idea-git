@@ -60,7 +60,13 @@ describe("the active changelist", () => {
   describe("in the Commit tool window", () => {
     beforeEach(() => {
       localStorage.clear();
-      useCommit.setState({ groupByDir: false, checks: new Map(), selection: [] });
+      useCommit.setState({
+        groupByDir: false,
+        groupByStaging: false,
+        showUnversionedSeparately: true,
+        checks: new Map(),
+        selection: [],
+      });
       useChangelists.setState({ state: lists });
       useVcs.setState({ root: "/p", repo: "/p", roots: ["/p"], heads: {}, status });
     });

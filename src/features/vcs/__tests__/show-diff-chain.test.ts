@@ -55,7 +55,7 @@ beforeEach(() => {
   setContext("activeToolWindow", "");
   const files = [status("z.ts"), status("b.ts"), status("a.ts"), status("other.ts")];
   useVcs.setState({ root: "/repo", roots: ["/repo"], status: files, byPath: new Map(files.map((f) => [f.path, f])) });
-  useCommit.setState({ groupByDir: false, selection: [] });
+  useCommit.setState({ groupByDir: false, groupByStaging: false, selection: [] });
   const state = initialChangelists();
   state.lists.push({ id: "other", name: "Other", comment: "" });
   state.files = { "other.ts": "other" };

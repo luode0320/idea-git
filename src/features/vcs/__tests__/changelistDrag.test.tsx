@@ -39,7 +39,7 @@ describe("dragging a change-list folder onto another change list", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    useCommit.setState({ groupByDir: false, checks: new Map(), selection: [] });
+    useCommit.setState({ groupByDir: false, groupByStaging: false, checks: new Map(), selection: [] });
     useChangelists.setState({
       state: {
         ...initialChangelists(),

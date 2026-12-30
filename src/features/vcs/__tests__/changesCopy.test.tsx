@@ -11,6 +11,7 @@ vi.mock("@/platform/ipc", async (importOriginal) => {
 });
 
 import { ChangesTree, copyChangePaths, nodeMenu } from "../CommitView";
+import { useCommit } from "../commitStore";
 import { useVcs } from "../store";
 
 const file = (rel: string, unstaged: FileStatus["unstaged"] = "modified"): ChangeNode => {
@@ -27,6 +28,7 @@ const writeText = vi.hoisted(() => vi.fn());
 
 describe("Copy in the changes tree (#1877)", () => {
   beforeEach(() => {
+    useCommit.setState({ showUnversionedSeparately: true });
     usePlatform.setState({ os: "macos" });
     writeText.mockClear();
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });

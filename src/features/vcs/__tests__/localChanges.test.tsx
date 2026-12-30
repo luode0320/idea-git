@@ -47,7 +47,7 @@ describe("Local Changes diff preview (#710)", () => {
     modal(true);
     openInput.mockClear();
     openFile.mockClear();
-    useCommit.setState({ diffPreview: true, selection: [] });
+    useCommit.setState({ diffPreview: true, groupByStaging: false, selection: [] });
     useVcs.setState({ root: "/p", repo: "/p", roots: ["/p"], status: [] });
     useToolWindowLayout.setState({ placements: {} });
   });
@@ -174,7 +174,13 @@ describe("Changes tree diffs follow the commit interface setting (#1863)", () =>
     openInput.mockClear();
     openFile.mockClear();
     openDiffDialog.mockClear();
-    useCommit.setState({ diffPreview: false, selection: [], checks: new Map(), groupByDir: false });
+    useCommit.setState({
+      diffPreview: false,
+      selection: [],
+      checks: new Map(),
+      groupByDir: false,
+      showUnversionedSeparately: true,
+    });
     useVcs.setState({ available: true, root: "/p", repo: "/p", roots: ["/p"], status: [file] });
     useToolWindowLayout.setState({ placements: {} });
   });

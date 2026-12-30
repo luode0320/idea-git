@@ -13,6 +13,17 @@ describe("Commit tool window grouping defaults", () => {
     expect((await freshCommitStore()).groupByDir).toBe(true);
   });
 
+  it("groups changes by staging state by default", async () => {
+    expect((await freshCommitStore()).groupByStaging).toBe(true);
+  });
+
+  it("keeps a Staging State choice the user already stored", async () => {
+    localStorage.setItem("gitidea.vcs.groupByStaging", "false");
+    expect((await freshCommitStore()).groupByStaging).toBe(false);
+    localStorage.setItem("gitidea.vcs.groupByStaging", "true");
+    expect((await freshCommitStore()).groupByStaging).toBe(true);
+  });
+
   it("keeps a Directory choice the user already stored", async () => {
     localStorage.setItem("gitidea.vcs.groupByDir", "false");
     expect((await freshCommitStore()).groupByDir).toBe(false);

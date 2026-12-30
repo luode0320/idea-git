@@ -116,10 +116,10 @@ export const useCommit = create<CommitState>(() => ({
   ...DEFAULT_COMMIT_AUTHOR,
   runHooks: true,
   groupByDir: readBool("gitidea.vcs.groupByDir", true),
-  groupByStaging: readBool("gitidea.vcs.groupByStaging", false),
+  groupByStaging: readBool("gitidea.vcs.groupByStaging", true),
   groupByRepo: readBool("gitidea.vcs.groupByRepo", true),
   groupByModule: readBool("gitidea.vcs.groupByModule", false),
-  showUnversionedSeparately: readBool("gitidea.vcs.showUnversionedSeparately", true),
+  showUnversionedSeparately: readBool("gitidea.vcs.showUnversionedSeparately", false),
   // IDEA's staging tree lists untracked files under Unstaged.
   showUnversionedSeparatelyStaging: readBool("gitidea.vcs.showUnversionedSeparately.staging", false),
   ignoredVisibility: new Map(),

@@ -64,7 +64,13 @@ function choose(name: string) {
 
 beforeEach(() => {
   localStorage.clear();
-  useCommit.setState({ groupByDir: false, checks: new Map(), selection: [], dialogList: null });
+  useCommit.setState({
+    groupByDir: false,
+    showUnversionedSeparately: true,
+    checks: new Map(),
+    selection: [],
+    dialogList: null,
+  });
 });
 
 describe.each(["git", "subversion"] as const)("the Commit Changes dialog in a %s project", (kind) => {

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
-struct Fixture {
+pub(crate) struct Fixture {
     tmp: tempfile::TempDir,
     dir: PathBuf,
 }
@@ -48,7 +48,7 @@ fn configure(dir: &Path) {
 }
 
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("work");
         std::fs::create_dir(&dir).unwrap();
@@ -57,7 +57,7 @@ impl Fixture {
         Fixture { tmp, dir }
     }
     /// A bare `origin` plus this clone with `a.txt` committed and pushed on main.
-    fn with_origin() -> (Self, PathBuf) {
+    pub(crate) fn with_origin() -> (Self, PathBuf) {
         let fx = Fixture::new();
         let bare = fx.tmp.path().join("origin.git");
         git_in(fx.tmp.path(), &["init", "-q", "--bare", bare.to_str().unwrap()]);
@@ -69,7 +69,7 @@ impl Fixture {
         (fx, bare)
     }
     /// Another clone of `bare` that commits `rel` and pushes main.
-    fn push_from_other(&self, bare: &Path, rel: &str, content: &str) {
+    pub(crate) fn push_from_other(&self, bare: &Path, rel: &str, content: &str) {
         // Named by a hash of `rel`: a long `rel` repeated in the folder name would push the clone's
         // paths past Windows' 260-char `MAX_PATH`, which Git for Windows enforces.
         let key = {
@@ -91,10 +91,10 @@ impl Fixture {
         git_in(&other, &["commit", "-q", "-m", &format!("remote {rel}")]);
         git_in(&other, &["push", "-q", "origin", "main"]);
     }
-    fn git(&self, args: &[&str]) -> String {
+    pub(crate) fn git(&self, args: &[&str]) -> String {
         git_in(&self.dir, args)
     }
-    fn write(&self, rel: &str, content: &str) {
+    pub(crate) fn write(&self, rel: &str, content: &str) {
         let p = self.dir.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, content).unwrap();
@@ -105,7 +105,7 @@ impl Fixture {
     fn exists(&self, rel: &str) -> bool {
         self.dir.join(rel).exists()
     }
-    fn commit_all(&self, msg: &str) -> String {
+    pub(crate) fn commit_all(&self, msg: &str) -> String {
         self.git(&["add", "-A"]);
         self.git(&["commit", "-q", "-m", msg]);
         self.head()
@@ -117,12 +117,12 @@ impl Fixture {
         self.git(&["log", "--format=%s"]).lines().map(str::to_string).collect()
     }
     /// The repository of a trusted project.
-    fn repo(&self) -> Repo {
+    pub(crate) fn repo(&self) -> Repo {
         let repo = Repo::discover(&self.dir).unwrap().expect("repository found");
         repo.set_execution_allowed(true);
         repo
     }
-    fn path(&self, rel: &str) -> PathBuf {
+    pub(crate) fn path(&self, rel: &str) -> PathBuf {
         self.dir.join(rel)
     }
 }

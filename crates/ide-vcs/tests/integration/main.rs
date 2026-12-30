@@ -12,6 +12,7 @@ mod log_lock;
 mod log_projection;
 mod log_shape;
 mod partial_clone;
+mod pull_replay;
 mod repo;
 mod stash_paths;
 mod submodule_update;

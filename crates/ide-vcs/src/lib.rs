@@ -1063,6 +1063,7 @@ pub use metadata_watch::MetadataWatch;
 mod ops;
 mod patch;
 mod preserve;
+mod pull_replay;
 mod push_preview;
 mod push_report;
 mod rebase_editor;
@@ -1105,6 +1106,7 @@ pub use patch::{
     MappedPatch, PatchDirectoryMatches, PatchDirectoryScope, PatchPathMapping, PatchPlacement, ProjectPatch,
     discover_patch_directories, rebase_patch,
 };
+pub use pull_replay::{PullReplayBlocker, PullReplayInspection, ReplayCommit};
 pub use push_preview::{DefaultPushTarget, PushInspection, PushSelection, PushTargetChoices, PushTargetState};
 pub use rebase_editor::{
     RebaseEdit, RebaseEditKind, RebaseEditorOperation, RebaseEditorReply, RebaseFixupMessage, RebaseTodoRow,

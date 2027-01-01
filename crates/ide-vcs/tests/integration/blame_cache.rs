@@ -206,28 +206,7 @@ fn concurrent_requests_for_the_same_file_share_one_git_blame() {
     assert_eq!(fx.blames(), 1);
 }
 
-#[test]
-fn a_request_for_a_newer_head_cancels_the_running_blame() {
-    let fx = Fixture::new();
-    fx.commit("a.txt", "one\n", "first");
-    let repo = std::sync::Arc::new(fx.repo());
-    let path = fx.dir.join("a.txt");
-    std::fs::write(&fx.slow, "").unwrap();
-    let start = Instant::now();
-    let stale = {
-        let (repo, path) = (repo.clone(), path.clone());
-        std::thread::spawn(move || commits(&repo, &path, Some("one\ntwo\n")))
-    };
-    while fx.blames() == 0 {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    let second = fx.commit("a.txt", "one\ntwo\n", "second");
-    let first = git(&fx.dir, &["rev-parse", "HEAD~"]);
-    assert_eq!(commits(&repo, &path, Some("one\ntwo\n")), [first.as_str(), second.as_str()]);
-    // The first caller gets the blame of the HEAD it now has, without waiting out the stale one.
-    assert_eq!(stale.join().unwrap(), [first.as_str(), second.as_str()]);
-    assert!(start.elapsed() < Duration::from_secs(4), "{:?}", start.elapsed());
-}
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/crates/ide-vcs/tests/integration/blame_cache/newer_head.rs"));
 
 #[test]
 fn the_merge_views_revisions_of_one_file_do_not_cancel_each_other() {

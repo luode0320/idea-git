@@ -19,6 +19,7 @@ import {
 } from "./ipc";
 import { isClientSetting, overlayClientSettings } from "./clientSettings";
 import { confirmProjectTrust } from "./projectTrust";
+import { tx } from "./i18n";
 import { basename, useProject } from "./project";
 
 export type { RemoteProgress, RemoteProject, RemoteSession };
@@ -114,6 +115,12 @@ const route: InvokeRoute = (cmd, args, options) => {
       return result;
     });
   }
+  // 重放命令只能操作远程仓库，旧主机不支持时绝不能回退到本机。
+  if (cmd.startsWith("vcs_pull_replay_") && !routed.has(cmd)) {
+    return Promise.reject(
+      new Error(tx("The remote host does not support pull replay. Upgrade the host and reconnect.")),
+    );
+  }
   const destination = remoteRouting(cmd, args, routed);
   if (cmd === "settings_set") {
     const setting = args as { scope: string; key: string; value: string };
@@ -154,6 +161,11 @@ export function disableRemote() {
 
 export function isRemoteWindow(): boolean {
   return useRemote.getState().session !== null;
+}
+
+export function supportsRemoteCommand(command: string): boolean {
+  const session = useRemote.getState().session;
+  return !session || session.commands.includes(command);
 }
 
 /** Whether `path` is the project folder of this window's remote session. */

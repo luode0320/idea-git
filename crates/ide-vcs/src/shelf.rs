@@ -822,6 +822,7 @@ pub(crate) fn materialize_snapshot(r: &Repo, shelf: &Path, id: &str) -> IdeResul
 
 /// Restores `files` to HEAD in both index and working tree; files absent from HEAD are removed.
 fn revert_files(r: &Repo, files: &[crate::ChangedFile]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let has_head = r.has_head()?;
     let (in_head, new): (Vec<_>, Vec<_>) = files.iter().partition(|f| has_head && f.kind != ChangeKind::Added);
     let paths = |files: &[&crate::ChangedFile]| -> Vec<String> { files.iter().map(|f| f.path.clone()).collect() };

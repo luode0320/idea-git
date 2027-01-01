@@ -55,6 +55,13 @@ afterEach(() => {
 });
 
 describe("remote client settings", () => {
+  it("rejects unsupported pull replay without invoking the local backend", async () => {
+    await expect(call(commands.vcsPullReplayState("/remote"))).rejects.toThrow(
+      "The remote host does not support pull replay",
+    );
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it.each([...CLIENT_SETTINGS_KEYS, "appearance.locale", "customKeymaps.mine", "keymapOverrides.editor.copy"])(
     "keeps %s writes local in either scope",
     (key) => {

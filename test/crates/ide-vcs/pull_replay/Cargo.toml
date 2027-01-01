@@ -1,0 +1,12 @@
+[package]
+name = "pull-replay-regression"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dev-dependencies]
+ide-vcs = { path = "../../../../crates/ide-vcs" }
+ide-core = { path = "../../../../crates/ide-core" }
+tempfile = "3"
+encoding_rs = "0.8"

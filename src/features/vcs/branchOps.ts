@@ -56,6 +56,7 @@ import { branchRebaseRoots, runBranchRebases, type PlannedRebase } from "./branc
 import { splitTracked } from "./pushTarget";
 import { chooseRevision } from "./RevisionChooser";
 import { branchRepositoryRoots } from "./repoBranches";
+import { startPullReplay } from "./pullReplay";
 
 /** Recent branches are kept per repository (unset: the selected one), like IDEA's per-repository reflog. */
 const recentKey = (repo?: string | null) => `gitidea.vcs.recentBranches:${repo ?? currentRepoRoot() ?? ""}`;
@@ -1458,6 +1459,33 @@ export async function updateBranches(targets: readonly BranchUpdateTarget[]) {
     const names = byRepo.get(repo) ?? new Set<string>();
     names.add(branch.name);
     byRepo.set(repo, names);
+  }
+  if (!targets.length) return;
+  if (workflowSettings().vcs.git.updateMethod === "replay") {
+    const selected = [...byRepo];
+    if (targets.some(({ branch }) => !branch || branch.remote) || selected.length !== 1 || selected[0]![1].size !== 1) {
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        title: tx("Pull replay requires one selected local branch in one repository"),
+      });
+      return;
+    }
+    const [repo, names] = selected[0]!;
+    const branch = [...names][0]!;
+    const info = await call(commands.vcsBranchInfo(repo)).catch(() => null);
+    if (useProject.getState().project !== project) return;
+    if (!info || info.head !== branch || (!info.upstream && !info.upstreamTracking)) {
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        title: tx("Pull replay requires the selected branch to be checked out and have an upstream"),
+      });
+      return;
+    }
+    // 快照再次核对分支，防止选择后切换到其他分支。
+    await startPullReplay(repo, undefined, undefined, branch);
+    return;
   }
   if (!byRepo.size) return;
   const heads = await Promise.all(

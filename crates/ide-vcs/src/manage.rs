@@ -279,6 +279,7 @@ impl Repo {
     /// Merges `branches` into the current branch (Git › Merge…).
     pub fn merge_with(&self, branches: &[String], options: &MergeOptions) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let args = merge_args(branches, options)?;
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         crate::preserve::around(self, "Local changes saved before merge", || run(self.root(), &args, None).map(|_| ()))
@@ -305,6 +306,7 @@ impl Repo {
     /// Rebases the chosen branch or HEAD. Without an upstream, rebases from the root.
     pub fn rebase_with(&self, upstream: Option<&str>, options: &RebaseOptions) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let args = rebase_args(upstream, options)?;
         self.validate_rebase(options)?;
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -335,6 +337,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let args = pull_args(remote, branches, rebase, options)?;
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         crate::preserve::around(self, "Local changes saved before update", || {
@@ -345,6 +348,7 @@ impl Repo {
     /// Manage Remotes: adds, removes or edits a remote.
     pub fn edit_remote(&self, edit: &RemoteEdit) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         match edit {
             RemoteEdit::Add { name, url } => {
                 let (name, url) = (arg(name, "remote name")?, arg(url, "URL")?);
@@ -411,6 +415,9 @@ impl Repo {
     /// is replaced (Git would move the worktree inside it); any other existing `to` is refused.
     pub fn move_worktree(&self, path: &Path, to: &Path) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let target = if path.is_absolute() { path.to_path_buf() } else { self.root().join(path) };
+        let target_repo = Self::discover(&target)?;
+        let _replay_lock = target_repo.as_ref().map(crate::pull_replay::reject_pending).transpose()?;
         if std::fs::symlink_metadata(to).is_ok() {
             let empty_dir = to.is_dir() && std::fs::read_dir(to).is_ok_and(|mut d| d.next().is_none());
             if !empty_dir {
@@ -424,6 +431,9 @@ impl Repo {
 
     pub fn remove_worktree(&self, path: &Path, force: bool) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let target = if path.is_absolute() { path.to_path_buf() } else { self.root().join(path) };
+        let target_repo = Self::discover(&target)?;
+        let _replay_lock = target_repo.as_ref().map(crate::pull_replay::reject_pending).transpose()?;
         let path = path.to_string_lossy().into_owned();
         let mut args = vec!["worktree", "remove"];
         if force {

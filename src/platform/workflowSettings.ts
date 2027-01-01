@@ -16,7 +16,7 @@ import { usePlatform } from "./platformInfo";
 import { useProject } from "./project";
 import { DEFAULT_REMOTE, validateRemote, type RemoteSettings } from "./remoteSettings";
 
-export type UpdateMethod = "merge" | "rebase";
+export type UpdateMethod = "merge" | "rebase" | "replay";
 export type IncomingCheck = "auto" | "always" | "check" | "never";
 export type BuildToolWindowWhen = "always" | "onError" | "never";
 export type VcsConfirm = "ask" | "silently" | "never";
@@ -541,7 +541,7 @@ export function validateVcs(raw: unknown): VcsSettingsValid {
       syncBranchOperations: bool(g.syncBranchOperations, d.git.syncBranchOperations),
       executable: text(g.executable, d.git.executable).trim(),
       cloneSubmodules: bool(g.cloneSubmodules, d.git.cloneSubmodules),
-      updateMethod: oneOf(g.updateMethod, ["merge", "rebase"] as const, d.git.updateMethod),
+      updateMethod: oneOf(g.updateMethod, ["merge", "rebase", "replay"] as const, d.git.updateMethod),
       saveChangesPolicy: oneOf(g.saveChangesPolicy, ["shelve", "stash"] as const, d.git.saveChangesPolicy),
       autoUpdateOnPushRejected: bool(g.autoUpdateOnPushRejected, d.git.autoUpdateOnPushRejected),
       warnCrlf: bool(g.warnCrlf, d.git.warnCrlf),

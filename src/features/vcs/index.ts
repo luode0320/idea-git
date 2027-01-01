@@ -98,6 +98,7 @@ import { installRootSync } from "./rootSync";
 import { tx } from "@/platform/i18n";
 import { call, commands, nextRequestId } from "@/platform/ipc";
 import { openExternalUrl } from "@/platform/openUrl";
+import { supportsRemoteCommand } from "@/platform/remote";
 import { useProject } from "@/platform/project";
 import { openOnRemoteActions, registerOpenOnRemote } from "./openOnRemote";
 import { copyBranchNameActions } from "./copyBranchName";
@@ -105,13 +106,18 @@ import { copyRepositoryPathActions, registerCopyRepositoryPath } from "./copyRep
 import { activateSettingsPages } from "./settingsPages";
 import { registerStagedEditor } from "./StagedEditor";
 
-/** The Resolve/Continue/Abort buttons exist in the title bar only while there is something to resolve. */
+/** The Resolve/Continue/Abort/Recover buttons exist in the title bar only while there is something to resolve. */
 function trackMergeRebaseItem(): () => void {
   let dispose: (() => void) | null = null;
+  let replayRepo: string | null = null;
+  let checking = false;
+  let retry = false;
+  let disposed = false;
   const sync = () => {
     const s = useVcs.getState();
+    const replay = replayRepo !== null && replayRepo === currentRepoRoot();
     const needed =
-      s.available && (!!inProgress(s.branch?.operation) || s.status.some((f) => f.unstaged === "conflicted"));
+      s.available && (!!inProgress(s.branch?.operation) || s.status.some((f) => f.unstaged === "conflicted") || replay);
     if (needed && !dispose) {
       dispose = registerTitleItem({
         id: "vcs.mergeRebase",
@@ -126,9 +132,51 @@ function trackMergeRebaseItem(): () => void {
       dispose = null;
     }
   };
-  sync();
-  const unsub = useVcs.subscribe(sync);
+  // 手动恢复可能发生在 Git 操作已结束、冲突已解决时，标题项需按持久化的重放状态保留。
+  const checkReplay = async () => {
+    if (disposed) return;
+    const s = useVcs.getState();
+    const repo = s.available ? currentRepoRoot() : null;
+    if (!repo || !supportsRemoteCommand("vcs_pull_replay_state")) {
+      if (replayRepo !== null) {
+        replayRepo = null;
+        sync();
+      }
+      return;
+    }
+    if (checking) {
+      retry = true;
+      return;
+    }
+    checking = true;
+    try {
+      const state = await call(commands.vcsPullReplayState(repo));
+      if (disposed) return;
+      const next = currentRepoRoot() === repo && state ? repo : null;
+      if (next !== replayRepo) {
+        replayRepo = next;
+        sync();
+      }
+    } catch {
+      if (!disposed && replayRepo === repo) {
+        replayRepo = null;
+        sync();
+      }
+    } finally {
+      checking = false;
+      if (retry && !disposed) {
+        retry = false;
+        void checkReplay();
+      }
+    }
+  };
+  void checkReplay();
+  const unsub = useVcs.subscribe((s, prev) => {
+    sync();
+    if (s.available !== prev.available || s.repo !== prev.repo || s.version !== prev.version) void checkReplay();
+  });
   return () => {
+    disposed = true;
     unsub();
     dispose?.();
   };

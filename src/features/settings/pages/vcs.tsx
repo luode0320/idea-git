@@ -393,7 +393,7 @@ function PushDialogRows() {
 }
 
 function GitUpdateMethodRow() {
-  const [method, setMethod] = useSetting<"merge" | "rebase">("vcs.git.updateMethod");
+  const [method, setMethod] = useSetting<"merge" | "rebase" | "replay">("vcs.git.updateMethod");
   const name = useId();
   return (
     <div>
@@ -410,6 +410,12 @@ function GitUpdateMethodRow() {
             checked={method === "rebase"}
             onChange={() => setMethod("rebase")}
             label={<SearchLabel text="Rebase" />}
+          />
+          <Radio
+            name={name}
+            checked={method === "replay"}
+            onChange={() => setMethod("replay")}
+            label={<SearchLabel text="Replay local commits" />}
           />
         </div>
       </Row>

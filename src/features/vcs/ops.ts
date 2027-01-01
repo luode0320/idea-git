@@ -144,7 +144,7 @@ export async function runOp<T>(title: string, fn: () => Promise<T>, opts: OpOpti
 }
 
 /** Saves all documents so git sees the editor contents. */
-export async function saveAll() {
+export async function saveAll(options?: { strict?: boolean }) {
   try {
     await saveDiffWindows();
   } catch (error) {
@@ -156,9 +156,12 @@ export async function saveAll() {
     throw error;
   }
   try {
-    await maybeEditorService()?.saveAll();
-  } catch {
-    // Saving is best effort; git then works on what is on disk.
+    const editor = maybeEditorService();
+    if (options?.strict && !editor) throw new Error(tx("Editor service unavailable"));
+    await editor?.saveAll();
+  } catch (error) {
+    if (options?.strict) throw error;
+    // 默认保留既有的尽力保存行为，重放则必须停止。
   }
   await flushChangelists();
 }
@@ -897,8 +900,10 @@ export async function runGitOperationWith(
   description: string | null,
   opts: GitOperationOptions,
   invoke: (context: GitOperationContext) => Promise<RewrittenCommit | null>,
+  alreadySaved = false,
+  isCurrent?: () => boolean,
 ): Promise<boolean> {
-  if (!useVcs.getState().remoteBusy) await saveAll();
+  if (!alreadySaved && !useVcs.getState().remoteBusy) await saveAll();
   if (useVcs.getState().remoteBusy) {
     notify({ level: "warning", title: "Another Git operation is in progress" });
     return false;
@@ -908,6 +913,10 @@ export async function runGitOperationWith(
   const progress = tx(opts.progress);
   const project = useProject.getState().project;
   useVcs.setState({ remoteBusy: progress });
+  let ownsLock = true;
+  const unsubscribe = useVcs.subscribe((state) => {
+    if (state.remoteBusy !== progress) ownsLock = false;
+  });
   let cancelRequested = false;
   const cancel = () => {
     cancelRequested = true;
@@ -940,7 +949,11 @@ export async function runGitOperationWith(
   try {
     const incoming = cancelIncomingCheck();
     if (incoming) await incoming;
-    if (cancelRequested || useProject.getState().project !== project)
+    if (isCurrent && !isCurrent()) {
+      notifications().expire?.("vcs.operation");
+      return false;
+    }
+    if (cancelRequested || (!isCurrent && useProject.getState().project !== project))
       throw new IpcError({ kind: "cancelled", message: "cancelled" });
     const rewrite = await invoke({ request, output, cancelled: () => cancelRequested });
     let success = opts.success;
@@ -973,8 +986,11 @@ export async function runGitOperationWith(
     return false;
   } finally {
     task(null, true);
-    activeRemote = null;
-    useVcs.setState({ remoteBusy: null });
+    unsubscribe();
+    if (activeRemote?.taskId === taskId) {
+      activeRemote = null;
+      if (ownsLock) useVcs.setState({ remoteBusy: null });
+    }
     void refreshNow();
   }
 }

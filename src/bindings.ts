@@ -748,6 +748,25 @@ export const commands = {
 	/**  Network operation; progress lines stream through `on_output`. Cancellable. */
 	vcsProjectUpdatePlan: (roots: (string | null)[]) => typedError<ProjectUpdateTarget[], IdeError>(__TAURI_INVOKE("vcs_project_update_plan", { roots })),
 	vcsPruneWorktrees: (repo: string | null) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_prune_worktrees", { repo })),
+	vcsPullReplayAbort: (repo: string | null, request: RequestId, discardConflictEdits: boolean, onOutput: Channel<string>) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_pull_replay_abort", { repo, request, discardConflictEdits, onOutput })),
+	vcsPullReplayContinue: (repo: string | null, request: RequestId, onOutput: Channel<string>) => typedError<PullReplayOutcome_Serialize, IdeError>(__TAURI_INVOKE("vcs_pull_replay_continue", { repo, request, onOutput })),
+	/**  只读检查本地远程跟踪引用，不执行 fetch。 */
+	vcsPullReplayPreflight: (repo: string | null) => typedError<PullReplayInspection, IdeError>(__TAURI_INVOKE("vcs_pull_replay_preflight", { repo })),
+	vcsPullReplayRecover: (repo: string | null) => typedError<null, IdeError>(__TAURI_INVOKE("vcs_pull_replay_recover", { repo })),
+	vcsPullReplaySnapshot: (repo: string | null) => typedError<PullReplaySnapshot_Serialize, IdeError>(__TAURI_INVOKE("vcs_pull_replay_snapshot", { repo })),
+	vcsPullReplayStart: (repo: string | null, request: RequestId, snapshot: PullReplaySnapshot_Deserialize, confirmed: boolean, onOutput: Channel<string>) => typedError<PullReplayOutcome_Serialize, IdeError>(__TAURI_INVOKE("vcs_pull_replay_start", { repo, request, snapshot, confirmed, onOutput })),
+	vcsPullReplayState: (repo: string | null) => typedError<{
+	snapshot: PullReplaySnapshot_Serialize,
+	backupRef: string,
+	savedMarker: string | null,
+	restoreTip: string | null,
+	pauseCommit: string | null,
+	pauseHead: string | null,
+	pauseIndexHash: string | null,
+	pauseConflicts: number[][],
+	emptyAction: EmptyCherryPickAction,
+	phase: PullReplayPhase,
+} | null, IdeError>(__TAURI_INVOKE("vcs_pull_replay_state", { repo })),
 	/**  Resolves the push source and the configured destination for each remote. */
 	vcsPushTargetChoices: (repo: string | null, request: RequestId, branch: string | null, revision: string | null) => typedError<PushTargetChoices, IdeError>(__TAURI_INVOKE("vcs_push_target_choices", { repo, request, branch, revision })),
 	/**  Reads a patch without normalizing its hunk line endings. */
@@ -6416,6 +6435,76 @@ export type ProxySettings = {
 	password?: string,
 };
 
+/**  A condition that prevents the replay before any reference or file is changed. */
+export type PullReplayBlocker = { kind: "detachedHead" } | { kind: "noUpstream" } | { kind: "operationInProgress"; operation: string } | { kind: "unmergedPaths"; paths: string[] } | { kind: "mergeCommit"; commits: string[] } | { kind: "untrackedFiles"; paths: string[] } | { kind: "savedChangesPending" } | { kind: "replayBackupPending" } | { kind: "submodulesPresent" } | { kind: "isSubmodule" };
+
+/**  What a pull replay preflight found; it never runs fetch or writes repository state. */
+export type PullReplayInspection = {
+	branch: string | null,
+	upstream: string | null,
+	localTip: string | null,
+	upstreamTip: string | null,
+	ahead: number,
+	behind: number,
+	localCommits: ReplayCommit[],
+	upstreamCommits: number,
+	blockers: PullReplayBlocker[],
+};
+
+export type PullReplayOutcome = PullReplayOutcome_Serialize | PullReplayOutcome_Deserialize;
+
+export type PullReplayOutcome_Deserialize = ({ kind: "completed" }) & { conflicts?: never; state?: never } | { kind: "paused"; state: PullReplayState_Deserialize; conflicts: string[] };
+
+export type PullReplayOutcome_Serialize = ({ kind: "completed" }) & { conflicts?: never; state?: never } | { kind: "paused"; state: PullReplayState_Serialize; conflicts: string[] };
+
+export type PullReplayPhase = "preparing" | "saving" | "saved" | "moving" | "movingBack" | "picking" | "restoring" | "restoreConflicts" | "finalizing";
+
+export type PullReplaySnapshot = PullReplaySnapshot_Serialize | PullReplaySnapshot_Deserialize;
+
+export type PullReplaySnapshot_Deserialize = {
+	inspection: PullReplayInspection,
+	remote?: string | null,
+	merge?: string | null,
+	trackingRef?: string | null,
+	worktreeFingerprint: string,
+};
+
+export type PullReplaySnapshot_Serialize = {
+	inspection: PullReplayInspection,
+	remote?: string | null,
+	merge?: string | null,
+	trackingRef?: string | null,
+	worktreeFingerprint: string,
+};
+
+export type PullReplayState = PullReplayState_Serialize | PullReplayState_Deserialize;
+
+export type PullReplayState_Deserialize = {
+	snapshot: PullReplaySnapshot_Deserialize,
+	backupRef: string,
+	savedMarker: string | null,
+	restoreTip?: string | null,
+	pauseCommit?: string | null,
+	pauseHead?: string | null,
+	pauseIndexHash?: string | null,
+	pauseConflicts?: number[][],
+	emptyAction?: EmptyCherryPickAction,
+	phase: PullReplayPhase,
+};
+
+export type PullReplayState_Serialize = {
+	snapshot: PullReplaySnapshot_Serialize,
+	backupRef: string,
+	savedMarker: string | null,
+	restoreTip: string | null,
+	pauseCommit: string | null,
+	pauseHead: string | null,
+	pauseIndexHash: string | null,
+	pauseConflicts: number[][],
+	emptyAction: EmptyCherryPickAction,
+	phase: PullReplayPhase,
+};
+
 /**
  *  The two tips shown in the rejected-push dialog. A retry must use this lease
  *  even if a fetch advances the remote-tracking branch while the dialog is open.
@@ -6869,6 +6958,12 @@ export type ReplaceTarget = {
 	 *  replaced usages) when every other match in the file is replaced.
 	 */
 	skip?: Pos[] | null,
+};
+
+/**  One local commit that a replay would apply on top of the updated upstream tip. */
+export type ReplayCommit = {
+	id: string,
+	subject: string,
 };
 
 export type RepositoryComparison = {

@@ -1106,7 +1106,10 @@ pub use patch::{
     MappedPatch, PatchDirectoryMatches, PatchDirectoryScope, PatchPathMapping, PatchPlacement, ProjectPatch,
     discover_patch_directories, rebase_patch,
 };
-pub use pull_replay::{PullReplayBlocker, PullReplayInspection, ReplayCommit};
+pub use pull_replay::{
+    PullReplayBlocker, PullReplayInspection, PullReplayOutcome, PullReplayPhase, PullReplaySnapshot, PullReplayState,
+    ReplayCommit,
+};
 pub use push_preview::{DefaultPushTarget, PushInspection, PushSelection, PushTargetChoices, PushTargetState};
 pub use rebase_editor::{
     RebaseEdit, RebaseEditKind, RebaseEditorOperation, RebaseEditorReply, RebaseFixupMessage, RebaseTodoRow,
@@ -1243,6 +1246,10 @@ impl Repo {
     /// Restores this batch's pending Shelf after its repository commands have returned.
     pub fn finish_shelf_batch(&self, batch: &str) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::mutation_lock(self)?;
+        if pull_replay::has_replay_state(self) {
+            return Err(IdeError::invalid("Pull replay has pending saved changes"));
+        }
         preserve::finish_batch(self, batch)
     }
 
@@ -1255,6 +1262,10 @@ impl Repo {
     /// 恢复 Git 操作前保存、尚未恢复的本地改动；返回是否有改动被恢复。
     pub fn restore_saved_changes(&self) -> IdeResult<bool> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::mutation_lock(self)?;
+        if pull_replay::has_replay_state(self) {
+            return Err(IdeError::invalid("Pull replay has pending saved changes"));
+        }
         preserve::restore_manual(self)
     }
 
@@ -1332,7 +1343,8 @@ impl Repo {
     /// Merge / rebase / cherry-pick… in progress (cheap: no ref walking).
     pub fn operation(&self) -> IdeResult<Option<String>> {
         let _scope = self.execution_scope();
-        Ok(refs::operation(&self.gix()?))
+        let operation = refs::operation(&self.gix()?);
+        Ok(operation.or_else(|| pull_replay::blocks_restore(self).then(|| "pull-replay".to_owned())))
     }
     /// Whether Git is running an interactive rebase in this worktree.
     pub fn is_interactive_rebase(&self) -> bool {
@@ -2061,6 +2073,7 @@ impl Repo {
     /// before and after.
     pub fn reword(&self, commit: &str, message: &str) -> IdeResult<HeadChange> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         commit_rewrite::reword(self, commit, message)
     }
 
@@ -2073,6 +2086,7 @@ impl Repo {
         message: &str,
     ) -> IdeResult<RewrittenCommit> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         commit_rewrite::extract(self, commit, expected_head, paths, message)
     }
 
@@ -2086,6 +2100,7 @@ impl Repo {
         out: &dyn Fn(String),
     ) -> IdeResult<RewrittenCommit> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         commit_rewrite::drop_changes(self, commit, expected_head, paths, cancel, out)
     }
 
@@ -2163,6 +2178,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<HistoryTip> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::rebase_branch(self, plan, cancel, on_output)
     }
     /// Rebases the selected branch onto the original HEAD and leaves it checked out.
@@ -2173,6 +2189,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<HistoryTip> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::checkout_rebase(self, plan, cancel, on_output)
     }
     /// `paths` (absolute) stashes only those files; empty stashes the whole working tree.
@@ -2185,12 +2202,14 @@ impl Repo {
         paths: &[PathBuf],
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let _stash_lock = write::lock_stashes(self)?;
         write::stash_push(self, message, include_untracked, keep_index, paths)
     }
     /// `reinstate_index`: also restore what was staged when the stash was made.
     pub fn stash_apply(&self, index: u32, pop: bool, reinstate_index: bool) -> IdeResult<StashApplyOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let _stash_lock = write::lock_stashes(self)?;
         write::stash_apply(self, &format!("stash@{{{index}}}"), pop, reinstate_index)
     }
@@ -2198,6 +2217,7 @@ impl Repo {
     /// stash there (index included) and drops it.
     pub fn stash_branch(&self, index: u32, branch: &str) -> IdeResult<StashApplyOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let _stash_lock = write::lock_stashes(self)?;
         write::stash_branch(self, &format!("stash@{{{index}}}"), branch)
     }
@@ -2210,22 +2230,26 @@ impl Repo {
         branch: Option<&str>,
     ) -> IdeResult<StashApplyResult> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::unstash_selected(self, stash, pop, reinstate_index, branch)
     }
     /// Removes `stash@{index}` without applying it.
     pub fn stash_drop(&self, index: u32) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let _stash_lock = write::lock_stashes(self)?;
         write::stash_drop(self, index)
     }
     /// Removes the selected stash, returning the position from which it was removed.
     pub fn drop_selected_stash(&self, stash: &Stash) -> IdeResult<u32> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::drop_selected_stash(self, stash)
     }
     /// Removes the repository's stash reflog without changing the index or working files.
     pub fn stash_clear(&self) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let _stash_lock = write::lock_stashes(self)?;
         cli::run(self.root(), &["stash", "clear"], None).map(|_| ())
     }
@@ -2318,6 +2342,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let tag_config = remotes::pull_tag_config(self, tags)?;
         let mut args: Vec<&str> = tag_config.iter().flat_map(|entry| ["-c", entry.as_str()]).collect();
         let mode: &[&str] = if rebase { &["--rebase"] } else { &["--no-rebase", "--ff"] };
@@ -2377,6 +2402,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<PushReport> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::push(self, options, cancel, on_output)
     }
     /// Pushes the exact source and destination chosen in the Push dialog.
@@ -2389,6 +2415,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<PushReport> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::push_selected(self, selection, inspected, options, cancel, on_output)
     }
     /// Repeats a rejected push with the exact lease reviewed in the dialog.
@@ -2401,6 +2428,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<PushReport> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::force_push_rejected(self, divergence, tags, no_verify, cancel, on_output)
     }
     /// Whether the repository has an executable hook `name` (e.g. `pre-push`), wherever
@@ -2420,6 +2448,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::push_branch(
             self,
             branch,
@@ -2440,6 +2469,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<PushReport> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::push_branch(self, branch, options, cancel, on_output)
     }
     /// Update Project › Reset to the Remote Branch: the current branch is moved to its
@@ -2455,6 +2485,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         write::reset_to_upstream(self, tags, cancel, on_output)
     }
     /// Fast-forwards the requested branches to their upstreams, including branches
@@ -2498,6 +2529,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<u32> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::continue_op(self, stage, |args| {
             cherry_pick_plan::resume(self, args, None, empty_action, cancel, on_output)
         })
@@ -2512,6 +2544,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::finish_merge(self, branch, head, target, cancel, on_output)
     }
     pub fn abort_operation(&self, cancel: &CancellationToken, on_output: &dyn Fn(String)) -> IdeResult<()> {
@@ -2525,6 +2558,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::abort_op(self, expected, cancel, on_output)
     }
     /// Skips the current commit of a rebase / cherry-pick / revert.
@@ -2539,6 +2573,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<u32> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::skip_op(self, |args| cherry_pick_plan::resume(self, args, None, empty_action, cancel, on_output))
     }
     /// Cherry-picks `commits` in order (oldest first). Stops mid-way on conflicts.
@@ -2581,6 +2616,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<u32> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         cherry_pick_plan::start(self, commits, options, cancel, on_output)
     }
     /// Cherry-picks with local-change protection: reports blocked local changes or restore conflicts.
@@ -2593,6 +2629,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<CherryPickOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         cherry_pick_plan::outcome(self, commits, options, smart, cancel, on_output)
     }
     /// Read-only check: the tracked local changes a plain cherry-pick of `commits` is blocked by.
@@ -2607,6 +2644,7 @@ impl Repo {
     /// Reverts `commits` in order (newest first) with git's default messages.
     pub fn revert(&self, commits: &[String], cancel: &CancellationToken, on_output: &dyn Fn(String)) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::revert(self, commits, cancel, on_output)
     }
     /// Interactive rebase of `base..HEAD` (`None`: from the root) following `entries`,
@@ -2620,6 +2658,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::interactive_rebase(self, base, entries, cancel, on_output)
     }
     /// Moves the current branch to `commit` (`git reset --<mode>`).
@@ -2631,6 +2670,7 @@ impl Repo {
         on_output: &dyn Fn(String),
     ) -> IdeResult<()> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         ops::reset(self, commit, mode, cancel, on_output)
     }
     /// Creates tag `name` on `commit` (annotated when `message` is given).
@@ -2760,21 +2800,25 @@ impl Repo {
     /// Applies a patch to the working tree, 3-way merging when it does not apply cleanly.
     pub fn apply_patch(&self, patch: &str) -> IdeResult<ApplyOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         patch::apply_for_review(self, patch, "")
     }
     /// Applies the file sections with the selected destination paths.
     pub fn apply_selected_patch(&self, patch: &str, paths: &[String]) -> IdeResult<ApplyOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         patch::apply_selected(self, patch, paths)
     }
     /// Saves the changes of `paths` under `shelf_dir` and reverts them.
     pub fn shelve(&self, shelf_dir: &Path, name: &str, paths: &[PathBuf]) -> IdeResult<ShelvedChangeList> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         let rel = self.rel_paths(paths)?;
         shelf::shelve(self, shelf_dir, name, &rel)
     }
     pub fn unshelve(&self, shelf_dir: &Path, id: &str, remove: bool) -> IdeResult<ApplyOutcome> {
         let _scope = self.execution_scope();
+        let _replay_lock = pull_replay::reject_pending(self)?;
         shelf::unshelve(self, shelf_dir, id, remove)
     }
 

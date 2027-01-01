@@ -175,6 +175,7 @@ impl Repo {
         encoding: impl FnOnce(&[u8]) -> TextEncoding,
     ) -> IdeResult<String> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::allow_conflict_staging(self)?;
         let repo = self.gix()?;
         let path_to_index = repo.index_path();
         let lock =
@@ -212,6 +213,7 @@ impl Repo {
         encoding: impl Fn(&Path, &[u8]) -> TextEncoding,
     ) -> IdeResult<ApplyCommitReview> {
         let _scope = self.execution_scope();
+        let _replay_lock = crate::pull_replay::allow_conflict_staging(self)?;
         let repo = self.gix()?;
         let index_path = repo.index_path();
         let lock =

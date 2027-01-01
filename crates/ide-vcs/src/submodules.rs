@@ -4,7 +4,26 @@ use crate::{Repo, cli, preserve, repo::gx};
 use gix::bstr::{BStr, ByteSlice};
 use gix::index::entry::Stage;
 use ide_core::{CancellationToken, IdeError, IdeResult};
+use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
+
+fn ensure_recursive_replay_safe(
+    repo: &Repo,
+    visited: &mut HashSet<PathBuf>,
+    guards: &mut Vec<crate::pull_replay::StagingLock>,
+) -> IdeResult<()> {
+    if !visited.insert(dunce::canonicalize(repo.root())?) {
+        return Err(IdeError::invalid("A submodule checkout is repeated while checking pull replay state"));
+    }
+    guards.push(crate::pull_replay::reject_pending(repo)?);
+    for path in repo.initialized_submodules()? {
+        let child = Repo::discover(&path)?.filter(|child| child.root() == path).ok_or_else(|| {
+            IdeError::invalid(format!("Cannot inspect submodule pull replay state at {}", path.display()))
+        })?;
+        ensure_recursive_replay_safe(&child, visited, guards)?;
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +97,7 @@ impl Repo {
         if !crate::execution_allowed() {
             return Err(IdeError::invalid("Submodule initialization requires a trusted project"));
         }
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let paths: Vec<String> =
             self.uninitialized_submodules()?.iter().map(|path| ide_core::ipc_path::to_ipc(path)).collect();
         if paths.is_empty() {
@@ -95,6 +115,8 @@ impl Repo {
         if !crate::execution_allowed() {
             return Err(IdeError::invalid("Submodule sync requires a trusted project"));
         }
+        let mut replay_guards = Vec::new();
+        ensure_recursive_replay_safe(self, &mut HashSet::new(), &mut replay_guards)?;
         cli::run_streaming(self.root(), &["submodule", "sync", "--recursive"], cancel, on_output)
     }
 
@@ -109,6 +131,7 @@ impl Repo {
         if !crate::execution_allowed() {
             return Err(IdeError::invalid("Submodule rollback requires a trusted project"));
         }
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let rel = self.rel_path(path)?;
         let index = self.diff_entry_at(path, ":0")?;
         let head = if source == SubmoduleRollbackSource::Head { self.head()?.1 } else { None };
@@ -128,6 +151,7 @@ impl Repo {
                 .initialized_submodule(Path::new(&rel))
                 .and_then(|root| Self::discover(&root).ok().flatten().filter(|repo| repo.root() == root));
             if let Some(child) = child {
+                let _child_replay_lock = crate::pull_replay::reject_pending(&child)?;
                 child.set_execution_allowed(true);
                 if child.head()?.1.as_deref() != Some(target) {
                     if child.operation()?.is_some() || !crate::write::unmerged_paths(&child)?.is_empty() {
@@ -189,6 +213,8 @@ impl Repo {
         if !crate::execution_allowed() {
             return Err(IdeError::invalid("Submodule update requires a trusted project"));
         }
+        let _parent_replay_lock = crate::pull_replay::reject_pending(parent)?;
+        let _replay_lock = crate::pull_replay::reject_pending(self)?;
         let relative = self
             .root()
             .strip_prefix(parent.root())

@@ -73,6 +73,7 @@ impl Repo {
         if !crate::execution_allowed() {
             return Err(IdeError::unavailable("Git LFS requires a trusted project"));
         }
+        let _replay_lock = crate::pull_replay::guard_restore(self)?;
         // git-lfs prints progress only to a terminal.
         let env = [("GIT_LFS_FORCE_PROGRESS", OsStr::new("1"))];
         if self.config_get("filter.lfs.process")?.is_none() {

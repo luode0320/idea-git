@@ -2026,6 +2026,132 @@ pub async fn vcs_inspect_push(
     result
 }
 
+/// 只读检查本地远程跟踪引用，不执行 fetch。
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_preflight(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+) -> IdeResult<PullReplayInspection> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    blocking(move || project.with_repo_at(repo.as_deref(), Repo::inspect_pull_replay)).await
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_snapshot(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+) -> IdeResult<PullReplaySnapshot> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    blocking(move || project.with_repo_at(repo.as_deref(), Repo::pull_replay_snapshot)).await
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_state(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+) -> IdeResult<Option<PullReplayState>> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    blocking(move || project.with_repo_at(repo.as_deref(), Repo::pull_replay_state)).await
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_start(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+    request: RequestId,
+    snapshot: PullReplaySnapshot,
+    confirmed: bool,
+    on_output: Channel<String>,
+) -> IdeResult<PullReplayOutcome> {
+    host.require_trust(window)?;
+    if !confirmed {
+        return Err(ide_core::IdeError::invalid("pull replay was not confirmed"));
+    }
+    let project = host.project(window)?;
+    let empty_action = host.global_settings.effective().vcs.git.empty_cherry_pick;
+    let cancel = host.begin_project_request(window, request);
+    let result = blocking(move || {
+        let out = |line| {
+            let _ = on_output.send(line);
+        };
+        project.with_repo_recorded(repo.as_deref(), Some("Git pull replay"), |r| {
+            r.start_pull_replay_with_action(&snapshot, confirmed, empty_action, &cancel, &out)
+        })
+    })
+    .await;
+    host.end_request(request);
+    result
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_continue(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+    request: RequestId,
+    on_output: Channel<String>,
+) -> IdeResult<PullReplayOutcome> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    let cancel = host.begin_project_request(window, request);
+    let result = blocking(move || {
+        let out = |line| {
+            let _ = on_output.send(line);
+        };
+        project.with_repo_recorded(repo.as_deref(), Some("Continue Git pull replay"), |r| {
+            r.continue_pull_replay(&cancel, &out)
+        })
+    })
+    .await;
+    host.end_request(request);
+    result
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_abort(
+    host: &Host,
+    window: &str,
+    repo: Option<PathBuf>,
+    request: RequestId,
+    discard_conflict_edits: bool,
+    on_output: Channel<String>,
+) -> IdeResult<()> {
+    host.require_trust(window)?;
+    if !discard_conflict_edits {
+        return Err(ide_core::IdeError::invalid("discarding conflict edits was not confirmed"));
+    }
+    let project = host.project(window)?;
+    let cancel = host.begin_project_request(window, request);
+    let result = blocking(move || {
+        let out = |line| {
+            let _ = on_output.send(line);
+        };
+        project.with_repo_recorded(repo.as_deref(), Some("Abort Git pull replay"), |r| {
+            r.abort_pull_replay_confirmed(discard_conflict_edits, &cancel, &out)
+        })
+    })
+    .await;
+    host.end_request(request);
+    result
+}
+
+#[command(trust = trusted)]
+pub async fn vcs_pull_replay_recover(host: &Host, window: &str, repo: Option<PathBuf>) -> IdeResult<()> {
+    host.require_trust(window)?;
+    let project = host.project(window)?;
+    blocking(move || {
+        project.with_repo_recorded(repo.as_deref(), Some("Recover Git pull replay"), Repo::recover_saved_pull_replay)
+    })
+    .await
+}
+
 /// Network operation; progress lines stream through `on_output`. Cancellable.
 #[command(trust = always)]
 pub async fn vcs_project_update_plan(
@@ -3381,6 +3507,20 @@ pub struct ProjectPatchOutcome {
     pub failures: Vec<ProjectPatchFailure>,
 }
 
+fn reject_pull_replay(repo: &Repo) -> IdeResult<()> {
+    if repo.pull_replay_state()?.is_some() {
+        return Err(ide_core::IdeError::invalid("Complete or recover pull replay first"));
+    }
+    Ok(())
+}
+
+fn reject_project_pull_replay(project: &Project) -> IdeResult<()> {
+    for repo in project.repos().all() {
+        project.with_repo_at(Some(repo.root()), reject_pull_replay)?;
+    }
+    Ok(())
+}
+
 fn apply_patch_groups<T>(
     project: &Project,
     groups: Vec<T>,
@@ -3388,6 +3528,9 @@ fn apply_patch_groups<T>(
     apply: impl Fn(&T, &Repo) -> IdeResult<ApplyOutcome>,
 ) -> IdeResult<ProjectPatchOutcome> {
     project.with_disk_sync(|| {
+        for group in &groups {
+            project.with_repo_at(Some(root(group)), reject_pull_replay)?;
+        }
         let mut outcome = ApplyOutcome::default();
         let mut conflicted_repositories = Vec::new();
         let mut failures = Vec::new();
@@ -3456,6 +3599,9 @@ pub async fn vcs_shelve(host: &Host, window: &str, name: String, paths: Vec<Path
         if groups.is_empty() || groups.iter().map(|(_, selected)| selected.len()).sum::<usize>() != paths.len() {
             return Err(ide_core::IdeError::invalid("select files in a git repository to shelve"));
         }
+        for (repo, _) in &groups {
+            project.with_repo_at(Some(repo.root()), reject_pull_replay)?;
+        }
         if let [(repo, selected)] = groups.as_slice() {
             keep_private(&project.root);
             return project
@@ -3513,7 +3659,10 @@ pub async fn vcs_unshelve(
         let shelf = shelf_dir(&project.root);
         let selections = ide_vcs::shelf::selections(&shelf, &id, path.as_deref())?;
         for selection in &selections {
-            project.with_repo_at(selection.repo.as_deref(), |_| Ok(()))?;
+            project.with_repo_at(selection.repo.as_deref(), reject_pull_replay)?;
+        }
+        if remove {
+            reject_project_pull_replay(&project)?;
         }
         let mut result = ApplyOutcome { applied: Vec::new(), conflicts: Vec::new() };
         for selection in &selections {
@@ -3533,7 +3682,11 @@ pub async fn vcs_unshelve(
 #[command(trust = trusted)]
 pub async fn vcs_shelf_delete(host: &Host, window: &str, id: String, path: Option<String>) -> IdeResult<()> {
     let project = host.project(window)?;
-    blocking(move || ide_vcs::shelf::delete_path(&shelf_dir(&project.root), &id, path.as_deref())).await
+    blocking(move || {
+        reject_project_pull_replay(&project)?;
+        ide_vcs::shelf::delete_path(&shelf_dir(&project.root), &id, path.as_deref())
+    })
+    .await
 }
 
 #[command(trust = trusted)]
@@ -3873,6 +4026,13 @@ ide_command::domain!(
     vcs_project_update_plan,
     vcs_push_target_choices,
     vcs_inspect_push,
+    vcs_pull_replay_preflight,
+    vcs_pull_replay_snapshot,
+    vcs_pull_replay_state,
+    vcs_pull_replay_start,
+    vcs_pull_replay_continue,
+    vcs_pull_replay_abort,
+    vcs_pull_replay_recover,
     vcs_update_branches,
     vcs_remotes,
     vcs_remove_worktree,

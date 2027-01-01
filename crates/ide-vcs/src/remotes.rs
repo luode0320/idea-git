@@ -200,9 +200,12 @@ impl Repo {
             }
             args.extend(["--", remote]);
             let mut pruned = Vec::new();
+            let mut stderr_errors = Vec::new();
             let mut capture = |line: &str| {
                 if let Some(reference) = pruned_ref(line) {
                     pruned.push(reference.to_owned());
+                } else if line.starts_with("error: ") {
+                    stderr_errors.push(line.to_owned());
                 }
             };
             let result = cli::run_streaming_stderr(
@@ -213,7 +216,9 @@ impl Repo {
                 &mut capture,
                 background_skip.is_some(),
             );
-            let error = result.err();
+            let error = result
+                .err()
+                .or_else(|| (!stderr_errors.is_empty()).then(|| IdeError::internal(stderr_errors.join("\n"))));
             if error.as_ref().is_some_and(|error| error.kind == ErrorKind::Cancelled) {
                 return Err(IdeError::cancelled());
             }

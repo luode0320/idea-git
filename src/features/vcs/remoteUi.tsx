@@ -58,6 +58,7 @@ import { currentRepo, currentRepoRoot, refreshNow, repoName, useVcs, vcsKindOf }
 import { stripRemotePrefix, TargetBranchInput } from "./TargetBranchInput";
 import styles from "./common.module.css";
 import { useRowHeight } from "@/ui/density";
+import { startPullReplay, startPullReplayGroup } from "./pullReplay";
 
 /** Update Project… scope: one repository (`null`: the selected one), else every repository. */
 export interface UpdateTarget {
@@ -74,9 +75,29 @@ export function showUpdateDialog(target: UpdateTarget = {}) {
   const repos = target.repo === undefined ? [] : updateRepos(target);
   // Merge or rebase is Git's question: a Subversion working copy just updates.
   const onlyOtherSystems = updateRepos(target).every((repo) => vcsKindOf(repo) !== "git");
+  if (!onlyOtherSystems && !vcs.confirmation.showUpdateOptions && vcs.git.updateMethod === "replay")
+    return void updateReplay(repos);
   if (onlyOtherSystems || !vcs.confirmation.showUpdateOptions)
     return void updateProject(vcs.git.updateMethod === "rebase", repos);
   openDialog((close) => <UpdateDialog repos={repos} onClose={close} />);
+}
+
+async function updateReplay(repos: Array<string | null>, onConfirmed?: () => Promise<void>) {
+  const roots = repos.length ? repos : allRepos();
+  if (
+    roots.some((root) => vcsKindOf(root) !== "git") ||
+    roots.length === 0 ||
+    (roots.length > 1 && roots.some((root) => root === null))
+  ) {
+    notifications().notify({
+      group: "vcs",
+      level: "warning",
+      title: tx("Pull replay requires Git repositories with known roots"),
+    });
+    return;
+  }
+  if (roots.length === 1) await startPullReplay(roots[0]!, undefined, onConfirmed);
+  else await startPullReplayGroup(roots as string[], onConfirmed);
 }
 
 async function updateProject(rebase: boolean, repos: Array<string | null>) {
@@ -142,14 +163,22 @@ function UpdateDialog({ repos, onClose }: UpdateDialogProps) {
   const branch = useVcs((s) => s.branch);
   const single = useVcs((s) => s.roots.length <= 1);
   // Default from Settings › Version Control › Git › Update method; the choice is kept there.
-  const [rebase, setRebase] = useState(() => workflowSettings().vcs.git.updateMethod === "rebase");
+  const [method, setMethod] = useState<UpdateMethod>(() => workflowSettings().vcs.git.updateMethod);
   const [hide, setHide] = useState(false);
   const run = async () => {
     onClose();
-    const method = rebase ? "rebase" : "merge";
+    if (method === "replay") {
+      const project = useProject.getState().project;
+      await updateReplay(repos, async () => {
+        if (method !== workflowSettings().vcs.git.updateMethod) await saveVcsSetting("vcs.git.updateMethod", method);
+        if (hide && useProject.getState().project === project)
+          await saveVcsSetting("vcs.confirmation.showUpdateOptions", false);
+      });
+      return;
+    }
     if (method !== workflowSettings().vcs.git.updateMethod) await saveVcsSetting("vcs.git.updateMethod", method);
     if (hide) await saveVcsSetting("vcs.confirmation.showUpdateOptions", false);
-    await updateProject(rebase, repos);
+    await updateProject(method === "rebase", repos);
   };
   return (
     <Dialog
@@ -191,8 +220,8 @@ function UpdateDialog({ repos, onClose }: UpdateDialogProps) {
           <Radio
             className={styles.updateRadio}
             name="update"
-            checked={!rebase}
-            onChange={() => setRebase(false)}
+            checked={method === "merge"}
+            onChange={() => setMethod("merge")}
             label={
               <span className={styles.radioText}>
                 <T>Merge incoming changes into the current branch</T>
@@ -205,8 +234,8 @@ function UpdateDialog({ repos, onClose }: UpdateDialogProps) {
           <Radio
             className={styles.updateRadio}
             name="update"
-            checked={rebase}
-            onChange={() => setRebase(true)}
+            checked={method === "rebase"}
+            onChange={() => setMethod("rebase")}
             label={
               <span className={styles.radioText}>
                 <T>Rebase the current branch on top of incoming changes</T>
@@ -215,6 +244,13 @@ function UpdateDialog({ repos, onClose }: UpdateDialogProps) {
                 </code>
               </span>
             }
+          />
+          <Radio
+            className={styles.updateRadio}
+            name="update"
+            checked={method === "replay"}
+            onChange={() => setMethod("replay")}
+            label={<T>Replay local commits</T>}
           />
         </fieldset>
         <div className={styles.hint}>
@@ -1809,7 +1845,7 @@ async function choosePushRecovery(
   roots: readonly (string | null)[],
 ): Promise<UpdateMethod | "force" | null> {
   const git = workflowSettings().vcs.git;
-  if (git.autoUpdateOnPushRejected) return git.updateMethod;
+  if (git.autoUpdateOnPushRejected && git.updateMethod !== "replay") return git.updateMethod;
   const merges = (await Promise.all(roots.map(hasOutgoingMerges))).some(Boolean);
   const { repo, source: branch, divergence } = rejections[0]!;
   const name = repo && roots.length > 1 ? repoName(repo) : null;

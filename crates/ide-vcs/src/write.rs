@@ -514,15 +514,18 @@ pub(crate) fn diff_text(r: &Repo, path: &Path, staged: bool, encoding: TextEncod
 }
 
 pub(crate) fn stage(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     let rel = r.rel_paths(paths)?;
     run_paths(r, &["add", "-A"], &rel)
 }
 
 pub(crate) fn stage_without_content(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     run_paths(r, &["add", "--intent-to-add"], &r.rel_paths(paths)?)
 }
 
 pub(crate) fn restore_unstaged(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     use gix::index::entry::{Flags, Stage};
     let rel = r.rel_paths(paths)?;
     let repo = r.gix()?;
@@ -540,6 +543,7 @@ pub(crate) fn restore_unstaged(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
 }
 
 pub(crate) fn unstage(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     let rel = case_rename::with_both_names(r, r.rel_paths(paths)?)?;
     if r.has_head()? {
         run_paths(r, &["restore", "--staged"], &rel)
@@ -551,6 +555,7 @@ pub(crate) fn unstage(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
 /// IDEA: a deleted file that was only added (not yet committed) also leaves the index, rather
 /// than staying staged as added while gone from disk (`AD`).
 pub(crate) fn forget_deleted_added(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     let rel = r.rel_paths(paths)?;
     let args =
         ["--literal-pathspecs", "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=A", "-z", "--"];
@@ -601,6 +606,7 @@ pub(crate) fn move_index_entries(
     fn under<'a>(path: &'a [u8], dir: &[u8]) -> Option<&'a [u8]> {
         path.strip_prefix(dir).filter(|rest| rest.is_empty() || rest.starts_with(b"/"))
     }
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     let from = r.given_rel_path(from)?;
     let to = r.given_rel_path(to)?;
     if from.is_empty() || to.is_empty() || from == to || only.is_some_and(HashSet::is_empty) {
@@ -756,6 +762,7 @@ impl Repo {
 }
 
 pub(crate) fn stage_patch(r: &Repo, patch: &str, encoding: &dyn Fn(&Path) -> IdeResult<TextEncoding>) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     if patch.trim().is_empty() {
         return Ok(());
     }
@@ -820,6 +827,7 @@ fn discard_unmerged(r: &Repo, rel: &[String]) -> IdeResult<()> {
 }
 
 pub(crate) fn discard(r: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let rel = r.rel_paths(paths)?;
     // `git restore --worktree` refuses unmerged paths: roll those back to HEAD first.
     discard_unmerged(r, &rel)?;
@@ -922,6 +930,10 @@ pub(crate) fn commit(
     options: &CommitOptions,
     encoding: &dyn Fn(&Path) -> IdeResult<TextEncoding>,
 ) -> IdeResult<String> {
+    let _replay_lock = crate::pull_replay::mutation_lock(r)?;
+    if crate::pull_replay::has_replay_state(r) {
+        return Err(IdeError::invalid("Pull replay has pending saved changes"));
+    }
     if matches!(r.operation()?.as_deref(), Some("cherry-pick" | "revert")) {
         return Err(IdeError::invalid("Use Continue to commit the paused cherry-pick or revert"));
     }
@@ -1364,6 +1376,7 @@ fn patch_is_binary(section: &[u8]) -> bool {
 }
 
 pub(crate) fn checkout(r: &Repo, branch: &str, create: bool) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let branch = branch.trim();
     if branch.is_empty() {
         return Err(IdeError::invalid("branch name is empty"));
@@ -1642,6 +1655,7 @@ pub(crate) fn checkout_with(
     create: bool,
     options: &CheckoutOptions,
 ) -> IdeResult<CheckoutOutcome> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let branch = branch.trim();
     if branch.is_empty() {
         return Err(IdeError::invalid("branch name is empty"));
@@ -1671,6 +1685,7 @@ pub(crate) fn checkout_with(
 }
 
 fn switch_with(r: &Repo, branch: &str, mut argv: Vec<&str>, options: &CheckoutOptions) -> IdeResult<CheckoutOutcome> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     if options.mode == CheckoutMode::Force {
         argv.push("--discard-changes");
     }
@@ -1736,6 +1751,22 @@ pub(crate) fn create_branch(
     };
     if expected_tip.is_some() && previous_tip.as_deref() != expected_tip {
         return Err(branch_creation_changed(name));
+    }
+    if previous_tip.is_some() {
+        reject_pending_branch_replay(r, name)?;
+    }
+    if previous_tip.is_some() && checkout.is_some_and(|options| !options.ignore_other_worktrees) {
+        let current = dunce::canonicalize(r.root())?;
+        for tree in r.worktrees()? {
+            if tree.branch.as_deref() == Some(name)
+                && dunce::canonicalize(&tree.path.0).unwrap_or_else(|_| tree.path.0.clone()) != current
+            {
+                return Ok(BranchCreationOutcome {
+                    checkout: CheckoutOutcome::CheckedOutInWorktree { branch: name.to_owned(), path: tree.path.0 },
+                    created: None,
+                });
+            }
+        }
     }
     let no_track = previous_tip.is_some() || start.is_some_and(|s| renamed_remote_start(r, name, s));
     let mut args = match (checkout.is_some(), overwrite) {
@@ -1836,6 +1867,7 @@ pub(crate) fn renamed_remote_start(r: &Repo, name: &str, start: &str) -> bool {
 
 /// Undo of a history rewrite: moves HEAD from `after` back to `before`, preserving local changes.
 pub(crate) fn restore_head(r: &Repo, before: &str, after: &str, branch: Option<&str>) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let check = || {
         if r.operation()?.is_some() {
             return Err(IdeError::invalid("cannot undo while a merge, rebase or cherry-pick is in progress"));
@@ -1870,6 +1902,7 @@ pub(crate) fn restore_rebase_checkout(
     branch: &str,
     checkout: &HistoryTip,
 ) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let before = check_rev(before)?;
     let after = check_rev(after)?;
     check_local_branch(r, branch)?;
@@ -1914,6 +1947,7 @@ pub(crate) fn restore_rebase_checkout(
 }
 
 pub(crate) fn undo_commit(r: &Repo, commit: &str) -> IdeResult<String> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     if r.branch_info()?.operation.is_some() {
         return Err(IdeError::invalid("cannot undo a commit while a merge, rebase or cherry-pick is in progress"));
     }
@@ -2055,6 +2089,46 @@ pub(crate) fn restore_branch(r: &Repo, deleted: &DeletedBranch) -> IdeResult<()>
     Ok(())
 }
 
+fn reject_pending_branch_replay(r: &Repo, branch: &str) -> IdeResult<()> {
+    let repo = r.gix()?;
+    let common = repo.common_dir();
+    let mut git_dirs = vec![common.to_path_buf()];
+    match std::fs::read_dir(common.join("worktrees")) {
+        Ok(entries) => {
+            for entry in entries {
+                let entry = entry?;
+                if !entry.file_type()?.is_file() {
+                    git_dirs.push(entry.path());
+                }
+            }
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    for dir in git_dirs {
+        let path = dir.join(crate::pull_replay::REPLAY_STATE);
+        match std::fs::symlink_metadata(&path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+            Ok(_) => {}
+        }
+        let state: crate::pull_replay::PullReplayState = serde_json::from_slice(&std::fs::read(path)?)
+            .map_err(|error| IdeError::invalid(format!("Cannot read pull replay state: {error}")))?;
+        let recorded = state
+            .snapshot
+            .inspection
+            .branch
+            .as_deref()
+            .ok_or_else(|| IdeError::invalid("Cannot identify the pull replay branch"))?;
+        let head = std::fs::read_to_string(dir.join("HEAD"))?;
+        let checked_out = head.trim().strip_prefix("ref: refs/heads/");
+        if recorded == branch || checked_out == Some(branch) {
+            return Err(IdeError::invalid("Complete or recover pull replay in the target worktree first"));
+        }
+    }
+    Ok(())
+}
+
 /// `unset_upstream` drops the tracking that `git branch -m` moves to the new name.
 pub(crate) fn rename_branch(r: &Repo, from: &str, to: &str, unset_upstream: bool) -> IdeResult<()> {
     let to = to.trim();
@@ -2064,13 +2138,18 @@ pub(crate) fn rename_branch(r: &Repo, from: &str, to: &str, unset_upstream: bool
     if from == to {
         check_local_branch(r, from)?;
     } else {
+        reject_pending_branch_replay(r, from)?;
         run(r.root(), &["branch", "-m", "--", from, to], None)?;
     }
     if unset_upstream {
         let args = ["branch", "--unset-upstream", "--", to];
         let out = cli::run_raw(r.root(), &args, None)?;
-        let no_upstream = format!("fatal: branch '{to}' has no upstream information");
-        if out.code != Some(0) && !String::from_utf8_lossy(&out.stderr).lines().any(|line| line == no_upstream) {
+        let no_upstream = format!("'{to}' has no upstream information");
+        if out.code != Some(0)
+            && !String::from_utf8_lossy(&out.stderr).lines().any(|line| {
+                line == format!("fatal: branch {no_upstream}") || line == format!("fatal: Branch {no_upstream}")
+            })
+        {
             let mut error = cli::failure(&args, &out.stderr, &out.stdout, out.code);
             if from != to {
                 error.message =
@@ -2107,6 +2186,7 @@ pub(crate) fn unambiguous_branch_name<'a>(r: &Repo, rev: &'a str) -> &'a str {
 
 /// Local changes are stashed and restored around the merge (IDEA's "save local changes").
 pub(crate) fn merge(r: &Repo, branch: &str) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let branch = unambiguous_branch_name(r, check_rev(branch)?);
     crate::preserve::around(r, "Local changes saved before merge", || {
         run(r.root(), &["merge", "--no-edit", branch], None).map(|_| ())
@@ -2114,6 +2194,7 @@ pub(crate) fn merge(r: &Repo, branch: &str) -> IdeResult<()> {
 }
 
 pub(crate) fn merge_attempt(r: &Repo, args: &[&str], options: &MergeOptions, smart: bool) -> IdeResult<MergeOutcome> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let attempt = || {
         let out = cli::run_raw(r.root(), args, None)?;
         let stdout = out.stdout_str();
@@ -2184,6 +2265,7 @@ fn merge_overwritten_files(r: &Repo, stderr: &str) -> IdeResult<Option<Vec<Strin
 }
 
 pub(crate) fn rebase(r: &Repo, onto: &str) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::reject_pending(r)?;
     let onto = unambiguous_branch_name(r, check_rev(onto)?);
     crate::preserve::around(r, "Local changes saved before rebase", || {
         run(r.root(), &["rebase", onto], None).map(|_| ())
@@ -2924,6 +3006,12 @@ fn fast_forward(
     }
     let updated = if let Some(worktree) = holder {
         let path = &worktree.path.0;
+        let worktree_repo = gix::discover(path).map_err(gx)?;
+        let replay_state = worktree_repo.git_dir().join(crate::pull_replay::REPLAY_STATE);
+        if !matches!(std::fs::symlink_metadata(replay_state), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        {
+            return Err(IdeError::invalid("Complete or recover pull replay in the target worktree first"));
+        }
         let canonical = dunce::canonicalize(path)?;
         if canonical != dunce::canonicalize(r.root())? {
             let tree = gix::discover(path).map_err(gx)?;
@@ -3047,6 +3135,7 @@ pub(crate) fn stage_hunks(
     selected: &[usize],
     encoding: TextEncoding,
 ) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(r)?;
     if selected.is_empty() {
         return Ok(());
     }

@@ -251,6 +251,13 @@ vcs_pending_patch                            trusted            project_host bin
 vcs_preview_partial_commit                   trusted            project_host bindings async
 vcs_project_update_plan                      always             project_host bindings async
 vcs_prune_worktrees                          trusted            project_host bindings async
+vcs_pull_replay_abort                        trusted            project_host bindings async
+vcs_pull_replay_continue                     trusted            project_host bindings async
+vcs_pull_replay_preflight                    trusted            project_host bindings async
+vcs_pull_replay_recover                      trusted            project_host bindings async
+vcs_pull_replay_snapshot                     trusted            project_host bindings async
+vcs_pull_replay_start                        trusted            project_host bindings async
+vcs_pull_replay_state                        trusted            project_host bindings async
 vcs_push_target_choices                      always             project_host bindings async
 vcs_read_patch                               always             project_host bindings async
 vcs_rebase                                   trusted            project_host bindings async

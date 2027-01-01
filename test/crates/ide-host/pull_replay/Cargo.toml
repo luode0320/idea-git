@@ -1,0 +1,15 @@
+[package]
+name = "host-pull-replay-regression"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dev-dependencies]
+ide-host = { path = "../../../../crates/ide-host" }
+ide-core = { path = "../../../../crates/ide-core" }
+ide-vcs = { path = "../../../../crates/ide-vcs" }
+ide-workspace = { path = "../../../../crates/ide-workspace" }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

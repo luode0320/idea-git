@@ -13,6 +13,9 @@ use std::io::Write;
 
 /// The in-progress operation git can continue / abort / skip.
 fn sequencer(r: &Repo) -> IdeResult<&'static str> {
+    if crate::pull_replay::has_replay_state(r) {
+        return Err(IdeError::invalid("Use the pull replay controls for this operation"));
+    }
     match r.branch_info()?.operation.as_deref() {
         Some("rebase") => Ok("rebase"),
         Some("merge") => Ok("merge"),
@@ -286,12 +289,24 @@ pub(crate) fn apply_resolving_empty(
     cancel: &CancellationToken,
     out: &dyn Fn(String),
 ) -> IdeResult<u32> {
+    apply_resolving_empty_env(r, verb, args, action, cancel, out, &[])
+}
+
+pub(crate) fn apply_resolving_empty_env(
+    r: &Repo,
+    verb: &str,
+    args: &[&str],
+    action: EmptyCherryPickAction,
+    cancel: &CancellationToken,
+    out: &dyn Fn(String),
+    env: &[(&str, &std::ffi::OsStr)],
+) -> IdeResult<u32> {
     let cherry_pick = verb == "cherry-pick";
     let head_file = if cherry_pick { "CHERRY_PICK_HEAD" } else { "REVERT_HEAD" };
     let is_empty = std::cell::Cell::new(false);
     let run = |args: &[&str]| {
         is_empty.set(false);
-        cli::run_streaming(r.root(), args, cancel, &|line| {
+        cli::run_streaming_env(r.root(), args, env, cancel, &|line| {
             // Git runs with LC_ALL=C. An empty pick leaves a prepared commit message.
             is_empty.set(
                 is_empty.get()
@@ -312,9 +327,11 @@ pub(crate) fn apply_resolving_empty(
             }
             break;
         };
+        let unmerged =
+            cli::run_env(r.root(), &["diff", "--cached", "--name-only", "--diff-filter=U", "-z"], None, env)?;
         if (cherry_pick && !is_empty.get())
-            || !unmerged_paths(r)?.is_empty()
-            || cli::run_raw(r.root(), &["diff", "--cached", "--quiet", "--"], None)?.code != Some(0)
+            || !unmerged.stdout.is_empty()
+            || cli::run_raw_env(r.root(), &["diff", "--cached", "--quiet", "--"], None, env)?.code != Some(0)
         {
             break;
         }
@@ -327,7 +344,7 @@ pub(crate) fn apply_resolving_empty(
                 result = run(&[verb, "--skip"]);
             }
             EmptyCherryPickAction::CreateEmpty => {
-                cli::run_streaming(r.root(), &["commit", "--allow-empty"], cancel, out)?;
+                cli::run_streaming_env(r.root(), &["commit", "--allow-empty"], env, cancel, out)?;
                 // The commit clears CHERRY_PICK_HEAD. A native multi-pick still has its todo.
                 if !r.git_dir.join("sequencer/todo").is_file() {
                     return Ok(empty_count);
@@ -499,6 +516,10 @@ pub(crate) fn run_rebase_todo(
 /// Once a rebase / merge / cherry-pick / revert is over, brings back the local changes
 /// put aside for it; the plan files of [`interactive_rebase`] go once it is done.
 pub(crate) fn finish_operation(r: &Repo) -> IdeResult<()> {
+    let _replay_lock = crate::pull_replay::mutation_lock(r)?;
+    if crate::pull_replay::has_replay_state(r) {
+        return Err(IdeError::invalid("Pull replay has pending saved changes"));
+    }
     if r.branch_info()?.operation.is_some() {
         return Ok(());
     }

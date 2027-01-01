@@ -527,7 +527,8 @@ fn run_status(r: &Repo, mut args: Vec<&str>) -> IdeResult<crate::cli::Output> {
     if out.code == Some(0) {
         return Ok(out);
     }
-    if String::from_utf8_lossy(&out.stderr).contains("promisor remote") {
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    if stderr.contains("promisor remote") || stderr.contains("fatal: unable to read ") {
         let at = args.iter().position(|a| *a == "status").map_or(args.len(), |i| i + 1);
         args.insert(at, "--no-renames");
         return crate::cli::run_env(r.root(), &args, None, &read_only());

@@ -95,6 +95,7 @@ pub(crate) fn accept_side(repo: &Repo, paths: &[PathBuf], side: ConflictSide) ->
     if paths.is_empty() {
         return Ok(());
     }
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(repo)?;
     let _guard = repo.conflict_mutation.lock().unwrap_or_else(|e| e.into_inner());
     let ours = (side == ConflictSide::Ours) != repo.merge_sides()?.reversed;
     let (stage, option) = if ours { (Stage::Ours, "--ours") } else { (Stage::Theirs, "--theirs") };
@@ -182,6 +183,7 @@ pub(crate) fn revert_resolved(repo: &Repo, paths: &[PathBuf]) -> IdeResult<()> {
     if paths.is_empty() {
         return Ok(());
     }
+    let _replay_lock = crate::pull_replay::allow_conflict_staging(repo)?;
     let _guard = repo.conflict_mutation.lock().unwrap_or_else(|e| e.into_inner());
     let paths = paths.iter().map(|path| repo.rel_path(path)).collect::<IdeResult<BTreeSet<_>>>()?;
     let resolutions = saved_resolutions(repo)?;

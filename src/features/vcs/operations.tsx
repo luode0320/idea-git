@@ -17,6 +17,7 @@ import type {
 import { executeAction } from "@/platform/actions";
 import { call, commands, IpcError, isCancelled, isTauri, nextRequestId } from "@/platform/ipc";
 import { useProject } from "@/platform/project";
+import { supportsRemoteCommand } from "@/platform/remote";
 import { workflowSettings } from "@/platform/workflowSettings";
 import { Button, Checkbox, Dialog, Icon, Input, Radio, Select, Spinner, T, Toolbar, type MenuItem } from "@/ui";
 import { useFilePresentation } from "@/ui/filePresentation";
@@ -69,6 +70,7 @@ import { repositoryPath } from "./repositoryPaths";
 import { RepoPicker } from "./RepoPicker";
 import { openRevisionFile } from "./revisionInput";
 import { ipcPath } from "@/platform/paths";
+import { controlPullReplay } from "./pullReplay";
 
 // ---------------------------------------------------------------------------
 // Operation in progress
@@ -379,7 +381,52 @@ export async function controlOperation(
   repo ??= currentRepoRoot();
   if (!repo) return notInProgress(expected);
   const op = operationInRepo(repo);
-  if (!op || (expected && op !== expected)) return notInProgress(expected);
+  if (expected && op !== expected) return notInProgress(expected);
+  let replay;
+  try {
+    replay = supportsRemoteCommand("vcs_pull_replay_state") ? await call(commands.vcsPullReplayState(repo)) : null;
+  } catch (error) {
+    notifications().notify({
+      group: "vcs",
+      level: "error",
+      title: tx("Unable to read pull replay state"),
+      body: errorMessage(error),
+    });
+    return;
+  }
+  if (useProject.getState().project !== project) return;
+  if (replay) {
+    if (control === "continue" && draft) {
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        title: tx("Pull replay cannot use the commit draft; use Continue Pull Replay"),
+      });
+      return;
+    }
+    if (expected && expected !== "cherry-pick") return notInProgress(expected);
+    if (control === "abort" && replay.phase !== "picking") {
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        title: tx("Pull replay can only be aborted while picking"),
+      });
+      return;
+    }
+    if (control === "skip") {
+      notifications().notify({
+        group: "vcs",
+        level: "warning",
+        title: tx("Skipping a pull replay commit is not supported"),
+      });
+      return;
+    }
+    const replayPaused =
+      replay.phase === "picking" && !!replay.pauseCommit && !!replay.pauseHead && !!replay.pauseIndexHash;
+    await controlPullReplay(repo, control === "continue" && !replayPaused ? "recover" : control);
+    return;
+  }
+  if (!op) return notInProgress(expected);
   if (control === "continue" && conflictedFiles().some((file) => repoOf(file.path) === repo)) {
     notifications().notify({ group: "vcs", level: "warning", title: "Resolve all conflicts before continuing" });
     void executeAction("vcs.resolveConflicts");

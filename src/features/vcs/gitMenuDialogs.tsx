@@ -9,6 +9,7 @@ import { workflowSettings } from "@/platform/workflowSettings";
 import { notifications } from "@/workbench/contributions";
 import {
   Button,
+  Checkbox,
   Dialog,
   Icon,
   IconButton,
@@ -34,6 +35,7 @@ import styles from "./common.module.css";
 import remoteStyles from "./GitRemotes.module.css";
 import commandStyles from "./GitCommandDialog.module.css";
 import { tx } from "@/platform/i18n";
+import { startPullReplay } from "./pullReplay";
 
 // --- shared -----------------------------------------------------------------
 
@@ -227,6 +229,7 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
   );
   const [selectedRemote, setRemote] = useState<string | null>(null);
   const [chosenBranch, setBranch] = useState<string | null>(null);
+  const [replay, setReplay] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const remoteBusy = useVcs((s) => s.remoteBusy);
   const branches = useBranches(repo, true, refresh);
@@ -276,6 +279,7 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
       : availableBranches;
   const branch =
     [chosenBranch, upstream?.branch, info?.head].find((name) => name && remoteBranches.includes(name)) ?? null;
+  const isUpstream = !!upstream && remote === upstream.remote && branch === upstream.branch;
   const availableFlags = PULL_FLAGS.filter(([flag]) => flag !== "noVerify" || supportsNoVerify);
   const selectedFlags = availableFlags.filter(([flag]) => flags.has(flag)).map(([, label]) => label);
   const options: MenuItem[] = availableFlags.map(([flag, label]) => ({
@@ -299,6 +303,19 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
 
   const run = async () => {
     if (!remote || !branch || remoteBusy) return;
+    if (replay) {
+      if (!isUpstream || selectedFlags.length) {
+        notifications().notify({
+          group: "vcs",
+          level: "warning",
+          title: tx("Pull replay requires the current branch upstream and no pull options"),
+        });
+        return;
+      }
+      onClose();
+      await startPullReplay(repo, { remote, branch });
+      return;
+    }
     try {
       localStorage.setItem(optionsKey, JSON.stringify([...flags]));
     } catch {
@@ -332,6 +349,12 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
       ]}
     >
       <div className={commandStyles.form}>
+        <Checkbox
+          checked={replay}
+          onChange={setReplay}
+          disabled={!isUpstream && !replay}
+          label="Replay local commits"
+        />
         <div className={commandStyles.source}>
           <RepoPicker repo={repo} onChange={chooseRepo} className={commandStyles.repository} />
           {remotes && !remotes.length ? (
@@ -364,7 +387,7 @@ function PullDialog({ initialRepo, onClose }: { initialRepo?: string | null; onC
                 icon="refresh"
                 aria-label={tx("Fetch remote branches")}
                 title={tx("Fetch remote branches")}
-                disabled={!remote || !!remoteBusy}
+                disabled={!remote || !!remoteBusy || replay}
                 onClick={() => void fetchBranches()}
               />
             </div>

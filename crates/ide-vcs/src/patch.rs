@@ -611,6 +611,7 @@ pub(crate) fn apply_for_review(r: &Repo, patch: &str, prefix: &str) -> IdeResult
 }
 
 fn apply_patch(r: &Repo, patch: &str, prefix: &str, identify_conflicts: bool) -> IdeResult<ApplyOutcome> {
+    let _replay_lock = crate::pull_replay::guard_restore(r)?;
     let patch = normalized(patch)?;
     let files = parse_patch(&patch);
     let paths = files

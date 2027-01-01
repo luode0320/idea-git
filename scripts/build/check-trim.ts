@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 // 裁剪清单与剥离计划的最终裁决一致：被裁模块在保留源码、配置与 CI 中必须零命中。
 // ide-lsp、ide-ssh 与 ide-terminal 属保留 crate（最小支撑、SSH 传输与内置终端），不在裁剪清单内。
-// ssh、terminal 两个前端 feature 与 ssh、term 两个命令域随恢复计划保留，同样不在裁剪清单内。
+// ssh、terminal、remote-dev 前端 feature 与远程开发壳模块均保留；ssh、term 命令域也不在裁剪清单内。
 // 排除清单固定登记文档、门禁自身、同步产物 AGENTS.md 与三份项目记忆状态文件；README.md 只跳过改动日志历史行，其余正文仍扫描。
 export const TRIMMED_CRATES = [
   "ide-agent",
@@ -79,7 +79,6 @@ export const TRIMMED_FEATURES = [
   "python-console",
   "python-packages",
   "rails",
-  "remote-dev",
   "run",
   "run-anything",
   "scratch",
@@ -115,12 +114,7 @@ export const TRIMMED_COMMAND_DOMAINS = [
   "tools",
   "web",
 ] as const;
-export const TRIMMED_SHELL_MODULES = [
-  "src-tauri/src/remote_dev.rs",
-  "src-tauri/src/remote_container.rs",
-  "src-tauri/src/remote_wsl.rs",
-  "src-tauri/src/mobile.rs",
-] as const;
+export const TRIMMED_SHELL_MODULES = ["src-tauri/src/mobile.rs"] as const;
 export const EXCLUDED_PREFIXES = ["doc/"] as const;
 export const EXCLUDED_FILES = [
   "scripts/build/check-trim.ts",

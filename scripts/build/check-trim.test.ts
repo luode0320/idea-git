@@ -16,14 +16,18 @@ function fixture(files: Record<string, string>): { root: string; paths: string[]
 
 it("裁剪清单数量与剥离计划一致", () => {
   expect(TRIMMED_CRATES).toHaveLength(34);
-  expect(TRIMMED_FEATURES).toHaveLength(47);
+  expect(TRIMMED_FEATURES).toHaveLength(46);
 });
 
 it("保留文件零命中时通过", () => {
   const { root, paths } = fixture({
     "crates/ide-vcs/src/lib.rs": "pub fn stage() {}\n",
     "src/features/vcs/index.ts": "export {};\n",
-    "src/features/index.ts": 'import "./vcs";\n',
+    "src/features/index.ts": 'import "./vcs";\nimport "@/features/remote-dev";\n',
+    "src/features/remote-dev/index.ts": "export {};\n",
+    "src-tauri/src/remote_dev.rs": "pub fn start() {}\n",
+    "src-tauri/src/remote_container.rs": "pub fn start() {}\n",
+    "src-tauri/src/remote_wsl.rs": "pub fn start() {}\n",
   });
   try {
     expect(checkTrim(root, paths)).toEqual([]);
@@ -40,7 +44,7 @@ it("报告被裁目录、引用、顶层目录、命令域与壳模块", () => {
     "crates/ide-host/src/ops/svn.rs": "pub fn diff() {}\n",
     "crates/ide-host/src/ops/mod.rs": "pub mod svn;\n",
     "Cargo.toml": 'ide-svn = { path = "crates/ide-svn" }\n',
-    "src-tauri/src/remote_dev.rs": "pub fn start() {}\n",
+    "src-tauri/src/mobile.rs": "pub fn start() {}\n",
     "wit/plugin.wit": "package demo;\n",
     "doc/plan.md": "计划提到 ide-svn 与 GitHub\n",
     "scripts/build/check-trim.ts": "ide-svn\n",
@@ -55,7 +59,7 @@ it("报告被裁目录、引用、顶层目录、命令域与壳模块", () => {
         "feature-dir:github",
         "feature-ref:agents",
         "command-domain:svn",
-        "shell-module:src-tauri/src/remote_dev.rs",
+        "shell-module:src-tauri/src/mobile.rs",
         "top-dir:wit",
       ]),
     );

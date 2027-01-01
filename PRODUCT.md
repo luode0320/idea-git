@@ -10,7 +10,7 @@ The IDE is a Tauri desktop app for macOS, Windows and Linux. Its UI is a web fro
 
 ## Users
 
-- **Primary: JetBrains users who want something lighter.** They already know the IntelliJ IDEA keymap, tool windows and search-everything habits, and find IDEA heavy and slow. They work on local Git repositories on the desktop: reviewing changes, staging, committing, reading history and blame, branching, merging, rebasing, managing stashes, and pulling and pushing.
+- **Primary: JetBrains users who want something lighter.** They already know the IntelliJ IDEA keymap, tool windows and search-everything habits, and find IDEA heavy and slow. They work on local or remote Git repositories from the desktop, including remote development: reviewing changes, staging, committing, reading history and blame, branching, merging, rebasing, managing stashes, and pulling and pushing.
 - **Secondary: people moving from VS Code or Eclipse.** Their keymaps are built in.
 
 ## Product Purpose
@@ -24,7 +24,7 @@ GitIDEA brings the IntelliJ IDEA way of working to a native app with a Rust core
 ## Operating Context
 
 - Long sessions in one desktop window: the editor in the middle, tool windows docked around it, and keyboard-first navigation through the keymap and actions.
-- Local Git repositories opened from disk, with the Git tool window, commit dialog, log and diff views and the stash shelf as the main surfaces.
+- Local Git repositories opened from disk and remote development environments, with the Git tool window, commit dialog, log and diff views and the stash shelf as the main surfaces.
 - Built-in themes: Islands Dark (the default), Islands Light, High Contrast, Solarized Light and Solarized Dark, with an option to follow the OS's light or dark mode. Users can import IntelliJ themes and `.icls` colour schemes.
 
 ## Capabilities and Constraints

@@ -400,6 +400,12 @@ export const commands = {
 } | null>("remote_current"),
 	remoteDisconnect: () => __TAURI_INVOKE<void>("remote_disconnect"),
 	/**
+	 *  The project view's Download to…: remote files and folders of this window's project into the
+	 *  local folder `target`, each under its own name. Like Remote Host › Download to…, nothing is
+	 *  written outside `target`, even through a local symlink inside it.
+	 */
+	remoteDownloadLocal: (paths: string[], target: string, request: RequestId, onProgress: Channel<DownloadProgress>) => typedError<TransferReport, IdeError>(__TAURI_INVOKE("remote_download_local", { paths, target, request, onProgress })),
+	/**
 	 *  Read the same host-wide value for the close dialog and the idle timer: another project's
 	 *  daemon may have edited the file since this host loaded its settings.
 	 */
@@ -3289,6 +3295,13 @@ export type DocumentLanguage = {
 	language: LanguageId,
 	/**  CodeMirror mode replacing the language's own one (`DocumentInfo::ui_mode`). */
 	uiMode?: string | null,
+};
+
+/**  One file of a [`remote_download_local`] transfer starting: `done` of `total` files are finished. */
+export type DownloadProgress = {
+	path: string,
+	done: number,
+	total: number,
 };
 
 /**  An item of a frontend-listed menu slot. */
@@ -8005,6 +8018,19 @@ export type ToolchainKind =
 export type TrackedTip = {
 	tracking: UpstreamTracking,
 	commit: string,
+};
+
+export type TransferError = {
+	path: string,
+	message: string,
+};
+
+/**  Files and folders downloaded into a local folder, or the ones that failed. */
+export type TransferReport = {
+	files: number,
+	/**  Files left alone: outside every selected item, or a name that would leave the target folder. */
+	skipped: number,
+	errors: TransferError[],
 };
 
 export type TrustStatus = {

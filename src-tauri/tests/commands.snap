@@ -110,6 +110,7 @@ remote_cancel_connect                        always             desktop      bin
 remote_connect                               always             desktop      bindings async
 remote_current                               always             desktop      bindings sync
 remote_disconnect                            always             desktop      bindings sync
+remote_download_local                        trusted            desktop      bindings async
 remote_idle_timeout_minutes                  always             project_host bindings async
 remote_invoke                                always             desktop      bindings async
 remote_stop_backend                          always             desktop      bindings async

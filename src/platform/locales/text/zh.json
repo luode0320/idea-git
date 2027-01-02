@@ -5145,5 +5145,12 @@
   "Opens a project on an SSH host.": "在 SSH 主机上打开项目。",
   "Disconnect from Remote Host": "断开与远程主机的连接",
   "No SSH configurations": "没有 SSH 配置",
-  "Remote connection cancelled": "远程连接已取消"
+  "Remote connection cancelled": "远程连接已取消",
+  "Download to": "下载到本地",
+  "Download to…": "下载到本地…",
+  "Downloading files": "正在下载文件",
+  "Downloaded {files} files to {folder}": "已下载 {files} 个文件到 {folder}",
+  "Download to {folder} finished with errors": "下载到 {folder} 完成，但有错误",
+  "Cannot download to {folder}": "无法下载到 {folder}",
+  "Copy the selected files and folders of a remote project to a folder on this computer": "把远程项目中选中的文件和文件夹复制到本机的文件夹"
 }

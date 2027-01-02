@@ -2378,5 +2378,12 @@
   "Installing the IDE backend on the host…": "Installing the IDE backend on the host…",
   "Starting the IDE backend…": "Starting the IDE backend…",
   "No SSH configurations": "No SSH configurations",
-  "Remote connection cancelled": "Remote connection cancelled"
+  "Remote connection cancelled": "Remote connection cancelled",
+  "Download to": "Download to",
+  "Download to…": "Download to…",
+  "Downloading files": "Downloading files",
+  "Downloaded {files} files to {folder}": "Downloaded {files} files to {folder}",
+  "Download to {folder} finished with errors": "Download to {folder} finished with errors",
+  "Cannot download to {folder}": "Cannot download to {folder}",
+  "Copy the selected files and folders of a remote project to a folder on this computer": "Copy the selected files and folders of a remote project to a folder on this computer"
 }

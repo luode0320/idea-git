@@ -20,6 +20,7 @@ import {
 import { canAddAsLibrary, isLibraryNode, openAddAsLibraryDialog } from "./addLibrary";
 import { directoryRole, markDirectoryMenu, markFileMenu } from "./markDirectory";
 import { fileColorMenu } from "./fileColor";
+import { canDownload } from "./download";
 import type { ProjectNode } from "./model";
 import { packageKindAt } from "./packages";
 import {
@@ -404,6 +405,14 @@ export function contextMenuItems(
       { kind: "separator" },
       ...menuGroupItems("openIn", menuGroupContext(nodes)),
     ]),
+    inWorkspace &&
+      canDownload() &&
+      delegated(
+        "project.downloadTo",
+        nodes.map((n) => n.path),
+        "Download to…",
+        { icon: "download" },
+      ),
     { kind: "separator" },
   );
 

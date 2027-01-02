@@ -132,7 +132,7 @@ pub struct Connection {
     channels: Channels,
     next_channel: AtomicU64,
     /// Keeps the SSH connection alive.
-    _session: Option<Arc<ide_ssh::Session>>,
+    session: Option<Arc<ide_ssh::Session>>,
 }
 
 #[derive(Default)]
@@ -433,7 +433,7 @@ pub async fn remote_connect(
         commands: commands.clone(),
         channels,
         next_channel: AtomicU64::new(1),
-        _session: Some(session),
+        session: Some(session),
     });
     let _ = connection_slot.set(Arc::downgrade(&connection));
     if !state.remote_dev.publish(&label, attempt, connection.clone()) {
@@ -581,6 +581,50 @@ pub async fn remote_stop_backend(window: Window, state: State<'_, AppState>) -> 
     Ok(())
 }
 
+/// One file of a [`remote_download_local`] transfer starting: `done` of `total` files are finished.
+#[derive(Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadProgress {
+    pub path: String,
+    pub done: u32,
+    pub total: u32,
+}
+
+/// The project view's Download to…: remote files and folders of this window's project into the
+/// local folder `target`, each under its own name. Like Remote Host › Download to…, nothing is
+/// written outside `target`, even through a local symlink inside it.
+#[desktop_command(trust = trusted)]
+#[tauri::command]
+#[specta::specta]
+pub async fn remote_download_local(
+    window: Window,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+    target: std::path::PathBuf,
+    request: ide_core::RequestId,
+    on_progress: Channel<DownloadProgress>,
+) -> IdeResult<ide_remote::TransferReport> {
+    let label = AppState::owner_window(window.label());
+    let c = state.remote_dev.get(label).ok_or_else(|| IdeError::unavailable("Remote project is disconnected"))?;
+    let Some(session) = c.session.clone() else {
+        return Err(IdeError::unavailable("Downloading files is not supported in this project"));
+    };
+    let cancel = state.host.begin_request(request);
+    let result = async {
+        let fs = ide_ssh::RemoteFs::new(session.sftp().await?);
+        let mut progress = |path: &str, done: usize, total: usize| {
+            let _ =
+                on_progress.send(DownloadProgress { path: path.to_owned(), done: done as u32, total: total as u32 });
+        };
+        let result = ide_remote::download::download_into(&fs, &paths, &target, &cancel, &mut progress).await;
+        fs.close().await;
+        result
+    }
+    .await;
+    state.host.end_request(request);
+    result
+}
+
 /// Runs a command on the window's remote server; `args` and the result are JSON
 /// text. Streaming arguments are `{ "$channel": id }`; their values arrive on
 /// `on_channel` tagged with the id.
@@ -622,6 +666,7 @@ ide_command::desktop_domain!(
     remote_connect,
     remote_current,
     remote_disconnect,
+    remote_download_local,
     remote_invoke,
     remote_stop_backend,
     remote_trust_remove_location,

@@ -89,6 +89,13 @@ impl RemoteFs {
         }
     }
 
+    /// Streams `remote` into `local`, stopping promptly when `cancel` is cancelled.
+    pub async fn download_cancellable(&self, remote: &str, local: &Path, cancel: &CancellationToken) -> IdeResult<()> {
+        match self {
+            Self::Sftp(fs) => fs.download_cancellable(remote, local, cancel).await,
+        }
+    }
+
     pub async fn mkdir_all(&self, path: &str) -> IdeResult<()> {
         match self {
             Self::Sftp(fs) => fs.mkdir_all(path).await,
